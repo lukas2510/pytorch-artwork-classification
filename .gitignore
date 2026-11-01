@@ -1,0 +1,39 @@
+# Dataset (licence forbids redistribution)
+data/
+
+# Model weights and training artefacts
+*.pt
+*.pth
+*.ckpt
+*.h5
+*.keras
+*.safetensors
+checkpoints/
+wandb/
+lightning_logs/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# LaTeX build output
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+
+# Claude Code local settings
+.claude/settings.local.json
