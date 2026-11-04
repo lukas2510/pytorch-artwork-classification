@@ -2,14 +2,17 @@
 
 import csv
 import json
+import math
 import re
 import subprocess
+import sys
 from collections import Counter
 
 import pytest
 import torch
 from torch import nn
 
+import data
 import models
 import train
 from data import DATA_DIR, UNLOCK_FILE, read_metadata, split_rows
@@ -57,7 +60,7 @@ def test_every_row_has_its_file_and_there_are_no_other_files(metadata):
 
 
 def parse(*flags):
-    return train.parse_args(["--run-id", "S1", "--width", "1", "--epochs", "1", *flags])
+    return train.parse_args(["--run-id", "S1", "--width", "1", "--epochs", "10", *flags])
 
 
 RANGES = ["--lr-range", "0.01", "0.2", "--wd-range", "1e-5", "1e-3"]
@@ -67,7 +70,7 @@ def test_defaults_are_frozen():
     """Frozen at gate G2: a changed default would silently change what the older lines of experiments.sh run."""
     common = {
         "run_id": "S1", "seed": 0, "toy": False, "workers": 8, "data_dir": DATA_DIR, "out_dir": train.ROOT / "results",
-        "width": 1.0, "batch_norm": True, "augment": False, "epochs": 1, "lr": 0.1, "weight_decay": 0.0,
+        "width": 1.0, "batch_norm": True, "augment": False, "epochs": 10, "lr": 0.1, "weight_decay": 0.0,
         "batch_size": 128, "momentum": 0.9, "warmup_epochs": 5, "amp": True, "trial": None, "lr_range": None,
         "wd_range": None,
     }
@@ -125,7 +128,7 @@ def test_run_id_matches_seed_and_trial():
 
 
 def test_run_record(tmp_path):
-    argv = ["--run-id", "S1", "--model", "standard", "--width", "1", "--epochs", "1", "--lr", "0.1"]
+    argv = ["--run-id", "S1", "--model", "standard", "--width", "1", "--epochs", "10", "--lr", "0.1"]
     argv += ["--out-dir", str(tmp_path)]
     args = train.parse_args(argv)
     run_dir = train.start_run(args, argv)
@@ -151,7 +154,7 @@ def test_run_record(tmp_path):
     ]
     keys = [
         "best_epoch", "best_val_acc", "best_val_loss", "train_acc_at_best", "gap_at_best", "last_val_acc", "n_params",
-        "train_seconds",
+        "train_seconds", "diverged",
     ]
     with pytest.raises(ValueError):
         train.finish_run(run_dir, {"best_epoch": 1})
@@ -315,7 +318,7 @@ def test_defaults_agree_with_train_py():
 )
 def test_network_is_rebuilt_from_config_json(tmp_path, flags):
     """As evaluate.py does it: config.json, a fresh network and best.pt (a state_dict) give the same outputs."""
-    argv = [*flags, "--width", "0.125", "--epochs", "1", "--lr", "0.1", "--out-dir", str(tmp_path)]
+    argv = [*flags, "--width", "0.125", "--epochs", "10", "--lr", "0.1", "--out-dir", str(tmp_path)]
     args = train.parse_args(argv)
     config = json.loads((train.start_run(args, argv) / "config.json").read_text())
     keys = ("model", "width", "dropout", "se", "shortcuts", "batch_norm")
@@ -326,3 +329,100 @@ def test_network_is_rebuilt_from_config_json(tmp_path, flags):
     images = torch.randn(2, 3, 256, 256)
     with torch.no_grad():
         assert torch.equal(trained(images), rebuilt(images))
+
+
+# train.py loop
+
+
+def test_warmup_must_be_shorter_than_the_run():
+    assert parse("--model", "standard", "--lr", "0.1", "--warmup-epochs", "0").warmup_epochs == 0
+    for warmup in ("10", "-1"):  # the helper trains for 10 epochs
+        with pytest.raises(SystemExit) as error:
+            parse("--model", "standard", "--lr", "0.1", "--warmup-epochs", warmup)
+        assert error.value.code == 2
+
+
+def test_learning_rate_warms_up_linearly_then_decays_by_cosine_to_zero():
+    args = parse("--model", "standard", "--lr", "0.1", "--warmup-epochs", "2")  # 10 epochs of 4 iterations
+    rates = [train.learning_rate(step, 4, args) for step in range(40)]
+    assert rates[:8] == pytest.approx([0.1 * (step + 1) / 8 for step in range(8)])
+    assert rates[8] == 0.1 and rates[24] == pytest.approx(0.05)  # the peak, then half of it halfway through the decay
+    assert all(rate > later for rate, later in zip(rates[8:], rates[9:]))
+    assert rates[-1] == pytest.approx(0.05 * (1 + math.cos(math.pi * 31 / 32)))  # one iteration before 0
+
+
+def fake_loaders(monkeypatch, train_value=None, n_batches=2):
+    """Batches of four random images in place of data.make_loader, so the loop runs without the images."""
+    generator = torch.Generator().manual_seed(0)
+    batches = [
+        (torch.randn(4, 3, 256, 256, generator=generator), torch.randint(29, (4,), generator=generator))
+        for _ in range(n_batches)
+    ]
+    calls = {}
+
+    def make_loader(split, batch_size, **options):
+        calls[split] = options
+        if split == "train" and train_value is not None:
+            return [(torch.full_like(batch, train_value), batch_labels) for batch, batch_labels in batches]
+        return batches
+
+    monkeypatch.setattr(data, "make_loader", make_loader, raising=False)
+    return batches, calls
+
+
+def run_main(monkeypatch, tmp_path, *flags):
+    argv = ["--run-id", "S0-test", "--model", "standard", "--width", "0.125", "--epochs", "3", "--warmup-epochs", "1"]
+    argv += ["--lr", "0.005", "--workers", "0", "--out-dir", str(tmp_path), *flags]
+    monkeypatch.setattr(sys, "argv", ["train.py", *argv])
+    train.main()
+    run_dir = tmp_path / "S0-test"
+    with open(run_dir / "history.csv", newline="") as f:
+        history = [{key: float(value) for key, value in row.items()} for row in csv.DictReader(f)]
+    def reject(constant):
+        raise ValueError(f"metrics.json holds {constant}, which is not valid JSON")
+
+    return run_dir, history, json.loads((run_dir / "metrics.json").read_text(), parse_constant=reject)
+
+
+def test_training_writes_a_complete_run_record(monkeypatch, tmp_path):
+    batches, calls = fake_loaders(monkeypatch)
+    run_dir, history, metrics = run_main(monkeypatch, tmp_path, "--augment")
+    assert calls["train"]["augment"] is True and calls["train"]["shuffle"] is True
+    assert not calls["val"].get("augment", False)  # validation is never augmented
+    files = sorted(path.name for path in run_dir.iterdir())
+    assert files == ["best.pt", "config.json", "history.csv", "meta.json", "metrics.json"]  # no .tmp file is left
+
+    args = train.parse_args(json.loads((run_dir / "meta.json").read_text())["argv"])
+    assert [row["epoch"] for row in history] == [1, 2, 3]
+    # The learning rate of the last of the two iterations of each epoch: the peak after the warmup, then cosine.
+    rates = [row["lr"] for row in history]
+    assert rates == pytest.approx([train.learning_rate(step, 2, args) for step in (1, 3, 5)])
+    assert rates == pytest.approx([0.005, 0.0025 * (1 + math.cos(math.pi / 4)), 0.0025 * (1 - math.cos(math.pi / 4))])
+
+    assert list(metrics) == train.METRICS_KEYS and metrics["diverged"] is False
+    best = max(history, key=lambda row: row["val_acc"])  # max keeps the first of equal values, like the loop
+    assert metrics["best_epoch"] == best["epoch"] and metrics["best_val_acc"] == best["val_acc"]
+    assert metrics["gap_at_best"] == pytest.approx(best["train_acc"] - best["val_acc"])
+    assert metrics["last_val_acc"] == history[-1]["val_acc"]
+
+    # best.pt rebuilds the network from config.json and reproduces the validation result of the best epoch.
+    config = json.loads((run_dir / "config.json").read_text())
+    keys = ("model", "width", "dropout", "se", "shortcuts", "batch_norm")
+    model = models.build_model(**{key: config[key] for key in keys})
+    model.load_state_dict(torch.load(run_dir / "best.pt"))
+    val_loss, val_acc = train.evaluate(model, batches, torch.device("cpu"), amp=False)
+    assert (val_loss, val_acc) == pytest.approx((best["val_loss"], best["val_acc"]))
+
+
+@pytest.mark.parametrize(
+    "train_value, n_batches, lr",
+    [
+        (float("nan"), 2, "0.005"),  # a NaN training loss
+        (None, 1, "1e30"),  # a finite training loss, but the only step of the epoch breaks the weights
+    ],
+)
+def test_a_diverged_run_stops_and_is_recorded_as_finished(monkeypatch, tmp_path, train_value, n_batches, lr):
+    fake_loaders(monkeypatch, train_value, n_batches)
+    run_dir, history, metrics = run_main(monkeypatch, tmp_path, "--lr", lr)
+    assert history == [] and metrics["diverged"] is True and metrics["best_epoch"] is None
+    assert not (run_dir / "best.pt").exists()

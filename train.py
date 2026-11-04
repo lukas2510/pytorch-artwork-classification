@@ -2,6 +2,7 @@
 
 Example: python train.py --run-id S1 --model standard --width 0.125 --epochs 30 --lr 0.05
 The flags and their defaults are the contract of experiments.sh; test_defaults_are_frozen keeps the defaults fixed.
+The recipe is D-005: cross-entropy, SGD with Nesterov momentum, linear warmup then cosine decay, bfloat16 on CUDA.
 """
 
 import argparse
@@ -16,13 +17,16 @@ import re
 import socket
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 import torch
+import torch.nn.functional as F
 import torchvision
 
 import data
+import models
 
 ROOT = Path(__file__).resolve().parent
 # S standard CNN, R residual CNN, T transfer learning; then the step and optional variant, seed or trial (README).
@@ -32,7 +36,7 @@ MODEL_SETTINGS = {"standard": {"dropout": 0.0}, "residual": {"se": False, "short
 HISTORY_COLUMNS = ["epoch", "lr", "train_loss", "train_acc", "val_loss", "val_acc", "seconds"]
 METRICS_KEYS = [
     "best_epoch", "best_val_acc", "best_val_loss", "train_acc_at_best", "gap_at_best", "last_val_acc", "n_params",
-    "train_seconds",
+    "train_seconds", "diverged",
 ]
 
 
@@ -82,6 +86,10 @@ def parse_args(argv=None):
     search.add_argument("--wd-range", type=float, nargs=2, metavar=("LO", "HI"))
 
     args = parser.parse_args(argv)
+
+    # Otherwise a short run would record a warmup and a cosine decay that never ran.
+    if not 0 <= args.warmup_epochs < args.epochs:
+        parser.error(f"--warmup-epochs {args.warmup_epochs} must be at least 0 and smaller than --epochs {args.epochs}")
 
     # A run ID part s<N> or t<N> names the seed or the trial; a mismatch would record the wrong run silently.
     for part in args.run_id.split("-")[1:]:
@@ -171,8 +179,8 @@ def start_run(args, argv):
     start_time = datetime.now(timezone.utc).isoformat(timespec="seconds")
     meta = {**git_info(), "argv": argv, **environment(), "start_time": start_time}
     run_dir.mkdir(parents=True, exist_ok=True)  # experiments.sh creates it already, for the SLURM output
-    write_atomic(run_dir / "meta.json", json.dumps(meta, indent=2) + "\n")
-    write_atomic(run_dir / "config.json", json.dumps(config, indent=2) + "\n")
+    write_atomic(run_dir / "meta.json", json.dumps(meta, indent=2, allow_nan=False) + "\n")
+    write_atomic(run_dir / "config.json", json.dumps(config, indent=2, allow_nan=False) + "\n")
     return run_dir
 
 
@@ -190,14 +198,133 @@ def finish_run(run_dir, metrics):
     missing = [key for key in METRICS_KEYS if key not in metrics]
     if missing:
         raise ValueError(f"metrics.json lacks {missing}")
-    write_atomic(run_dir / "metrics.json", json.dumps(metrics, indent=2) + "\n")
+    # allow_nan=False: a NaN would make the file invalid JSON, so it fails here instead of in evaluate.py or figures.py.
+    write_atomic(run_dir / "metrics.json", json.dumps(metrics, indent=2, allow_nan=False) + "\n")
+
+
+def save_checkpoint(model, path):
+    """Save the weights only (no optimizer state; there is no resume) to <name>.tmp and rename it, like write_atomic."""
+    tmp = path.with_name(path.name + ".tmp")
+    torch.save(model.state_dict(), tmp)
+    os.replace(tmp, path)
+
+
+def learning_rate(step, steps_per_epoch, args):
+    """Learning rate of iteration `step`, counted from 0 over the run: linear warmup, then cosine decay to 0 (D-005)."""
+    warmup = args.warmup_epochs * steps_per_epoch
+    if step < warmup:
+        return args.lr * (step + 1) / warmup  # step + 1, so that the first iteration does not have a learning rate of 0
+    progress = (step - warmup) / (args.epochs * steps_per_epoch - warmup)  # 0 after the warmup, 1 at the end of the run
+    return args.lr * 0.5 * (1 + math.cos(math.pi * progress))
+
+
+def train_epoch(model, loader, optimizer, args, device, amp, first_step):
+    """One pass over the training set; return its mean loss and accuracy and the learning rate of its last iteration."""
+    model.train()
+    # The sums stay on the device, so the GPU is not stopped to read a number after every batch.
+    loss_sum = torch.zeros((), device=device)
+    correct = torch.zeros((), dtype=torch.long, device=device)
+    seen = 0
+    for batch, (images, labels) in enumerate(loader):
+        lr = learning_rate(first_step + batch, len(loader), args)
+        for group in optimizer.param_groups:
+            group["lr"] = lr
+        images, labels = images.to(device, non_blocking=True), labels.to(device, non_blocking=True)
+        # bfloat16 has the exponent range of float32, so unlike float16 it needs no gradient scaling.
+        with torch.autocast(device.type, dtype=torch.bfloat16, enabled=amp):
+            logits = model(images)
+            loss = F.cross_entropy(logits, labels)
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+        # Weighted by the batch size, so a smaller last batch counts as much as its images (a mean over samples).
+        loss_sum += loss.detach() * len(labels)
+        correct += (logits.argmax(dim=1) == labels).sum()
+        seen += len(labels)
+    return loss_sum.item() / seen, correct.item() / seen, lr
+
+
+@torch.no_grad()
+def evaluate(model, loader, device, amp):
+    """Mean loss and accuracy over a split, in evaluation mode (no dropout, fixed batch norm statistics)."""
+    model.eval()
+    loss_sum = torch.zeros((), device=device)
+    correct = torch.zeros((), dtype=torch.long, device=device)
+    seen = 0
+    for images, labels in loader:
+        images, labels = images.to(device, non_blocking=True), labels.to(device, non_blocking=True)
+        with torch.autocast(device.type, dtype=torch.bfloat16, enabled=amp):
+            logits = model(images)
+            loss_sum += F.cross_entropy(logits, labels, reduction="sum")
+        correct += (logits.argmax(dim=1) == labels).sum()
+        seen += len(labels)
+    return loss_sum.item() / seen, correct.item() / seen
 
 
 def main():
     argv = sys.argv[1:]
     args = parse_args(argv)
     run_dir = start_run(args, argv)
-    raise NotImplementedError(f"run record started in {run_dir}; the training loop is the next step (WP-23)")
+    torch.manual_seed(args.seed)  # seeds the CPU and every GPU
+    torch.backends.cudnn.benchmark = True  # the input size never changes, so cuDNN picks its fastest kernels once
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    amp = args.amp and device.type == "cuda"  # on the CPU the run stays in float32
+
+    shared = dict(workers=args.workers, seed=args.seed, data_dir=args.data_dir, toy=args.toy)
+    train_loader = data.make_loader("train", args.batch_size, augment=args.augment, shuffle=True, **shared)
+    val_loader = data.make_loader("val", args.batch_size, **shared)  # never augmented
+    model = models.build_model(
+        args.model, args.width, dropout=args.dropout, se=args.se, shortcuts=args.shortcuts, batch_norm=args.batch_norm
+    ).to(device)
+    n_params = models.count_parameters(model)
+    # Weight decay on all parameters, batch norm and biases included: the plain PyTorch way (D-005).
+    optimizer = torch.optim.SGD(
+        model.parameters(), lr=args.lr, momentum=args.momentum, nesterov=True, weight_decay=args.weight_decay
+    )
+    print(f"{args.run_id}: {n_params} parameters, {len(train_loader)} batches per epoch, on {device}", flush=True)
+
+    history, best, diverged = [], None, False
+    save_history(run_dir, history)  # the header, so that even a run that fails in its first epoch has a history
+    start = time.perf_counter()
+    for epoch in range(1, args.epochs + 1):
+        epoch_start = time.perf_counter()
+        first_step = (epoch - 1) * len(train_loader)
+        train_loss, train_acc, lr = train_epoch(model, train_loader, optimizer, args, device, amp, first_step)
+        val_loss, val_acc = evaluate(model, val_loader, device, amp)
+        # A learning rate that is too high (a search trial) makes a loss inf or NaN; no later epoch can recover.
+        # The last step of an epoch can break the weights after a finite training loss, so validation is checked too.
+        if not (math.isfinite(train_loss) and math.isfinite(val_loss)):
+            diverged = True
+            print(f"epoch {epoch}: training loss {train_loss}, val loss {val_loss}, the run diverged", flush=True)
+            break
+        if best is None or val_acc > best["val_acc"]:  # strictly higher: on a tie the earlier epoch stays (D-007)
+            best = dict(epoch=epoch, train_acc=train_acc, val_loss=val_loss, val_acc=val_acc)
+            save_checkpoint(model, run_dir / "best.pt")
+        seconds = round(time.perf_counter() - epoch_start, 1)
+        row = dict(
+            epoch=epoch, lr=lr, train_loss=train_loss, train_acc=train_acc, val_loss=val_loss, val_acc=val_acc,
+            seconds=seconds,
+        )
+        history.append(row)
+        save_history(run_dir, history)
+        print(
+            f"epoch {epoch}/{args.epochs}  lr {lr:.4g}  train loss {train_loss:.4f} acc {train_acc:.4f}  "
+            f"val loss {val_loss:.4f} acc {val_acc:.4f}  {seconds:.0f} s",
+            flush=True,
+        )
+
+    best = best or dict.fromkeys(["epoch", "train_acc", "val_loss", "val_acc"])  # null if no epoch finished
+    finish_run(run_dir, {
+        "best_epoch": best["epoch"],
+        "best_val_acc": best["val_acc"],
+        "best_val_loss": best["val_loss"],  # the validation loss of the best epoch, not the lowest one
+        "train_acc_at_best": best["train_acc"],
+        "gap_at_best": None if best["epoch"] is None else best["train_acc"] - best["val_acc"],
+        "last_val_acc": history[-1]["val_acc"] if history else None,
+        "n_params": n_params,
+        "train_seconds": round(time.perf_counter() - start, 1),
+        "diverged": diverged,
+    })
 
 
 if __name__ == "__main__":

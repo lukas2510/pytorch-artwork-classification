@@ -60,6 +60,21 @@ data/MAMe_data_256.zip, data/MAMe_metadata.zip
 `test_basics.py` checks the counts of the [dataset card](docs/dataset-card.md) (it skips when `data/` is missing).
 Alternative source: the Kaggle dataset `ferranpares/mame-dataset` (account needed), which has a different layout and no `MAMe_labels.csv`; the code expects the layout above.
 
+## Training
+
+`train.py` trains one run with the recipe of [D-005](docs/decisions.md#d-005---training-recipe): cross-entropy, SGD with Nesterov momentum and weight decay on all parameters, a linear warmup over `--warmup-epochs` to the peak `--lr` and a cosine decay to 0 at the end of the last epoch, both per iteration, and bfloat16 mixed precision on CUDA (`--amp` has no effect on the CPU).
+It runs on the GPU when there is one, otherwise on the CPU.
+A two-epoch smoke test on the toy set, on a laptop:
+
+```sh
+python train.py --run-id S0-toy --model standard --width 0.125 --epochs 2 --warmup-epochs 1 --lr 0.05 --toy --workers 2
+```
+
+Each epoch prints one line and adds one row to `history.csv`; its `lr` is the learning rate of the epoch's last iteration.
+The training loss and accuracy are measured during the training pass itself, with augmentation and dropout; the validation pass has neither.
+`best.pt` holds the weights of the epoch with the highest validation accuracy, the earlier one on a tie ([D-007](docs/decisions.md#d-007---metrics)), and the `best_*`, `train_acc_at_best` and `gap_at_best` (training minus validation accuracy) keys of `metrics.json` describe that epoch.
+A run whose training or validation loss becomes infinite or NaN stops at the end of that epoch and writes `metrics.json` with `"diverged": true`; that epoch is not in `history.csv` and never becomes the best one.
+
 ## Run records
 
 `python train.py --run-id <ID> ...` writes the record of the run to `results/<ID>/` by itself:
@@ -70,7 +85,7 @@ config.json      every argument after parsing, including the drawn learning rate
 meta.json        git commit, whether the code had uncommitted changes, command line, versions of Python,
                  PyTorch, torchvision, CUDA and cuDNN, GPU, host, SLURM job ID, start time
 history.csv      one row per epoch: epoch, lr, train_loss, train_acc, val_loss, val_acc, seconds
-metrics.json     written last, so it exists only for a finished run
+metrics.json     written last, so it exists only for a finished run, including a diverged one ("diverged": true)
 slurm-<job>.out  output of the cluster job (written by SLURM), one line per epoch
 best.pt          weights of the best validation epoch, not committed
 ```
