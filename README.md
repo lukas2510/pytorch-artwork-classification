@@ -58,6 +58,7 @@ data/MAMe_data_256.zip, data/MAMe_metadata.zip
 ```
 
 `test_basics.py` checks the counts of the [dataset card](docs/dataset-card.md) (it skips when `data/` is missing).
+`data.py` decodes each split into memory when its loader is made: 4.0 GB for the training split, 0.3 GB for the validation split, 0.4 GB for the toy training and validation splits together.
 Alternative source: the Kaggle dataset `ferranpares/mame-dataset` (account needed), which has a different layout and no `MAMe_labels.csv`; the code expects the layout above.
 
 ## Training

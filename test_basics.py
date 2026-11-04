@@ -18,7 +18,9 @@ from torch import nn
 import data
 import models
 import train
-from data import DATA_DIR, UNLOCK_FILE, read_metadata, split_rows
+from data import (
+    DATA_DIR, MEAN, STD, UNLOCK_FILE, Images, channel_stats, decode, make_loader, read_metadata, split_rows,
+)
 
 needs_data = pytest.mark.skipif(
     not (DATA_DIR / "MAMe_dataset.csv").is_file(), reason="data/ is missing, see the Data section of the README"
@@ -573,3 +575,124 @@ def test_experiments_frees_the_directory_when_sbatch_fails_and_accepts_a_retry(c
     assert len(sbatch_calls(cluster)) == 1 and not (cluster[0] / "results" / "S0-toy").exists()
     Path(cluster[1]["SBATCH_FAIL"]).unlink()
     assert submit(cluster, "S0-toy").returncode == 0 and (cluster[0] / "results" / "S0-toy").is_dir()
+# data.py
+
+
+@needs_data
+def test_toy_set_is_part_of_the_full_set_with_the_same_class_indices(metadata):
+    _, class_names = metadata
+    toy_rows, toy_names = read_metadata(toy=True)
+    assert toy_names == class_names and len(toy_rows) == 3_480
+    for split, per_class in (("train", 50), ("val", 20)):
+        toy = split_rows(split, toy=True)
+        assert set(toy) <= set(split_rows(split))
+        assert Counter(label for _, label in toy) == dict.fromkeys(range(29), per_class)
+
+
+@pytest.mark.skipif(UNLOCK_FILE.exists(), reason="after G5 this would decode the whole test split")
+def test_make_loader_refuses_the_test_split():
+    for toy in (False, True):
+        with pytest.raises(PermissionError, match="invariant 2"):
+            make_loader("test", 128, toy=toy)
+
+
+@needs_data
+def test_batches_are_normalized_images_with_their_labels():
+    loader = make_loader("val", 32, workers=0, toy=True)
+    assert len(loader.dataset) == 580 and len(loader) == 19  # 18 full batches and one of 4
+    images, labels = next(iter(loader))
+    assert images.shape == (32, 3, 256, 256) and images.dtype == torch.float32 and labels.dtype == torch.int64
+    rows = split_rows("val", toy=True)[:32]  # without shuffle, in the order of the CSV
+    assert labels.tolist() == [label for _, label in rows]
+    torch.testing.assert_close(unnormalize(images), decode([path for path, _ in rows]) / 255)
+
+
+def unnormalize(images):
+    return images * torch.tensor(STD).view(-1, 1, 1) + torch.tensor(MEAN).view(-1, 1, 1)
+
+
+def augmented(image, draws=200):
+    """`draws` augmentations of one uint8 image through the dataset, back on the [0, 1] scale."""
+    torch.manual_seed(0)
+    dataset = Images(image.unsqueeze(0), [0], augment=True)
+    return torch.stack([unnormalize(dataset[0][0]) for draw in range(draws)])
+
+
+def test_jitter_scales_a_uniform_image_by_08_to_12_and_the_border_is_reflected():
+    out = augmented(torch.full((3, 256, 256), 100, dtype=torch.uint8))  # 0.392, far from the mean
+    per_draw = out.flatten(1)
+    # Uniform after padding and cropping (reflection, not zeros) and jittered before normalizing.
+    assert (per_draw.max(1).values - per_draw.min(1).values).max() < 1e-5
+    factors = per_draw[:, 0] / (100 / 255)
+    assert factors.min() >= 0.8 - 1e-5 and factors.max() <= 1.2 + 1e-5
+    assert factors.min() < 0.85 and factors.max() > 1.15  # the whole range is used
+
+
+def test_jitter_changes_the_contrast_by_08_to_12():
+    image = torch.full((3, 256, 256), 50, dtype=torch.uint8)
+    image[:, 128:] = 100  # the ratio of the two halves changes with the contrast factor, not with the brightness
+    out = augmented(image)
+    ratios = out[:, 0, 250, 128] / out[:, 0, 5, 128]
+    # Contrast factor c around the mean m of about 75 / 255: the ratio is (m + c * 25) / (m - c * 25) in 255ths.
+    assert ratios.min() > 1.6 and ratios.max() < 2.6
+    assert ratios.min() < 1.8 and ratios.max() > 2.2
+
+
+def test_flip_and_crop_move_a_dot():
+    image = torch.zeros(3, 256, 256, dtype=torch.uint8)
+    image[:, 100, 50] = 255
+    out = augmented(image)
+    rows, cols = [], []
+    for draw in out:
+        row, col = divmod(int(draw[0].argmax()), 256)
+        rows.append(row)
+        cols.append(col)
+    flipped = [col > 128 for col in cols]
+    assert 0.35 < sum(flipped) / len(flipped) < 0.65  # flipped half of the time
+    assert all(84 <= row <= 116 for row in rows) and len(set(rows)) > 20  # crop offsets from 0 to 32
+    assert all(34 <= col <= 66 or 189 <= col <= 221 for col in cols) and len(set(cols)) > 30
+
+
+def fake_split(tmp_path, monkeypatch, size=8):
+    """A training split of `size` copies of one random image, without reading image files; image i has class i."""
+    rows = "".join(f"{i}.jpg,Class {i},train\n" for i in range(size))
+    (tmp_path / "MAMe_dataset.csv").write_text("Image file,Medium,Subset\n" + rows)
+    image = torch.randint(0, 256, (3, 256, 256), dtype=torch.uint8, generator=torch.Generator().manual_seed(0))
+    monkeypatch.setattr(data, "load_images", lambda paths, workers: image.expand(len(paths), -1, -1, -1).clone())
+
+
+def epochs(data_dir, seed, augment=True, shuffle=True):
+    loader = make_loader("train", 4, augment=augment, shuffle=shuffle, workers=2, seed=seed, data_dir=data_dir)
+    return [list(loader) for epoch in range(2)]
+
+
+def test_every_image_and_every_epoch_gets_its_own_augmentation(tmp_path, monkeypatch):
+    fake_split(tmp_path, monkeypatch)
+    run = epochs(tmp_path, 0, shuffle=False)
+    first_epoch = torch.cat([images for images, _ in run[0]])
+    second_epoch = torch.cat([images for images, _ in run[1]])
+    assert torch.cat([labels for _, labels in run[0]]).tolist() == list(range(8))  # without shuffle, in CSV order
+    assert len({tuple(image.flatten()[:1000].tolist()) for image in first_epoch}) == 8  # all copies differ
+    assert not any(torch.equal(a, b) for a, b in zip(first_epoch, second_epoch))
+    plain = epochs(tmp_path, 0, augment=False, shuffle=False)[0]
+    assert all(torch.equal(images[0], plain[0][0][0]) for images, _ in plain)
+
+
+def test_order_and_augmentation_depend_only_on_the_seed_and_the_workers(tmp_path, monkeypatch):
+    fake_split(tmp_path, monkeypatch)
+    run = epochs(tmp_path, 0)
+    again = epochs(tmp_path, 0)
+    for epoch, epoch_again in zip(run, again):
+        for (images, labels), (images_again, labels_again) in zip(epoch, epoch_again):
+            assert torch.equal(images, images_again) and torch.equal(labels, labels_again)
+    orders = [torch.cat([labels for _, labels in epoch]).tolist() for epoch in run]
+    assert sorted(orders[0]) == list(range(8)) and orders[0] != list(range(8))  # shuffled, every image once
+    assert orders[1] != orders[0]  # a new order every epoch
+    other = epochs(tmp_path, 1)
+    assert not torch.equal(run[0][0][0], other[0][0][0])
+
+
+@needs_data
+def test_mean_and_std_are_those_of_the_training_split():
+    mean, std = channel_stats([path for path, _ in split_rows("train")], workers=2)
+    assert mean == pytest.approx(MEAN, abs=1e-6) and std == pytest.approx(STD, abs=1e-6)
