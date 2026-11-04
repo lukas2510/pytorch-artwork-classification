@@ -52,7 +52,9 @@ def decode(paths):
 
 def worker_start(workers):
     """How DataLoader workers start: from a fork server, not by fork() of the main process, whose threads (from torch
-    and the loaders) make fork() unsafe; Python 3.12 warns that it may deadlock."""
+    and the loaders) make fork() unsafe; Python 3.12 warns that it may deadlock.
+    Fork-server workers import the main module again, so a script that builds a loader with workers needs an
+    `if __name__ == "__main__":` guard (train.py and evaluate.py have one)."""
     return "forkserver" if workers > 0 else None
 
 
