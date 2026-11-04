@@ -107,7 +107,7 @@ def residual_cnn(width, se, shortcuts, batch_norm, num_classes):
 
 
 def build_model(model, width, *, dropout=None, se=None, shortcuts=None, batch_norm=True, num_classes=29):
-    """Build the network for B x 3 x 256 x 256 images, He-initialized.
+    """Build the network for B x 3 x 256 x 256 images, He-initialized (residual CNN without batch norm: see below).
 
     The keywords mirror config.json, where a setting of the other model is null: None means the model's default
     (dropout 0; no squeeze-and-excitation, shortcuts on), and a setting given for the wrong model is an error.
@@ -131,6 +131,13 @@ def build_model(model, width, *, dropout=None, se=None, shortcuts=None, batch_no
             nn.init.kaiming_normal_(module.weight, nonlinearity="relu")
             if module.bias is not None:
                 nn.init.zeros_(module.bias)
+    # Without batch normalization, He init lets each residual addition grow the activations (initial loss about 100
+    # instead of ln 29). So the last convolution of each branch starts at zero and every block starts as its shortcut
+    # (Fixup, Zhang et al. 2019; SkipInit, De and Smith 2020). Without shortcuts a zero branch would block the signal.
+    if model == "residual" and not batch_norm and shortcuts is not False:
+        for block in network.modules():
+            if isinstance(block, BasicBlock):
+                nn.init.zeros_([layer for layer in block.branch if isinstance(layer, nn.Conv2d)][-1].weight)
     return network
 
 

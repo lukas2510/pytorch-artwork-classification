@@ -99,6 +99,9 @@ def test_defaults_are_frozen():
         ["--model", "standard", "--trial", "1"],
         ["--model", "standard", "--trial", "1", "--lr", "0.1", *RANGES],
         ["--model", "standard", "--trial", "1", "--weight-decay", "1e-4", *RANGES],
+        ["--model", "standard", "--lr", "nan"],  # the run record could not store it (JSON has no NaN)
+        ["--model", "standard", "--lr", "0.1", "--width", "inf"],
+        ["--model", "standard", "--trial", "1", "--lr-range", "0.01", "inf", "--wd-range", "1e-5", "1e-3"],
     ],
 )
 def test_invalid_command_lines_are_rejected(flags):
@@ -223,6 +226,7 @@ def test_parameter_counts_match_d001_and_d002():
     assert round(models.count_parameters(models.build_model("residual", 1 / 8)), -3) == 45_000
     assert round(models.count_parameters(models.build_model("residual", 1)) / 1e6, 1) == 2.8
     assert round(models.count_parameters(models.build_model("residual", 2)) / 1e6, 1) == 11.2
+    assert models.count_parameters(models.build_model("residual", 1, se=True)) == 2_825_533  # reduction 16, floor 4
 
 
 VARIANTS = [
@@ -307,6 +311,34 @@ def test_he_initialization():
         for module in models.build_model(model, 1 / 8, batch_norm=False).modules():
             if isinstance(module, (nn.Conv2d, nn.Linear)):
                 assert not module.bias.any()
+
+
+@pytest.mark.parametrize("width", [1, 2])
+def test_residual_cnn_without_batch_norm_starts_at_a_sane_loss(width):
+    """Zero-initialized branches: every block starts as its shortcut, so the logits do not grow with depth."""
+    torch.manual_seed(0)
+    network = models.build_model("residual", width, batch_norm=False)
+    with torch.no_grad():
+        logits = network(torch.randn(4, 3, 256, 256))
+    loss = nn.functional.cross_entropy(logits, torch.randint(0, 29, (4,))).item()
+    assert loss < 2 * math.log(29)  # about 100 with plain He initialization
+
+
+def test_only_the_residual_cnn_without_batch_norm_has_zero_branches():
+    def n_zero_convs(network):
+        return sum(isinstance(module, nn.Conv2d) and not module.weight.any() for module in network.modules())
+
+    assert n_zero_convs(models.build_model("residual", 1 / 8, batch_norm=False)) == 8  # the last conv of each block
+    assert n_zero_convs(models.build_model("residual", 1 / 8, batch_norm=False, se=True)) == 8
+    assert n_zero_convs(models.build_model("residual", 1 / 8, batch_norm=False, shortcuts=False)) == 0
+    assert n_zero_convs(models.build_model("residual", 1 / 8)) == 0
+    assert n_zero_convs(models.build_model("standard", 1 / 8, batch_norm=False)) == 0
+    network = models.build_model("residual", 1 / 8, batch_norm=False)
+    network(torch.randn(2, 3, 256, 256)).sum().backward()
+    for block in [module for module in network.modules() if isinstance(module, models.BasicBlock)]:
+        convs = [layer for layer in block.branch if isinstance(layer, nn.Conv2d)]
+        assert [not conv.weight.any() for conv in convs] == [False, True]  # the last conv, not the first
+        assert convs[-1].weight.grad.any()  # a zero first conv would get no gradient through its ReLU, nor the last
 
 
 def test_defaults_agree_with_train_py():

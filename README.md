@@ -109,7 +109,8 @@ The `.git` of the clone travels along, so the cluster can check the commit offli
 
 ```sh
 tmp=$(mktemp -d) && git clone https://github.com/lukas2510/DL_project1.git "$tmp/project1" && cd "$tmp/project1" \
-  && rsync -a --delete --exclude /data --exclude /results --exclude /.venv ./ mn5:project1/
+  && rsync -a --delete --exclude /data --exclude /results --exclude /.venv ./ mn5:project1/ \
+  && cd - && rm -rf "$tmp"
 ```
 
 Do not sync code while jobs are queued: a queued job runs whatever `train.py` is in `~/project1` when it starts.

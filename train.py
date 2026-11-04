@@ -47,6 +47,14 @@ def run_id(text):
     return text
 
 
+def finite(text):
+    """A float flag; NaN and infinity are refused here, since the run record (JSON) could not store them later."""
+    value = float(text)
+    if not math.isfinite(value):
+        raise argparse.ArgumentTypeError(f"{text!r} is not a finite number")
+    return value
+
+
 def parse_args(argv=None):
     """Parse and check the command line; for a search trial, draw the learning rate and weight decay."""
     # Without allow_abbrev=False, a mistyped --wid would silently be taken as --width.
@@ -62,8 +70,8 @@ def parse_args(argv=None):
 
     model = parser.add_argument_group("model")
     model.add_argument("--model", choices=sorted(MODEL_SETTINGS), required=True)
-    model.add_argument("--width", type=float, required=True, help="width multiplier: w (standard) or k (residual)")
-    model.add_argument("--dropout", type=float, help="standard only (default: 0)")
+    model.add_argument("--width", type=finite, required=True, help="width multiplier: w (standard) or k (residual)")
+    model.add_argument("--dropout", type=finite, help="standard only (default: 0)")
     model.add_argument("--se", action=switch, help="squeeze-and-excitation, residual only (default: False)")
     model.add_argument("--shortcuts", action=switch, help="residual only (default: True)")
     model.add_argument("--batch-norm", action=switch, default=True, help="batch normalization")
@@ -73,17 +81,17 @@ def parse_args(argv=None):
 
     optimization = parser.add_argument_group("optimization")
     optimization.add_argument("--epochs", type=int, required=True)
-    optimization.add_argument("--lr", type=float, help="peak learning rate; required unless --trial")
-    optimization.add_argument("--weight-decay", type=float, help="(default: 0)")
+    optimization.add_argument("--lr", type=finite, help="peak learning rate; required unless --trial")
+    optimization.add_argument("--weight-decay", type=finite, help="(default: 0)")
     optimization.add_argument("--batch-size", type=int, default=128)
-    optimization.add_argument("--momentum", type=float, default=0.9)
+    optimization.add_argument("--momentum", type=finite, default=0.9)
     optimization.add_argument("--warmup-epochs", type=int, default=5)
     optimization.add_argument("--amp", action=switch, default=True, help="mixed precision")
 
     search = parser.add_argument_group("search", "trial N draws lr and weight decay log-uniformly from the ranges")
     search.add_argument("--trial", type=int)
-    search.add_argument("--lr-range", type=float, nargs=2, metavar=("LO", "HI"))
-    search.add_argument("--wd-range", type=float, nargs=2, metavar=("LO", "HI"))
+    search.add_argument("--lr-range", type=finite, nargs=2, metavar=("LO", "HI"))
+    search.add_argument("--wd-range", type=finite, nargs=2, metavar=("LO", "HI"))
 
     args = parser.parse_args(argv)
 
