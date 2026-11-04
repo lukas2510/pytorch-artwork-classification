@@ -1,5 +1,5 @@
 # Dataset (licence forbids redistribution)
-data/
+/data
 *.jpg
 *.jpeg
 # Figures of the converted course slides are allowed

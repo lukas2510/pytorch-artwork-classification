@@ -16,17 +16,32 @@ A study of deep convolutional neural networks of different complexity for classi
 
 ## Data
 
-The images are not in the repository (licence CC BY-NC-ND 4.0).
-Download the 256x256 version into `data/` from either source:
-
-- Kaggle: https://www.kaggle.com/datasets/ferranpares/mame-dataset (account needed); unzip so that the images are in `data/data/` and the CSV is `data/MAMe_dataset.csv`.
-- BSC, no account: `https://storage.hpai.bsc.es/mame-dataset/MAMe_data_256.zip` (images, folder `data_256/`) and `https://storage.hpai.bsc.es/mame-dataset/MAMe_metadata.zip` (CSV files).
+The images are not in the repository (licence CC BY-NC-ND 4.0); `data/` is git-ignored.
+Download the 256x256 version from BSC, no account needed, check the files and unzip them into `data/`.
+Keep the two zip files: the copy to the cluster ships the zip, not 37,407 files.
 
 ```sh
 mkdir -p data && cd data
 curl -LO https://storage.hpai.bsc.es/mame-dataset/MAMe_data_256.zip
 curl -LO https://storage.hpai.bsc.es/mame-dataset/MAMe_metadata.zip
+sha256sum -c <<'DONE'
+ea85a66ab59e39e01c6d5b2c4a3aca107d25b61230fa2b344bf1980bf13cd82b  MAMe_data_256.zip
+076fbd7ae6b2d264b32465e56afb31413933748904a71e7caabab6075e20462a  MAMe_metadata.zip
+DONE
 unzip -q MAMe_data_256.zip && unzip -q MAMe_metadata.zip
+cd ..
+pytest test_basics.py
 ```
 
-The final folder layout is fixed together with the code (Phase 1 in the [roadmap](docs/roadmap.md)).
+Result:
+
+```text
+data/data_256/<Image file>      37,407 images
+data/MAMe_dataset.csv           one row per image, with the official split
+data/MAMe_labels.csv            the 29 class names in index order
+data/MAMe_toy_dataset.csv       3,480 images for smoke tests
+data/MAMe_data_256.zip, data/MAMe_metadata.zip
+```
+
+`test_basics.py` checks the counts of the [dataset card](docs/dataset-card.md) (it skips when `data/` is missing).
+Alternative source: the Kaggle dataset `ferranpares/mame-dataset` (account needed), which has a different layout and no `MAMe_labels.csv`; the code expects the layout above.
