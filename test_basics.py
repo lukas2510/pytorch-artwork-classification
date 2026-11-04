@@ -1,5 +1,6 @@
 """Tests of the invariants of the project; run with `pytest test_basics.py`."""
 
+import argparse
 import csv
 import json
 import math
@@ -116,6 +117,8 @@ def test_defaults_are_frozen():
         ["--model", "standard", "--trial", "1", "--weight-decay", "1e-4", *RANGES],
         ["--model", "standard", "--lr", "nan"],  # the run record could not store it (JSON has no NaN)
         ["--model", "standard", "--lr", "0.1", "--width", "inf"],
+        ["--model", "standard", "--lr", "0.1", "--width", "0"],  # refused before start_run burns the run ID
+        ["--model", "residual", "--lr", "0.1", "--width", "-1"],
         ["--model", "standard", "--trial", "1", "--lr-range", "0.01", "inf", "--wd-range", "1e-5", "1e-3"],
     ],
 )
@@ -123,6 +126,15 @@ def test_invalid_command_lines_are_rejected(flags):
     with pytest.raises(SystemExit) as error:
         parse(*flags)
     assert error.value.code == 2
+
+
+def test_every_line_of_the_experiments_table_parses(tmp_path):
+    """A broken line fails here, not on the cluster after the job has waited in the queue (experiments.sh adds --run-id)."""
+    table = re.search(r"^RUNS='\n(.*?)^'", (train.ROOT / "experiments.sh").read_text(), re.DOTALL | re.MULTILINE)[1]
+    lines = [line.split() for line in table.splitlines() if line.strip() and not line.startswith("#")]
+    assert lines  # the table was found
+    for run_id, _queue, _limit, *flags in lines:
+        assert train.parse_args(["--run-id", run_id, *flags]).run_id == run_id
 
 
 def test_trial_draws_are_repeatable_and_inside_the_ranges():
@@ -878,6 +890,18 @@ def test_test_evaluation_is_never_repeated(tmp_path, monkeypatch, existing):
     assert (tmp_path / "S5-s0" / existing).read_text() == "first evaluation"
 
 
+def test_an_empty_claim_is_a_running_or_killed_evaluation_and_figures_name_it(tmp_path, monkeypatch, figures):
+    write_record(tmp_path / "S5-s0")
+    (tmp_path / "S5-s0" / "eval_test.json").write_text("")  # what a job killed by SIGTERM leaves behind
+    monkeypatch.setattr(data, "split_rows", lambda *args, **kwargs: [])  # as if TEST_UNLOCKED existed
+    with pytest.raises(FileExistsError, match="running or was killed"):
+        evaluate.evaluate_run(tmp_path / "S5-s0", "test")
+    write_run(tmp_path, "S5-s1")
+    (tmp_path / "S5-s1" / "eval_test.json").write_text("")
+    with pytest.raises(ValueError, match="S5-s1.eval_test.json"):
+        figures.read_run("S5-s1", tmp_path)
+
+
 def test_test_evaluation_is_claimed_before_it_starts(tmp_path, monkeypatch):
     write_record(tmp_path / "S5-s0")
     batches, _ = stand_in_data(monkeypatch)
@@ -935,6 +959,41 @@ def test_curves_draw_the_mean_and_standard_deviation_over_seeds(tmp_path, figure
     assert drawn[("Standard", "val_acc")] == pytest.approx([(0.2, 0.2 / math.sqrt(2)), (0.4, 0.4 / math.sqrt(2))])
     assert drawn[("Residual", "val_acc")] == [(0.4, None), (0.5, None)]
     assert (tmp_path / "f" / "final.pdf").is_file()
+
+
+def test_a_run_without_a_finished_epoch_is_refused_and_a_diverged_run_is_drawn(tmp_path, monkeypatch, figures):
+    write_run(tmp_path, "S5-s0", val_acc=(0.1, 0.2))
+    write_run(tmp_path, "S5-s1", val_acc=(0.3, 0.6))
+    write_run(tmp_path, "S3-t1", val_acc=(0.1,), diverged=True)
+    write_run(tmp_path, "S3-t2", val_acc=(), diverged=True)
+    with pytest.raises(ValueError, match="S3-t2 has no finished epoch"):
+        figures.curves("x", [("Search", ["S3-t2"])], tmp_path, tmp_path / "f")
+    saved = []
+    monkeypatch.setattr(figures, "save", lambda fig, name, out: saved.append(fig))  # keep the figure to look at it
+    figures.curves("x", [("Final", ["S5-s*"]), ("Search", ["S3-t1"])], tmp_path, tmp_path)
+    fig, = saved
+    legend, = fig.legends
+    assert [text.get_text() for text in legend.get_texts()] == [
+        "Final", "Search: S3-t1 diverged after epoch 1", "training", "validation", "mean ± 1 SD of 2 runs"]
+    crosses = [line for ax in fig.axes for line in ax.lines if line.get_marker() == "X"]
+    assert len(crosses) == 4  # the last finished epoch of the diverged run, in each curve of both panels
+    figures.plt.close(fig)
+
+
+def test_a_group_label_may_contain_an_equals_sign(figures):
+    assert figures.parse_group("Standard w=1=S0-bench,S0-toy") == ("Standard w=1", ["S0-bench", "S0-toy"])
+    with pytest.raises(argparse.ArgumentTypeError):
+        figures.parse_group("no-equals-sign")
+
+
+def test_an_unknown_metric_is_a_clean_error(tmp_path, figures):
+    for seed in range(2):
+        write_run(tmp_path, f"S5-s{seed}")
+        write_run(tmp_path, f"R5-s{seed}")
+    for name in ("best_val_accuracy", "plain"):
+        with pytest.raises(SystemExit, match="no metric"):
+            options = ["--out-dir", str(tmp_path), "--figures-dir", str(tmp_path / "f")]
+            figures.main([*options, "welch", "x", "S=S5-s*", "R=R5-s*", "--metric", name])
 
 
 def test_ablation_table(tmp_path, figures):

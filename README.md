@@ -66,10 +66,11 @@ Alternative source: the Kaggle dataset `ferranpares/mame-dataset` (account neede
 
 `train.py` trains one run with the recipe of [D-005](docs/decisions.md#d-005---training-recipe): cross-entropy, SGD with Nesterov momentum and weight decay on all parameters, a linear warmup over `--warmup-epochs` to the peak `--lr` and a cosine decay to 0 at the end of the last epoch, both per iteration, and bfloat16 mixed precision on CUDA (`--amp` has no effect on the CPU).
 It runs on the GPU when there is one, otherwise on the CPU.
-A two-epoch smoke test on the toy set, on a laptop:
+A two-epoch smoke test on the toy set, on a laptop; it writes its record to a temporary folder, not to `results/`, where the committed record `S0-toy` would make `train.py` refuse the run ID:
 
 ```sh
-python train.py --run-id S0-toy --model standard --width 0.125 --epochs 2 --warmup-epochs 1 --lr 0.05 --toy --workers 2
+python train.py --run-id S0-toy --model standard --width 0.125 --epochs 2 --warmup-epochs 1 --lr 0.05 --toy --workers 2 \
+  --out-dir "$(mktemp -d)"
 ```
 
 Each epoch prints one line and adds one row to `history.csv`; its `lr` is the learning rate of the epoch's last iteration.
@@ -160,11 +161,13 @@ Every training run evaluates itself: after the last epoch, `train.py` loads `bes
 `python evaluate.py --run-id <ID>` does the same from the record alone, rebuilding the network from `config.json`.
 `eval_<split>.json` holds the metrics of [D-007](docs/decisions.md#d-007---metrics) twice: under `plain`, and under `mirror` for the softmax probabilities of each image and its mirror image averaged, so the decision on test-time averaging of [D-006](docs/decisions.md#d-006---methodology) reads from one file.
 Each has the overall `accuracy`, the `mean_class_accuracy` (the mean of the per-class recalls, the metric of the MAMe paper), the `macro_f1`, the mean cross-entropy `loss`, the `recall` of every class, and the 29 x 29 `confusion` counts, one row per true class and one column per predicted class in the order of `class_names`.
-The evaluation runs in the precision of the validation pass of training, so `plain.accuracy` of `eval_val.json` is the `best_val_acc` of `metrics.json`.
+The evaluation runs in the precision of the validation pass of training, so `plain.accuracy` of `eval_val.json` matches the `best_val_acc` of `metrics.json` up to GPU nondeterminism: the two passes are not bit-identical on the GPU (on one run the loss differed in the fifth digit, 3.10978 against 3.10961, while the accuracy was the same).
 
 After gate G5, `python evaluate.py --run-id <ID> --split test` evaluates a final model on the test split once.
 It writes `eval_test.json` and `test_predictions.csv` (one row per test image: file name, true class, predicted class without and with mirror averaging).
-It refuses while the test split is locked, and it refuses a run that already has its test evaluation: it creates `eval_test.json` exclusively before it starts, so of two jobs started at once only one evaluates, and a failed evaluation removes it again.
+It refuses while the test split is locked, and it refuses a run that already has its test evaluation: it creates `eval_test.json` exclusively before it starts, so of two jobs started at once only one evaluates, and an evaluation that fails with an exception removes it again.
+A job killed by a signal (`scancel`, a time limit) cannot clean up and leaves `eval_test.json` empty: a rerun is refused with the message that an evaluation is running or was killed, and `figures.py` names the file it cannot read.
+Delete the empty `eval_test.json` and any `test_predictions.csv` only when no job is running.
 
 `figures.py` makes the figures and tables of the report from the run records alone (no images, no GPU) and writes them to `figures/`, which is not committed; `--out-dir` and `--figures-dir` change the two directories:
 
@@ -176,8 +179,9 @@ python figures.py confusion S5-s0 --split test --variant mirror
 python figures.py welch final-models "Standard CNN=S5-s*" "Residual CNN=R5-s*" --metric test.plain.mean_class_accuracy
 ```
 
-A group is `LABEL=PATTERN[,PATTERN...]`, where a pattern is a run ID or a glob; a pattern without a finished run stops the script.
+A group is `LABEL=PATTERN[,PATTERN...]`, where a pattern is a run ID or a glob; a pattern without a finished run stops the script; a label may contain "=", only the last "=" splits the label from the patterns.
 Learning curves show loss and accuracy per epoch, training dashed and validation solid; a group of seeds is drawn as the mean with a band of one standard deviation (n - 1 in the denominator) on each side.
+A run that diverged is drawn on its own, with a cross at its last finished epoch and "diverged" in its legend entry; a run without a finished epoch is refused.
 Ablation tables give the best validation accuracy and the train-validation gap at the best epoch as mean ± standard deviation over the seeds, and the difference of the mean validation accuracy to the first group, the final configuration.
 The confusion matrix divides each row by the images of its class, because the test split is unbalanced, and its colours follow the square root of that fraction, so confusions of a few percent stay visible.
 `welch` runs Welch's t-test (`scipy.stats.ttest_ind` with `equal_var=False`) on one metric between two groups and gives t, the degrees of freedom and p; it refuses groups of fewer than two runs, groups that share runs, and groups without any variance.

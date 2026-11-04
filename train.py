@@ -96,6 +96,10 @@ def parse_args(argv=None):
 
     args = parser.parse_args(argv)
 
+    # build_model would refuse it, but only after start_run has written the record and burned the run ID.
+    if args.width <= 0:
+        parser.error(f"--width {args.width} must be positive")
+
     # Otherwise a short run would record a warmup and a cosine decay that never ran.
     if not 0 <= args.warmup_epochs < args.epochs:
         parser.error(f"--warmup-epochs {args.warmup_epochs} must be at least 0 and smaller than --epochs {args.epochs}")

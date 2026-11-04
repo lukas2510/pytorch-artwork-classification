@@ -100,6 +100,11 @@ def evaluate_run(run_dir, split="val", *, data_dir=None, workers=8, loader=None,
                 raise FileExistsError
             out.open("x").close()  # the claim: of two jobs started at the same moment, only one creates the file
         except FileExistsError:
+            # The claim is empty until the very end, so an empty file is a job that still runs or was killed
+            # (scancel, a time limit): the test was not evaluated, but only a person can tell the two cases apart.
+            if out.exists() and out.stat().st_size == 0:
+                raise FileExistsError(f"{out} is empty: an evaluation is running or was killed; delete it and "
+                                      f"test_predictions.csv only if no job is running") from None
             raise FileExistsError(f"{run_dir} already holds its test evaluation; the test is evaluated once") from None
     try:
         device = device or torch.device("cuda" if torch.cuda.is_available() else "cpu")

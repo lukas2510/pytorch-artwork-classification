@@ -48,6 +48,16 @@ plt.rcParams.update({
 })
 
 
+def read_json(path):
+    """A JSON file of a record; an error names the file (an empty eval_test.json is an evaluation that is still
+    running or was killed, see evaluate.py)."""
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise ValueError(f"{path} cannot be read as JSON ({error}); if it is empty, an evaluation is running "
+                         "or was killed") from None
+
+
 def read_run(run_id, results=RESULTS):
     """The record of one finished run: config, metrics, history (one dict of floats per epoch) and evaluations."""
     run_dir = Path(results) / run_id
@@ -57,11 +67,10 @@ def read_run(run_id, results=RESULTS):
         history = [{key: float(value) for key, value in row.items()} for row in csv.DictReader(f)]
     return {
         "run_id": run_id,
-        "config": json.loads((run_dir / "config.json").read_text(encoding="utf-8")),
-        "metrics": json.loads((run_dir / "metrics.json").read_text(encoding="utf-8")),
+        "config": read_json(run_dir / "config.json"),
+        "metrics": read_json(run_dir / "metrics.json"),
         "history": history,
-        "eval": {path.stem[len("eval_"):]: json.loads(path.read_text(encoding="utf-8"))
-                 for path in sorted(run_dir.glob("eval_*.json"))},
+        "eval": {path.stem[len("eval_"):]: read_json(path) for path in sorted(run_dir.glob("eval_*.json"))},
     }
 
 
@@ -79,7 +88,7 @@ def expand(patterns, results=RESULTS):
 
 def parse_group(text):
     """'LABEL=PATTERN[,PATTERN...]' from the command line as (label, [patterns])."""
-    label, sep, patterns = text.partition("=")
+    label, sep, patterns = text.rpartition("=")  # the last "=", so a label may contain one ("Standard w=1")
     if not sep or not label or not patterns:
         raise argparse.ArgumentTypeError(f"{text!r} is not LABEL=PATTERN[,PATTERN...]")
     return label, patterns.split(",")
@@ -99,13 +108,17 @@ def metric(run, name):
     """A number of a run: a key of metrics.json such as best_val_acc, or SPLIT.VARIANT.KEY of an evaluation,
     such as test.plain.mean_class_accuracy or val.mirror.accuracy."""
     split, _, rest = name.partition(".")
-    if not rest:
-        value = run["metrics"][name]
-    else:
-        if split not in run["eval"]:
-            raise FileNotFoundError(f"{run['run_id']} has no eval_{split}.json")
-        variant, key = rest.split(".")
-        value = run["eval"][split][variant][key]
+    try:
+        if not rest:
+            value = run["metrics"][name]
+        else:
+            if split not in run["eval"]:
+                raise FileNotFoundError(f"{run['run_id']} has no eval_{split}.json")
+            variant, key = rest.split(".")
+            value = run["eval"][split][variant][key]
+    except (KeyError, ValueError, TypeError):  # a name that is no key of the records, or too long or short
+        raise ValueError(f"{run['run_id']} has no metric {name!r}; use a key of metrics.json or "
+                         "SPLIT.VARIANT.KEY of eval_*.json, such as test.plain.mean_class_accuracy") from None
     if value is None:  # a diverged run (train.py writes null)
         raise ValueError(f"{run['run_id']} has no {name}; it diverged")
     return value
@@ -142,7 +155,9 @@ def curves(name, groups, results=RESULTS, out=FIGURES):
     """Learning curves, loss and accuracy per epoch, training dashed and validation solid, one colour per group.
 
     A group of several runs (seeds) is drawn as the mean per epoch with a band of ± one standard deviation;
-    its runs must have the same epochs. Returns the per-epoch means and standard deviations it drew.
+    its runs must have the same epochs. A run that diverged is not part of the mean: it is drawn on its own,
+    with a cross at its last finished epoch and "diverged" in its legend entry. A run without a finished epoch
+    cannot be drawn and is refused. Returns the per-epoch means and standard deviations it drew.
     """
     if len(groups) > len(COLOURS):
         raise ValueError(f"at most {len(COLOURS)} groups per figure; split it into several")
@@ -150,33 +165,57 @@ def curves(name, groups, results=RESULTS, out=FIGURES):
     drawn = {}
     handles = []
     groups = read_groups(groups, results)
-    for (label, runs), colour in zip(groups, COLOURS):
-        epochs = [row["epoch"] for row in runs[0]["history"]]
+    for _, runs in groups:
         for run in runs:
-            if [row["epoch"] for row in run["history"]] != epochs:
-                raise ValueError(f"{run['run_id']} and {runs[0]['run_id']} of group {label!r} differ in their epochs")
-        for ax, quantity, scale in ((axes[0], "loss", 1), (axes[1], "acc", 100)):
-            for phase, style in (("train", "--"), ("val", "-")):
-                column = f"{phase}_{quantity}"
-                pairs = [mean_std([run["history"][i][column] for run in runs]) for i in range(len(epochs))]
-                mean = [scale * m for m, _ in pairs]
-                drawn[(label, column)] = pairs
-                ax.plot(epochs, mean, style, color=colour)
-                if len(runs) > 1:
-                    std = [scale * s for _, s in pairs]
-                    ax.fill_between(epochs, [m - s for m, s in zip(mean, std)], [m + s for m, s in zip(mean, std)],
-                                    color=colour, alpha=0.2, linewidth=0)
-        handles.append(Line2D([], [], color=colour, label=label))
+            if not run["history"]:
+                raise ValueError(f"{run['run_id']} has no finished epoch (history.csv is empty), so there is no curve")
+    columns = (("loss", 1, axes[0]), ("acc", 100, axes[1]))
+    sizes = set()  # the numbers of runs behind a mean ± SD band
+    for (label, runs), colour in zip(groups, COLOURS):
+        diverged = [run for run in runs if run["metrics"]["diverged"]]
+        runs = [run for run in runs if not run["metrics"]["diverged"]]
+        if runs:
+            epochs = [row["epoch"] for row in runs[0]["history"]]
+            for run in runs:
+                if [row["epoch"] for row in run["history"]] != epochs:
+                    raise ValueError(f"{run['run_id']} and {runs[0]['run_id']} of group {label!r} "
+                                     "differ in their epochs")
+            marker = "o" if len(epochs) == 1 else None  # a single epoch would be a line of length 0, invisible
+            for quantity, scale, ax in columns:
+                for phase, style in (("train", "--"), ("val", "-")):
+                    column = f"{phase}_{quantity}"
+                    pairs = [mean_std([run["history"][i][column] for run in runs]) for i in range(len(epochs))]
+                    mean = [scale * m for m, _ in pairs]
+                    drawn[(label, column)] = pairs
+                    ax.plot(epochs, mean, style, color=colour, marker=marker, markersize=3)
+                    if len(runs) > 1:
+                        std = [scale * s for _, s in pairs]
+                        ax.fill_between(epochs, [m - s for m, s in zip(mean, std)],
+                                        [m + s for m, s in zip(mean, std)], color=colour, alpha=0.2, linewidth=0)
+            handles.append(Line2D([], [], color=colour, label=label))
+            if len(runs) > 1:
+                sizes.add(len(runs))
+        for run in diverged:  # alone, since it has fewer epochs than the others
+            last = len(run["history"])
+            for quantity, scale, ax in columns:
+                for phase, style in (("train", "--"), ("val", "-")):
+                    values = [scale * row[f"{phase}_{quantity}"] for row in run["history"]]
+                    ax.plot(range(1, last + 1), values, style, color=colour)
+                    ax.plot(last, values[-1], "X", color=colour, markersize=5)  # the last epoch before it diverged
+            handles.append(Line2D([], [], color=colour, marker="X", linestyle="", markersize=5,
+                                  label=f"{label}: {run['run_id']} diverged after epoch {last}"))
     handles += [Line2D([], [], color=SECONDARY, linestyle="--", label="training"),
                 Line2D([], [], color=SECONDARY, label="validation")]
-    sizes = sorted({len(runs) for _, runs in groups if len(runs) > 1})
     if sizes:  # said once here, not in every label
-        runs = " or ".join(map(str, sizes))
-        handles.append(Patch(color=SECONDARY, alpha=0.2, linewidth=0, label=f"mean ± 1 SD of {runs} runs"))
+        handles.append(Patch(color=SECONDARY, alpha=0.2, linewidth=0,
+                             label=f"mean ± 1 SD of {' or '.join(map(str, sorted(sizes)))} runs"))
     axes[0].set(xlabel="Epoch", ylabel="Cross-entropy loss")
     axes[1].set(xlabel="Epoch", ylabel="Accuracy (%)")
     for ax in axes:
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))  # no epoch 1.5 on a short run
+    if max(len(run["history"]) for _, runs in groups for run in runs) == 1:
+        for ax in axes:  # else matplotlib labels the ticks of a zero-width axis 0.945, 0.960, ...
+            ax.set(xlim=(0.5, 1.5), xticks=[1])
     fitted_legend(fig, handles)
     save(fig, name, out)
     return drawn
@@ -273,11 +312,11 @@ def index(results=RESULTS):
               "best val", "gap", "last val", "val mirror", "params", "diverged", "state"]
     rows = []
     for run_dir in sorted(path for path in Path(results).iterdir() if (path / "config.json").is_file()):
-        config = json.loads((run_dir / "config.json").read_text(encoding="utf-8"))
+        config = read_json(run_dir / "config.json")
         finished = (run_dir / "metrics.json").is_file()
-        m = json.loads((run_dir / "metrics.json").read_text(encoding="utf-8")) if finished else {}
+        m = read_json(run_dir / "metrics.json") if finished else {}
         val = run_dir / "eval_val.json"
-        mirror = json.loads(val.read_text(encoding="utf-8"))["mirror"]["accuracy"] if val.is_file() else None
+        mirror = read_json(val)["mirror"]["accuracy"] if val.is_file() else None
         rows.append([run_dir.name, config["model"], cell(config["width"]), cell(config["augment"]),
                      cell(config["dropout"]), cell(config["se"]), cell(config["shortcuts"]), cell(config["batch_norm"]),
                      cell(config["epochs"]), cell(config["lr"], 3), cell(config["weight_decay"], 3),
