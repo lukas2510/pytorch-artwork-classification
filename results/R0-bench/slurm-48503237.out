@@ -1,0 +1,5 @@
+load MINIFORGE/24.3.0-0 (PATH)
+R0-bench: 11272789 parameters, 159 batches per epoch, on cuda
+epoch 1/3  lr 0.03764  train loss 2.0394 acc 0.3899  val loss 1.6349 acc 0.5083  27 s
+epoch 2/3  lr 0.01264  train loss 1.3998 acc 0.5644  val loss 1.2029 acc 0.6290  23 s
+epoch 3/3  lr 5.422e-07  train loss 1.1431 acc 0.6379  val loss 1.0914 acc 0.6510  23 s
