@@ -67,9 +67,9 @@ def decoded_batches(paths, workers):
 def load_images(paths, workers=8):
     """Decode every image of a split once into memory (the training split is 4.0 GB of uint8).
 
-    Measured on an ACC node (docs/course/lab-and-cluster.md): reading and decoding the files of the training split
-    takes about 4 s with 20 cores (5,500 files/s); the loader then only augments and normalizes, and no epoch reads
-    files again.
+    Measured on ACC nodes (docs/course/lab-and-cluster.md): reading and decoding the files of the training split
+    took 4 s (5,500 files/s) in one job and 21 s in another (48516723) with 20 cores, once per job; the loader then
+    only augments and normalizes, and no epoch reads files again.
     """
     # In shared memory (/dev/shm), so the loader's workers receive a handle to these images, not a copy each.
     images = torch.empty(len(paths), 3, 256, 256, dtype=torch.uint8).share_memory_()
