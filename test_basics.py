@@ -129,10 +129,15 @@ def test_invalid_command_lines_are_rejected(flags):
     assert error.value.code == 2
 
 
+def experiments_table():
+    """The lines of the run table in experiments.sh, split into words, without blank lines and comments."""
+    table = re.search(r"^RUNS='\n(.*?)^'", (train.ROOT / "experiments.sh").read_text(), re.DOTALL | re.MULTILINE)[1]
+    return [line.split() for line in table.splitlines() if line.strip() and not line.startswith("#")]
+
+
 def test_every_line_of_the_experiments_table_parses(tmp_path):
     """A broken line fails here, not on the cluster after the job has waited in the queue (experiments.sh adds --run-id)."""
-    table = re.search(r"^RUNS='\n(.*?)^'", (train.ROOT / "experiments.sh").read_text(), re.DOTALL | re.MULTILINE)[1]
-    lines = [line.split() for line in table.splitlines() if line.strip() and not line.startswith("#")]
+    lines = experiments_table()
     assert lines  # the table was found
     for run_id, _queue, _limit, *flags in lines:
         assert train.parse_args(["--run-id", run_id, *flags]).run_id == run_id
@@ -565,9 +570,10 @@ def commit_table(cluster, old, new, push=True):
 
 
 def add_training_runs(cluster):
-    """Three acc_training lines in the test's clone (the real table has none yet); returns their IDs."""
-    commit_table(cluster, "--se --augment\n'", "--se --augment\nT1-a  acc_training  01:00:00  --model standard\n"
-                 "T1-b  acc_training  01:00:00  --model standard\nT1-c  acc_training  01:00:00  --model standard\n'")
+    """Three acc_training lines of the test's own at the top of the clone's table, so the test does not depend on the
+    runs the study adds to the real table; returns their IDs."""
+    commit_table(cluster, "RUNS='\n", "RUNS='\nT1-a  acc_training  01:00:00  --model standard\n"
+                 "T1-b  acc_training  01:00:00  --model standard\nT1-c  acc_training  01:00:00  --model standard\n")
     return "T1-a", "T1-b", "T1-c"
 
 
@@ -578,7 +584,7 @@ def queue_jobs(cluster, count):
 def test_experiments_lists_the_runs_and_submits_nothing(cluster):
     result = submit(cluster)
     assert result.returncode == 0
-    assert result.stdout.split() == ["S0-toy", "S0-toy-v2", "S0-bench", "R0-bench"]
+    assert result.stdout.split() == [line[0] for line in experiments_table()]  # in table order, comments skipped
     assert sbatch_calls(cluster) == [] and not (cluster[0] / "results").exists()
 
 

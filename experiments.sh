@@ -15,10 +15,20 @@ MAX_TRAINING_JOBS=8
 # One line per run: ID, QoS, time limit (HH:MM:SS or D-HH:MM:SS), then the arguments of train.py.
 # The script adds --run-id; the ID names the record directory results/<ID>/ and the job.
 RUNS='
-S0-toy      acc_debug  00:10:00  --model standard --width 0.125 --toy --epochs 2 --warmup-epochs 1 --lr 0.05
-S0-toy-v2   acc_debug  00:10:00  --model standard --width 0.125 --toy --epochs 2 --warmup-epochs 1 --lr 0.05
-S0-bench    acc_debug  00:30:00  --model standard --width 1 --epochs 3 --warmup-epochs 0 --lr 0.05 --augment
-R0-bench    acc_debug  00:30:00  --model residual --width 2 --epochs 3 --warmup-epochs 0 --lr 0.05 --se --augment
+S0-toy      acc_debug     00:10:00  --model standard --width 0.125 --toy --epochs 2 --warmup-epochs 1 --lr 0.05
+S0-toy-v2   acc_debug     00:10:00  --model standard --width 0.125 --toy --epochs 2 --warmup-epochs 1 --lr 0.05
+S0-bench    acc_debug     00:30:00  --model standard --width 1 --epochs 3 --warmup-epochs 0 --lr 0.05 --augment
+R0-bench    acc_debug     00:30:00  --model residual --width 2 --epochs 3 --warmup-epochs 0 --lr 0.05 --se --augment
+# Working learning rate (D-006, step 1): one grid for both models, 20 epochs in the overfitting configuration
+# (no augmentation, dropout, weight decay or SE, the defaults of train.py); the highest best_val_acc wins.
+S0-lr0.003  acc_training  00:40:00  --model standard --width 1 --epochs 20 --lr 0.003
+S0-lr0.01   acc_training  00:40:00  --model standard --width 1 --epochs 20 --lr 0.01
+S0-lr0.03   acc_training  00:40:00  --model standard --width 1 --epochs 20 --lr 0.03
+S0-lr0.1    acc_training  00:40:00  --model standard --width 1 --epochs 20 --lr 0.1
+R0-lr0.003  acc_training  00:40:00  --model residual --width 2 --epochs 20 --lr 0.003
+R0-lr0.01   acc_training  00:40:00  --model residual --width 2 --epochs 20 --lr 0.01
+R0-lr0.03   acc_training  00:40:00  --model residual --width 2 --epochs 20 --lr 0.03
+R0-lr0.1    acc_training  00:40:00  --model residual --width 2 --epochs 20 --lr 0.1
 '
 
 refuse() {
