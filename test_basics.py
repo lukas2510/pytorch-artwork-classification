@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import zipfile
 from collections import Counter
 from pathlib import Path
 
@@ -62,6 +63,18 @@ def test_official_split_sizes(metadata):
 def test_every_row_has_its_file_and_there_are_no_other_files(metadata):
     rows, _ = metadata
     assert {path for path, _, _ in rows} == set((DATA_DIR / "data_256").iterdir())
+
+
+@needs_data
+def test_every_image_has_the_size_it_has_in_the_zip(metadata):
+    # An unzip that stops early leaves files that exist but are empty or cut short; it happened on the cluster.
+    archive = DATA_DIR / "MAMe_data_256.zip"
+    if not archive.is_file():
+        pytest.skip("data/MAMe_data_256.zip is not there to compare with")
+    with zipfile.ZipFile(archive) as zipped:
+        sizes = {DATA_DIR / info.filename: info.file_size for info in zipped.infolist() if not info.is_dir()}
+    rows, _ = metadata
+    assert [path.name for path, _, _ in rows if path.stat().st_size != sizes[path]] == []
 
 
 def parse(*flags):
