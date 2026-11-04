@@ -1,0 +1,3 @@
+torch
+torchvision
+pytest  # runs test_basics.py, not needed for training

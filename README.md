@@ -14,6 +14,17 @@ A study of deep convolutional neural networks of different complexity for classi
 | Decisions | [docs/decisions.md](docs/decisions.md) |
 | Instructions for AI agents | [AGENTS.md](AGENTS.md) |
 
+## Installation
+
+Python 3.10 with the packages of `requirements.txt`: PyTorch, torchvision, and pytest for `test_basics.py`.
+
+On a machine without a GPU, install the CPU build of PyTorch first, after activating the environment: `pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision`.
+
+```sh
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+```
+
 ## Data
 
 The images are not in the repository (licence CC BY-NC-ND 4.0); `data/` is git-ignored.
@@ -45,3 +56,46 @@ data/MAMe_data_256.zip, data/MAMe_metadata.zip
 
 `test_basics.py` checks the counts of the [dataset card](docs/dataset-card.md) (it skips when `data/` is missing).
 Alternative source: the Kaggle dataset `ferranpares/mame-dataset` (account needed), which has a different layout and no `MAMe_labels.csv`; the code expects the layout above.
+
+## Run records
+
+`python train.py --run-id <ID> ...` writes the record of the run to `results/<ID>/` by itself:
+
+```text
+config.json      every argument after parsing, including the drawn learning rate and weight decay of a search trial;
+                 paths inside the repository are stored relative to it
+meta.json        git commit, whether the code had uncommitted changes, command line, versions of Python,
+                 PyTorch, torchvision, CUDA and cuDNN, GPU, host, SLURM job ID, start time
+history.csv      one row per epoch: epoch, lr, train_loss, train_acc, val_loss, val_acc, seconds
+metrics.json     written last, so it exists only for a finished run
+slurm-<job>.out  output of the cluster job (written by SLURM), one line per epoch
+best.pt          weights of the best validation epoch, not committed
+```
+
+Uncommitted changes means that `git status --porcelain -- . ':!results'` prints anything; the run records themselves do not count.
+`train.py` stops if it cannot read the commit, so every record points to the code that produced it.
+Every file is written to `<name>.tmp` and then renamed, so a stopped run never leaves a half-written file.
+A record is never overwritten: a run ID that already has a `config.json` is refused, and a repeated run gets a new ID such as `S2-v2`.
+Accuracies are fractions and losses are means over the samples.
+A repeated seed reproduces a run statistically, not bit for bit, because some GPU operations are nondeterministic.
+Runs on the cluster start only from a commit on `origin/main` with no uncommitted changes; `experiments.sh` will check both before it submits a job.
+
+## Run names
+
+A run ID is `<model><step>[-variant][-s<seed>|-t<trial>]`, for example `S1`, `S3-t4`, `S5-s1` or `S6-noaug-s0`.
+
+| Part | Meaning |
+|---|---|
+| model | `S` standard CNN, `R` residual CNN, `T` transfer learning |
+| step | 0 preliminary runs (`S0-lr0.05`), 1 underfitting, 2 overfitting, 3 hyperparameter search, 4 capacity check, 5 final model, 6 ablations |
+| variant | what differs from the step's configuration, for example `noaug` (no augmentation) or `v2` (a repeated run) |
+| `-s<seed>`, `-t<trial>` | the seed of a repeated run, or the trial of the random search |
+
+`train.py` refuses a run ID whose seed or trial differs from `--seed` or `--trial`.
+
+## Test-split lock
+
+The test split decides nothing: architectures, hyperparameters, epochs and model selection use only the training and validation splits.
+`data.split_rows("test")` raises a `PermissionError` until the file `TEST_UNLOCKED` exists in the repository.
+That file is committed once, after the final models are fixed, so the date of its commit records when the test split was opened.
+Until then, `test_basics.py` checks that it does not exist.

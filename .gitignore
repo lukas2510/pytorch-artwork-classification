@@ -16,6 +16,8 @@
 checkpoints/
 wandb/
 lightning_logs/
+# Half-written files of a run record (train.py writes <name>.tmp, then renames it)
+*.tmp
 
 # Python
 __pycache__/
@@ -32,6 +34,8 @@ venv/
 *.fls
 *.log
 *.out
+# ... but the SLURM output of a run is part of its record
+!results/*/slurm-*.out
 *.synctex.gz
 *.toc
 
