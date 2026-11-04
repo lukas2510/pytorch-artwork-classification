@@ -46,3 +46,6 @@ venv/
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Figures and tables made from the run records (figures.py); not committed until the report format is fixed
+/figures

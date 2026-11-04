@@ -17,12 +17,14 @@ import torch
 from torch import nn
 
 import data
+import evaluate
 import models
 import train
 from data import (
     DATA_DIR, MEAN, STD, UNLOCK_FILE, Images, channel_stats, decode, make_loader, read_metadata, split_rows,
 )
 
+CLASS_NAMES = [f"class {i:02d}" for i in range(29)]  # stand-ins for the class names of data/
 needs_data = pytest.mark.skipif(
     not (DATA_DIR / "MAMe_dataset.csv").is_file(), reason="data/ is missing, see the Data section of the README"
 )
@@ -417,6 +419,7 @@ def fake_loaders(monkeypatch, train_value=None, n_batches=2):
         return batches
 
     monkeypatch.setattr(data, "make_loader", make_loader, raising=False)
+    monkeypatch.setattr(data, "read_metadata", lambda *args, **kwargs: ([], CLASS_NAMES))  # for evaluate.py
     return batches, calls
 
 
@@ -428,6 +431,7 @@ def run_main(monkeypatch, tmp_path, *flags):
     run_dir = tmp_path / "S0-test"
     with open(run_dir / "history.csv", newline="") as f:
         history = [{key: float(value) for key, value in row.items()} for row in csv.DictReader(f)]
+
     def reject(constant):
         raise ValueError(f"metrics.json holds {constant}, which is not valid JSON")
 
@@ -440,7 +444,7 @@ def test_training_writes_a_complete_run_record(monkeypatch, tmp_path):
     assert calls["train"]["augment"] is True and calls["train"]["shuffle"] is True
     assert not calls["val"].get("augment", False)  # validation is never augmented
     files = sorted(path.name for path in run_dir.iterdir())
-    assert files == ["best.pt", "config.json", "history.csv", "meta.json", "metrics.json"]  # no .tmp file is left
+    assert files == ["best.pt", "config.json", "eval_val.json", "history.csv", "meta.json", "metrics.json"]  # no .tmp
 
     args = train.parse_args(json.loads((run_dir / "meta.json").read_text())["argv"])
     assert [row["epoch"] for row in history] == [1, 2, 3]
@@ -462,6 +466,10 @@ def test_training_writes_a_complete_run_record(monkeypatch, tmp_path):
     model.load_state_dict(torch.load(run_dir / "best.pt"))
     val_loss, val_acc = train.evaluate(model, batches, torch.device("cpu"), amp=False)
     assert (val_loss, val_acc) == pytest.approx((best["val_loss"], best["val_acc"]))
+    # The run evaluated its best checkpoint itself (evaluate.py), with the same result as the best epoch.
+    evaluation = json.loads((run_dir / "eval_val.json").read_text())
+    assert evaluation["best_epoch"] == best["epoch"] and evaluation["n_images"] == 8
+    assert (evaluation["plain"]["loss"], evaluation["plain"]["accuracy"]) == pytest.approx((val_loss, val_acc))
 
 
 @pytest.mark.parametrize(
@@ -475,7 +483,7 @@ def test_a_diverged_run_stops_and_is_recorded_as_finished(monkeypatch, tmp_path,
     fake_loaders(monkeypatch, train_value, n_batches)
     run_dir, history, metrics = run_main(monkeypatch, tmp_path, "--lr", lr)
     assert history == [] and metrics["diverged"] is True and metrics["best_epoch"] is None
-    assert not (run_dir / "best.pt").exists()
+    assert not (run_dir / "best.pt").exists() and not (run_dir / "eval_val.json").exists()
 
 
 # experiments.sh
@@ -620,6 +628,8 @@ def test_experiments_frees_the_directory_when_sbatch_fails_and_accepts_a_retry(c
     assert len(sbatch_calls(cluster)) == 1 and not (cluster[0] / "results" / "S0-toy").exists()
     Path(cluster[1]["SBATCH_FAIL"]).unlink()
     assert submit(cluster, "S0-toy").returncode == 0 and (cluster[0] / "results" / "S0-toy").is_dir()
+
+
 # data.py
 
 
@@ -741,3 +751,272 @@ def test_order_and_augmentation_depend_only_on_the_seed_and_the_workers(tmp_path
 def test_mean_and_std_are_those_of_the_training_split():
     mean, std = channel_stats([path for path, _ in split_rows("train")], workers=2)
     assert mean == pytest.approx(MEAN, abs=1e-6) and std == pytest.approx(STD, abs=1e-6)
+
+
+# evaluate.py and figures.py
+
+
+@pytest.fixture
+def figures():
+    pytest.importorskip("matplotlib", reason="figures.py needs matplotlib and scipy, see requirements.txt")
+    pytest.importorskip("scipy", reason="figures.py needs matplotlib and scipy, see requirements.txt")
+    import figures
+
+    return figures
+
+
+def test_scores_on_a_hand_checked_case():
+    labels = torch.tensor([0, 0, 0, 1, 2, 2])
+    predictions = [0, 0, 1, 1, 2, 2]
+    probs = torch.full((6, 4), 1 / 6)
+    probs[range(6), predictions] = 0.5  # the predicted class has probability 1/2, the others 1/6
+    result = evaluate.scores(probs.log(), labels, ["a", "b", "c", "d"])  # d has no images and is never predicted
+    assert result["confusion"] == [[2, 1, 0, 0], [0, 1, 0, 0], [0, 0, 2, 0], [0, 0, 0, 0]]  # rows: true classes
+    assert result["accuracy"] == pytest.approx(5 / 6)
+    assert result["recall"] == pytest.approx({"a": 2 / 3, "b": 1.0, "c": 1.0, "d": None})
+    assert result["mean_class_accuracy"] == pytest.approx((2 / 3 + 1 + 1) / 3)
+    # F1 = 2 TP / (support + predicted): a 4/5, b 2/3, c 4/4
+    assert result["macro_f1"] == pytest.approx((4 / 5 + 2 / 3 + 1) / 3)
+    # five images with -log(1/2) and one with -log(1/6)
+    assert result["loss"] == pytest.approx((5 * math.log(2) + math.log(6)) / 6)
+
+
+class LeftRight(nn.Module):
+    """Logits (mean of the leftmost pixel column, mean of the rightmost): a mirror image swaps the two."""
+
+    def forward(self, images):
+        return torch.stack([images[:, :, :, 0].mean(dim=(1, 2)), images[:, :, :, -1].mean(dim=(1, 2))], dim=1)
+
+
+def test_mirror_averaging_averages_the_probabilities_of_the_mirror_image():
+    images = torch.zeros(1, 3, 4, 4)
+    images[:, :, :, 0] = 2.0  # bright on the left: logits (2, 0), and (0, 2) for the mirror image
+    plain, mirror, labels = evaluate.predict(LeftRight(), [(images, torch.tensor([0]))], torch.device("cpu"), False)
+    assert plain.exp() == pytest.approx(torch.softmax(torch.tensor([[2.0, 0.0]]), dim=1))
+    assert mirror.exp() == pytest.approx(torch.tensor([[0.5, 0.5]]))  # the mean of (p, 1 - p) and (1 - p, p)
+    assert labels.tolist() == [0]
+
+
+def write_record(run_dir, model=None):
+    """A run record with config.json written by train.py's own code, and best.pt of a fresh network."""
+    args = train.parse_args(["--run-id", run_dir.name, "--model", "standard", "--width", "0.125", "--epochs", "2",
+                             "--warmup-epochs", "1", "--lr", "0.1", "--out-dir", str(run_dir.parent)])
+    run_dir.mkdir(parents=True)
+    config = {key: train.portable(value) for key, value in vars(args).items()}
+    (run_dir / "config.json").write_text(json.dumps(config))
+    torch.manual_seed(0)
+    model = model or models.build_model("standard", 0.125)
+    torch.save(model.state_dict(), run_dir / "best.pt")
+    (run_dir / "history.csv").write_text(",".join(train.HISTORY_COLUMNS) + "\n")
+    (run_dir / "metrics.json").write_text(json.dumps({"best_epoch": 2}))
+    return model
+
+
+def stand_in_data(monkeypatch):
+    """29 random images, one per class, in place of data.make_loader; returns the batches and the calls."""
+    torch.manual_seed(1)
+    batches = [(torch.randn(16, 3, 256, 256), torch.arange(16)), (torch.randn(13, 3, 256, 256), torch.arange(16, 29))]
+    calls = []
+
+    def make_loader(split, batch_size, **options):
+        calls.append(options)
+        return batches
+
+    monkeypatch.setattr(data, "make_loader", make_loader)
+    monkeypatch.setattr(data, "read_metadata", lambda data_dir, toy: ([], CLASS_NAMES))
+    return batches, calls
+
+
+def test_evaluate_run_writes_eval_val(tmp_path, monkeypatch):
+    model = write_record(tmp_path / "S1")
+    batches, calls = stand_in_data(monkeypatch)
+    evaluate.evaluate_run(tmp_path / "S1")
+    assert calls[-1]["data_dir"] == evaluate.ROOT / "data"  # config.json's "data", relative to the repository
+
+    written = json.loads((tmp_path / "S1" / "eval_val.json").read_text())
+    assert (written["run_id"], written["split"], written["best_epoch"], written["n_images"]) == ("S1", "val", 2, 29)
+    model.eval()
+    with torch.no_grad():
+        predicted = torch.cat([model(images).argmax(1) for images, _ in batches])
+        mirrored = torch.cat([(model(x).softmax(1) + model(x.flip(3)).softmax(1)).argmax(1) for x, _ in batches])
+    labels = torch.arange(29)
+    assert written["plain"]["accuracy"] == pytest.approx((predicted == labels).float().mean().item())
+    assert written["mirror"]["accuracy"] == pytest.approx((mirrored == labels).float().mean().item())
+    for variant in ("plain", "mirror"):
+        assert list(written[variant]["recall"]) == CLASS_NAMES
+        assert sum(map(sum, written[variant]["confusion"])) == 29
+    evaluate.evaluate_run(tmp_path / "S1", data_dir=Path("elsewhere"))
+    assert calls[-1]["data_dir"] == Path("elsewhere")  # a --data-dir by hand counts from the current directory
+
+
+def test_confusion_figure_rows_are_the_recalls(tmp_path, figures):
+    write_run(tmp_path, "S1")
+    labels = torch.arange(29).repeat(3)
+    log_probs = torch.randn(len(labels), 29, generator=torch.Generator().manual_seed(0)).log_softmax(dim=1)
+    evaluation = {"class_names": CLASS_NAMES, "plain": evaluate.scores(log_probs, labels, CLASS_NAMES)}
+    (tmp_path / "S1" / "eval_val.json").write_text(json.dumps(evaluation))
+    fractions = figures.confusion("S1", results=tmp_path, out=tmp_path / "figures")
+    assert (tmp_path / "figures" / "confusion-S1-val-plain.pdf").is_file()
+    assert [row[i] for i, row in enumerate(fractions)] == pytest.approx(list(evaluation["plain"]["recall"].values()))
+
+
+def test_test_split_stays_locked(tmp_path):
+    write_record(tmp_path / "S5-s0")
+    assert not UNLOCK_FILE.exists()
+    with pytest.raises(PermissionError):
+        evaluate.evaluate_run(tmp_path / "S5-s0", "test")
+    assert not (tmp_path / "S5-s0" / "eval_test.json").exists()
+
+
+@pytest.mark.parametrize("existing", ["eval_test.json", "test_predictions.csv"])
+def test_test_evaluation_is_never_repeated(tmp_path, monkeypatch, existing):
+    write_record(tmp_path / "S5-s0")
+    (tmp_path / "S5-s0" / existing).write_text("first evaluation")
+    monkeypatch.setattr(data, "split_rows", lambda *args, **kwargs: [])  # as if TEST_UNLOCKED existed
+    with pytest.raises(FileExistsError):
+        evaluate.evaluate_run(tmp_path / "S5-s0", "test")
+    assert (tmp_path / "S5-s0" / existing).read_text() == "first evaluation"
+
+
+def test_test_evaluation_is_claimed_before_it_starts(tmp_path, monkeypatch):
+    write_record(tmp_path / "S5-s0")
+    batches, _ = stand_in_data(monkeypatch)
+    rows = [(Path(f"{label}.jpg"), label) for label in range(29)]
+    monkeypatch.setattr(data, "split_rows", lambda *args, **kwargs: rows)  # as if TEST_UNLOCKED existed
+    second = []
+
+    def make_loader(split, batch_size, **options):  # a second job starts while the first one evaluates
+        with pytest.raises(FileExistsError):
+            evaluate.evaluate_run(tmp_path / "S5-s0", "test")
+        second.append("refused")
+        return batches
+
+    monkeypatch.setattr(data, "make_loader", make_loader)
+    evaluate.evaluate_run(tmp_path / "S5-s0", "test")
+    assert second == ["refused"]
+    assert json.loads((tmp_path / "S5-s0" / "eval_test.json").read_text())["n_images"] == 29
+    predictions = (tmp_path / "S5-s0" / "test_predictions.csv").read_text().splitlines()
+    assert predictions[0] == "image,label,prediction,prediction_mirror" and len(predictions) == 30
+
+
+def test_a_failed_test_evaluation_frees_its_claim(tmp_path, monkeypatch):
+    write_record(tmp_path / "S5-s0")
+    monkeypatch.setattr(data, "split_rows", lambda *args, **kwargs: [])  # as if TEST_UNLOCKED existed
+    monkeypatch.setattr(data, "make_loader", lambda *args, **kwargs: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        evaluate.evaluate_run(tmp_path / "S5-s0", "test")
+    assert sorted(path.name for path in (tmp_path / "S5-s0").iterdir()) == [
+        "best.pt", "config.json", "history.csv", "metrics.json"]
+
+
+def write_run(results, run_id, val_acc=(0.1, 0.2), best_val_acc=0.2, gap=0.05, diverged=False, finished=True):
+    """A synthetic finished run record with a two-epoch history."""
+    run_dir = results / run_id
+    run_dir.mkdir(parents=True)
+    config = {"model": "standard", "width": 1.0, "augment": False, "dropout": 0.0, "se": None, "shortcuts": None,
+              "batch_norm": True, "epochs": 2, "lr": 0.05, "weight_decay": 0.0}
+    (run_dir / "config.json").write_text(json.dumps(config))
+    rows = [f"{epoch},0.05,{2 - acc},{acc + 0.1},{2.5 - acc},{acc},10" for epoch, acc in enumerate(val_acc, start=1)]
+    (run_dir / "history.csv").write_text(",".join(train.HISTORY_COLUMNS) + "\n" + "\n".join(rows) + "\n")
+    if finished:
+        metrics = {"best_epoch": None if diverged else 2, "best_val_acc": None if diverged else best_val_acc,
+                   "best_val_loss": None if diverged else 2.5 - best_val_acc,
+                   "gap_at_best": None if diverged else gap, "last_val_acc": None, "n_params": 1000,
+                   "diverged": diverged}
+        (run_dir / "metrics.json").write_text(json.dumps(metrics))
+
+
+def test_curves_draw_the_mean_and_standard_deviation_over_seeds(tmp_path, figures):
+    write_run(tmp_path, "S5-s0", val_acc=(0.1, 0.2))
+    write_run(tmp_path, "S5-s1", val_acc=(0.3, 0.6))
+    write_run(tmp_path, "R5-s0", val_acc=(0.4, 0.5))
+    drawn = figures.curves("final", [("Standard", ["S5-s*"]), ("Residual", ["R5-s0"])], tmp_path, tmp_path / "f")
+    # sample standard deviation of two values: |a - b| / sqrt(2)
+    assert drawn[("Standard", "val_acc")] == pytest.approx([(0.2, 0.2 / math.sqrt(2)), (0.4, 0.4 / math.sqrt(2))])
+    assert drawn[("Residual", "val_acc")] == [(0.4, None), (0.5, None)]
+    assert (tmp_path / "f" / "final.pdf").is_file()
+
+
+def test_ablation_table(tmp_path, figures):
+    write_run(tmp_path, "S5-s0", best_val_acc=0.70, gap=0.10)
+    write_run(tmp_path, "S5-s1", best_val_acc=0.72, gap=0.14)
+    for seed, accuracy in enumerate([0.65, 0.66, 0.67]):
+        write_run(tmp_path, f"S6-noaug-s{seed}", best_val_acc=accuracy, gap=0.30)
+    markdown = figures.ablation("ablation", [("Final", ["S5-s*"]), ("No augmentation", ["S6-noaug-s*"])], tmp_path,
+                                tmp_path / "f")
+    assert markdown.splitlines()[2:] == [
+        "| Final | 2 | 71.0 ± 1.4 | 12.0 ± 2.8 |  |",  # sd of (70, 72) is sqrt(2), of (10, 14) is 2 sqrt(2)
+        "| No augmentation | 3 | 66.0 ± 1.0 | 30.0 ± 0.0 | -5.0 |",
+    ]
+    assert r"71.0 $\pm$ 1.4" in (tmp_path / "f" / "ablation.tex").read_text()
+
+
+def test_welch_t_test_matches_a_hand_computation(tmp_path, figures):
+    a, b = [0.70, 0.72, 0.74], [0.60, 0.65, 0.70]
+    for seed, (x, y) in enumerate(zip(a, b)):
+        write_run(tmp_path, f"S5-s{seed}", best_val_acc=x)
+        write_run(tmp_path, f"R5-s{seed}", best_val_acc=y)
+    result = figures.welch("welch", [("S", ["S5-s*"]), ("R", ["R5-s*"])], results=tmp_path, out=tmp_path / "f")
+    var_a, var_b = 0.0004 / 3, 0.0025 / 3  # sample variance divided by n
+    assert result["t"] == pytest.approx(0.07 / math.sqrt(var_a + var_b))
+    # the Welch-Satterthwaite degrees of freedom
+    assert result["df"] == pytest.approx((var_a + var_b) ** 2 / (var_a ** 2 / 2 + var_b ** 2 / 2))
+    assert 0.05 < result["p"] < 0.2  # t 2.25 with 2.6 degrees of freedom, two-sided
+    assert "| best_val_acc (%) |" in (tmp_path / "f" / "welch.md").read_text()
+    figures.welch("loss", [("S", ["S5-s*"]), ("R", ["R5-s*"])], "best_val_loss", tmp_path, tmp_path / "f")
+    table = (tmp_path / "f" / "loss.md").read_text()
+    assert "| best_val_loss |" in table and "| 1.780 ± 0.020 |" in table  # a loss is no percentage
+
+
+@pytest.mark.parametrize("groups, message", [
+    ([("S", ["S5-s0"]), ("R", ["R5-s*"])], "at least two runs"),
+    ([("S", ["S5-s*"]), ("R", ["S5-s*"])], "share runs"),
+    ([("S", ["S5-s*"]), ("R", ["R5-s*"])], "the same in every run"),  # no variance in either group
+])
+def test_welch_t_test_refuses_what_it_cannot_test(tmp_path, figures, groups, message):
+    for seed in range(2):
+        write_run(tmp_path, f"S5-s{seed}", best_val_acc=0.7)
+        write_run(tmp_path, f"R5-s{seed}", best_val_acc=0.6)
+    with pytest.raises(ValueError, match=message):
+        figures.welch("welch", groups, results=tmp_path, out=tmp_path / "f")
+
+
+def test_legend_of_the_learning_curves_fits_the_width_of_the_figure(tmp_path, monkeypatch, figures):
+    labels = ["Final configuration", "no augmentation", "no dropout and no weight decay at all",
+              "no batch normalization in any layer", "SGD without momentum and without Nesterov", "no warmup"]
+    for group in range(6):
+        for seed in range(3):
+            write_run(tmp_path, f"S6-v{group}-s{seed}")
+    saved = []
+    monkeypatch.setattr(figures, "save", lambda fig, name, out: saved.append(fig))  # keep the figure to measure it
+    figures.curves("x", [(label, [f"S6-v{group}-s*"]) for group, label in enumerate(labels)], tmp_path, tmp_path)
+    fig = saved[0]
+    legend, = fig.legends  # the legends that did not fit were removed
+    assert legend.get_window_extent(fig.canvas.get_renderer()).width <= fig.bbox.width
+    assert [text.get_text() for text in legend.get_texts()] == [*labels, "training", "validation",
+                                                                "mean ± 1 SD of 3 runs"]
+    figures.plt.close(fig)
+
+
+def test_figures_fail_loudly_on_a_missing_run(tmp_path, figures):
+    write_run(tmp_path, "S5-s0")
+    write_run(tmp_path, "S5-s1", finished=False)
+    with pytest.raises(FileNotFoundError, match="S6-noaug"):
+        figures.expand(["S5-s*", "S6-noaug-s*"], tmp_path)
+    with pytest.raises(FileNotFoundError, match="no metrics.json"):
+        figures.read_groups([("Final", ["S5-s*"])], tmp_path)
+    with pytest.raises(SystemExit, match="S6-noaug"):
+        out = ["--out-dir", str(tmp_path), "--figures-dir", str(tmp_path / "f")]
+        figures.main([*out, "ablation", "x", "A=S6-noaug-s*"])
+
+
+def test_index_has_one_row_per_run_and_shows_diverged(tmp_path, figures):
+    write_run(tmp_path, "S3-t1")
+    write_run(tmp_path, "S3-t2", diverged=True)
+    write_run(tmp_path, "S3-t3", finished=False)
+    header, _, *rows = figures.index(tmp_path).splitlines()
+    cells = [[cell.strip() for cell in row.strip("|").split("|")] for row in rows]
+    column = [cell.strip() for cell in header.strip("|").split("|")].index
+    assert [(row[0], row[column("diverged")], row[column("state")]) for row in cells] == [
+        ("S3-t1", "False", "finished"), ("S3-t2", "True", "finished"), ("S3-t3", "", "unfinished")]
+    assert cells[1][column("best val")] == ""

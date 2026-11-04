@@ -27,6 +27,7 @@ import torchvision
 
 import data
 import models
+from evaluate import evaluate_run  # train.evaluate below is the validation pass of one epoch
 
 ROOT = Path(__file__).resolve().parent
 # S standard CNN, R residual CNN, T transfer learning; then the step and optional variant, seed or trial (README).
@@ -333,6 +334,9 @@ def main():
         "train_seconds": round(time.perf_counter() - start, 1),
         "diverged": diverged,
     })
+    # Every run evaluates its best checkpoint on the validation split, plain and mirror-averaged (D-006, D-007).
+    if (run_dir / "best.pt").exists():  # a run that diverged in its first epoch has none
+        evaluate_run(run_dir, data_dir=args.data_dir, loader=val_loader, device=device)
 
 
 if __name__ == "__main__":
