@@ -7,7 +7,10 @@ import subprocess
 from collections import Counter
 
 import pytest
+import torch
+from torch import nn
 
+import models
 import train
 from data import DATA_DIR, UNLOCK_FILE, read_metadata, split_rows
 
@@ -196,3 +199,130 @@ def test_test_split_is_locked(tmp_path):
 
 def test_repository_is_locked_before_g5():
     assert not UNLOCK_FILE.exists()  # WP-61 deletes this test in the PR that adds TEST_UNLOCKED
+
+
+# models.py
+
+
+def test_parameter_counts_match_d001_and_d002():
+    """At the precision the decisions state them."""
+    standard = models.build_model("standard", 1)
+    head_layers = list(standard)[-7:]  # the three linear layers with their ReLU and dropout
+    head = sum(models.count_parameters(layer) for layer in head_layers)
+    assert round(models.count_parameters(standard) / 1e6, 1) == 11.0
+    assert round(head / models.count_parameters(standard), 2) == 0.79
+    assert round(models.count_parameters(models.build_model("standard", 1 / 8)), -4) == 170_000
+    assert round(models.count_parameters(models.build_model("residual", 1 / 8)), -3) == 45_000
+    assert round(models.count_parameters(models.build_model("residual", 1)) / 1e6, 1) == 2.8
+    assert round(models.count_parameters(models.build_model("residual", 2)) / 1e6, 1) == 11.2
+
+
+VARIANTS = [
+    ("standard", {}),
+    ("standard", {"dropout": 0.5}),
+    ("standard", {"batch_norm": False}),
+    ("residual", {}),
+    ("residual", {"se": True}),
+    ("residual", {"shortcuts": False}),
+    ("residual", {"batch_norm": False}),
+]
+
+
+@pytest.mark.parametrize(("model", "setting"), VARIANTS)
+def test_every_variant_maps_images_to_29_logits(model, setting):
+    network = models.build_model(model, 1 / 8, **setting)
+    assert network(torch.randn(2, 3, 256, 256)).shape == (2, 29)
+    has_batch_norm = any(isinstance(module, nn.BatchNorm2d) for module in network.modules())
+    assert has_batch_norm == setting.get("batch_norm", True)
+    for module in network.modules():
+        if isinstance(module, nn.Conv2d):
+            assert (module.bias is None) == has_batch_norm  # a bias only where batch normalization does not follow
+    n_se = sum(isinstance(module, models.SqueezeExcitation) for module in network.modules())
+    assert n_se == (8 if setting.get("se") else 0)
+    dropout = [module.p for module in network.modules() if isinstance(module, nn.Dropout)]
+    assert dropout == ([setting.get("dropout", 0.0)] * 2 if model == "standard" else [])  # after both hidden layers
+
+
+@pytest.mark.parametrize("model, width", [("standard", 1), ("residual", 2)])
+def test_widest_networks_train_on_the_cpu(model, width):
+    network = models.build_model(model, width)
+    logits = network(torch.randn(2, 3, 256, 256))
+    logits.sum().backward()
+    assert logits.shape == (2, 29)
+    assert all(parameter.grad is not None for parameter in network.parameters())
+
+
+@pytest.mark.parametrize(
+    "model, setting",
+    [
+        ("standard", {"se": False}),
+        ("standard", {"shortcuts": True}),
+        ("residual", {"dropout": 0.0}),
+        ("vgg", {}),
+    ],
+)
+def test_settings_of_the_other_model_are_rejected(model, setting):
+    with pytest.raises(ValueError):
+        models.build_model(model, 1 / 8, **setting)
+
+
+def test_no_shortcuts_means_no_projection_and_no_addition():
+    def blocks(network):
+        return [module for module in network.modules() if isinstance(module, models.BasicBlock)]
+
+    def n_projections(network):
+        return sum(isinstance(module, nn.Conv2d) and module.kernel_size == (1, 1) for module in network.modules())
+
+    with_shortcuts = models.build_model("residual", 1 / 8).eval()
+    without = models.build_model("residual", 1 / 8, shortcuts=False).eval()
+    assert n_projections(with_shortcuts) == 3 and n_projections(without) == 0  # stages 2 to 4 change the shape
+    x = torch.randn(2, 4, 128, 128)  # the input of the first stage at k = 1/8
+    images = torch.randn(2, 3, 256, 256)
+    with torch.no_grad():
+        identity_block = blocks(with_shortcuts)[0]
+        assert torch.equal(identity_block(x), torch.relu(identity_block.branch(x) + x))  # ReLU after the addition
+        assert torch.equal(blocks(without)[0](x), torch.relu(blocks(without)[0].branch(x)))
+        for network in (with_shortcuts, without):  # the stem and stages 2 to 4 halve 256 px to 16 px
+            assert network[:-3](images).shape == (2, 32, 16, 16)  # before global average pooling
+
+
+def test_he_initialization():
+    network = models.build_model("residual", 1)
+    last_conv = [module for module in network.modules() if isinstance(module, nn.Conv2d)][-1]
+    expected = (2 / (256 * 3 * 3)) ** 0.5  # fan-in of a 3x3 convolution over 256 channels
+    assert last_conv.weight.std().item() == pytest.approx(expected, rel=0.02)
+    standard = models.build_model("standard", 1)
+    first_linear = [module for module in standard.modules() if isinstance(module, nn.Linear)][0]
+    assert first_linear.weight.shape == (512, 256 * 8 * 8)  # fan-in 16384, fan-out 512: the mode matters here
+    assert first_linear.weight.std().item() == pytest.approx((2 / (256 * 8 * 8)) ** 0.5, rel=0.02)
+    for model in ("standard", "residual"):
+        for module in models.build_model(model, 1 / 8, batch_norm=False).modules():
+            if isinstance(module, (nn.Conv2d, nn.Linear)):
+                assert not module.bias.any()
+
+
+def test_defaults_agree_with_train_py():
+    for model, settings in train.MODEL_SETTINGS.items():
+        assert str(models.build_model(model, 1 / 8, **settings)) == str(models.build_model(model, 1 / 8))
+
+
+@pytest.mark.parametrize(
+    "flags",
+    [
+        ["--run-id", "S1", "--model", "standard", "--dropout", "0.3"],
+        ["--run-id", "R1", "--model", "residual", "--se", "--no-shortcuts", "--no-batch-norm"],
+    ],
+)
+def test_network_is_rebuilt_from_config_json(tmp_path, flags):
+    """As evaluate.py does it: config.json, a fresh network and best.pt (a state_dict) give the same outputs."""
+    argv = [*flags, "--width", "0.125", "--epochs", "1", "--lr", "0.1", "--out-dir", str(tmp_path)]
+    args = train.parse_args(argv)
+    config = json.loads((train.start_run(args, argv) / "config.json").read_text())
+    keys = ("model", "width", "dropout", "se", "shortcuts", "batch_norm")
+    trained = models.build_model(**{key: config[key] for key in keys}).eval()
+    torch.save(trained.state_dict(), tmp_path / "best.pt")
+    rebuilt = models.build_model(**{key: config[key] for key in keys}).eval()
+    rebuilt.load_state_dict(torch.load(tmp_path / "best.pt"))
+    images = torch.randn(2, 3, 256, 256)
+    with torch.no_grad():
+        assert torch.equal(trained(images), rebuilt(images))
