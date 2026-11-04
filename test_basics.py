@@ -3,10 +3,13 @@
 import csv
 import json
 import math
+import os
 import re
+import shutil
 import subprocess
 import sys
 from collections import Counter
+from pathlib import Path
 
 import pytest
 import torch
@@ -426,3 +429,147 @@ def test_a_diverged_run_stops_and_is_recorded_as_finished(monkeypatch, tmp_path,
     run_dir, history, metrics = run_main(monkeypatch, tmp_path, "--lr", lr)
     assert history == [] and metrics["diverged"] is True and metrics["best_epoch"] is None
     assert not (run_dir / "best.pt").exists()
+
+
+# experiments.sh
+
+SBATCH_STUB = """#!/bin/bash
+echo "$@" >> "$SBATCH_CALLS"
+[ ! -e "$SBATCH_FAIL" ] || exit 1  # a file named by the test makes the submission fail
+echo "Submitted batch job 1"
+"""
+
+
+def run_git(cwd, *args):
+    # Fixed settings, so the test does not depend on the global git configuration.
+    settings = ["-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"]
+    subprocess.run(["git", *settings, *args], cwd=cwd, check=True, capture_output=True)
+
+
+@pytest.fixture
+def cluster(tmp_path):
+    """A checkout like ~/project1 (a clone of a bare origin with experiments.sh and train.sbatch) and a stub sbatch."""
+    origin, checkout, stub = tmp_path / "origin.git", tmp_path / "project1", tmp_path / "stub"
+    run_git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    run_git(tmp_path, "clone", "-q", str(origin), str(checkout))
+    for name in ("experiments.sh", "train.sbatch", ".gitignore"):  # the real .gitignore: results/ is not ignored
+        shutil.copy(train.ROOT / name, checkout / name)
+    run_git(checkout, "add", ".")
+    run_git(checkout, "commit", "-q", "-m", "start")
+    run_git(checkout, "push", "-q", "origin", "HEAD:main")
+    stub.mkdir()
+    (stub / "sbatch").write_text(SBATCH_STUB)
+    (stub / "sbatch").chmod(0o755)
+    env = {**os.environ, "PATH": f"{stub}:{os.environ['PATH']}", "SBATCH_CALLS": str(tmp_path / "calls.txt"),
+           "SBATCH_FAIL": str(tmp_path / "fail")}
+    return checkout, env
+
+
+def submit(cluster, *ids):
+    checkout, env = cluster
+    return subprocess.run(["./experiments.sh", *ids], cwd=checkout, env=env, capture_output=True, text=True)
+
+
+def sbatch_calls(cluster):
+    calls = Path(cluster[1]["SBATCH_CALLS"])
+    return calls.read_text().splitlines() if calls.exists() else []
+
+
+def commit_table(cluster, old, new, push=True):
+    """Change experiments.sh and commit it, as a mistake in the table that was made on purpose."""
+    checkout, _ = cluster
+    path = checkout / "experiments.sh"
+    assert old in path.read_text()
+    path.write_text(path.read_text().replace(old, new))
+    run_git(checkout, "commit", "-q", "-am", "edit the table")
+    if push:
+        run_git(checkout, "push", "-q", "origin", "HEAD:main")
+
+
+def test_experiments_lists_the_runs_and_submits_nothing(cluster):
+    result = submit(cluster)
+    assert result.returncode == 0
+    assert result.stdout.split() == ["S0-toy", "S0-bench", "R0-bench"]
+    assert sbatch_calls(cluster) == [] and not (cluster[0] / "results").exists()
+
+
+def test_experiments_submits_exactly_the_named_runs(cluster):
+    checkout, _ = cluster
+    (checkout / "results" / "S9").mkdir(parents=True)  # records of other runs do not count as changes
+    (checkout / "results" / "S9" / "config.json").touch()
+    result = submit(cluster, "R0-bench", "S0-toy")
+    assert result.returncode == 0, result.stderr
+    residual, toy = sbatch_calls(cluster)  # in the order of the command line
+    assert residual.startswith("-q acc_debug -t 02:00:00 -J R0-bench -o results/R0-bench/slurm-%j.out train.sbatch ")
+    assert toy.startswith("-q acc_debug -t 00:10:00 -J S0-toy -o results/S0-toy/slurm-%j.out train.sbatch ")
+    assert "--run-id S0-toy --model standard --width 0.125 --toy --epochs 2" in toy
+    assert "--run-id R0-bench --model residual --width 2 --epochs 1" in residual
+    assert len(sbatch_calls(cluster)) == 2  # S0-bench was not named
+    assert (checkout / "results" / "S0-toy").is_dir() and not (checkout / "results" / "S0-bench").exists()
+
+
+def refused(cluster, message, *ids):
+    results = cluster[0] / "results"
+    before = sorted(results.rglob("*"))
+    result = submit(cluster, *(ids or ("S0-toy",)))
+    assert result.returncode != 0 and message in result.stderr, result.stderr
+    assert sbatch_calls(cluster) == []  # nothing reached sbatch
+    assert sorted(results.rglob("*")) == before  # and no run directory was created
+
+
+def test_experiments_refuses_uncommitted_changes(cluster):
+    (cluster[0] / "notes.txt").touch()
+    refused(cluster, "uncommitted changes")
+    (cluster[0] / "notes.txt").unlink()
+    (cluster[0] / "train.sbatch").write_text("changed\n")
+    refused(cluster, "uncommitted changes")
+
+
+def test_experiments_refuses_when_git_cannot_say_whether_there_are_changes(cluster):
+    (cluster[0] / ".git" / "index").write_text("not an index")
+    refused(cluster, "git status failed")
+
+
+def test_experiments_refuses_a_commit_that_is_not_on_origin_main(cluster):
+    commit_table(cluster, "--lr 0.05", "--lr 0.06", push=False)
+    refused(cluster, "HEAD is not on origin/main")
+
+
+@pytest.mark.parametrize(
+    "old, new, message",
+    [
+        ("R0-bench    acc_debug", "S0-toy      acc_debug", "S0-toy appears twice"),
+        ("S0-toy      acc_debug", "S0-Toy      acc_debug", "not a run ID"),
+        ("S0-toy      acc_debug", "S0-toy      acc_slow  ", "unknown QoS acc_slow"),
+        ("00:10:00", "10 minutes", "not HH:MM:SS"),
+        ("--lr 0.05\nS0-bench", "--lr 0.05  # a comment\nS0-bench", "comments go on lines of their own"),
+        ("00:10:00", "02:00:01", "longer than acc_debug allows"),
+    ],
+)
+def test_experiments_refuses_a_wrong_table(cluster, old, new, message):
+    commit_table(cluster, old, new)
+    refused(cluster, message, "S0-bench")  # even a run whose own line is fine
+
+
+def test_experiments_refuses_unknown_and_repeated_runs_before_submitting_any(cluster):
+    refused(cluster, "S1 is not in the table", "S0-bench", "S1")
+    refused(cluster, "S0-bench is requested twice", "S0-bench", "R0-bench", "S0-bench")
+    assert not (cluster[0] / "results" / "S0-bench").exists()
+
+
+def test_experiments_refuses_a_run_that_has_a_record_or_waits_in_the_queue(cluster):
+    run_dir = cluster[0] / "results" / "S0-toy"
+    run_dir.mkdir(parents=True)
+    (run_dir / "config.json").touch()
+    refused(cluster, "already holds a run record", "S0-bench", "S0-toy")
+    (run_dir / "config.json").unlink()  # the directory of a submitted job whose train.py has not started
+    refused(cluster, "S0-toy exists", "S0-bench", "S0-toy")
+
+
+def test_experiments_frees_the_directory_when_sbatch_fails_and_accepts_a_retry(cluster):
+    Path(cluster[1]["SBATCH_FAIL"]).touch()
+    result = submit(cluster, "S0-toy")
+    assert result.returncode != 0 and "sbatch failed for S0-toy" in result.stderr
+    assert len(sbatch_calls(cluster)) == 1 and not (cluster[0] / "results" / "S0-toy").exists()
+    Path(cluster[1]["SBATCH_FAIL"]).unlink()
+    assert submit(cluster, "S0-toy").returncode == 0 and (cluster[0] / "results" / "S0-toy").is_dir()

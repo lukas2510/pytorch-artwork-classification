@@ -1,0 +1,102 @@
+#!/bin/bash
+# Every run of the study is one line of the table below; this script submits it as one SLURM job (train.sbatch).
+#
+#   ./experiments.sh                 list the run IDs and submit nothing
+#   ./experiments.sh S0-toy R0-bench submit exactly these runs
+#
+# Run it on the login node (ssh mn5) from ~/project1, a clean copy of origin/main (README, "Cluster").
+# Nothing is submitted unless every check passes, so a refused call costs no GPU time.
+
+# One line per run: ID, QoS, time limit (HH:MM:SS or D-HH:MM:SS), then the arguments of train.py.
+# The script adds --run-id; the ID names the record directory results/<ID>/ and the job.
+RUNS='
+S0-toy      acc_debug  00:10:00  --model standard --width 0.125 --toy --epochs 2 --warmup-epochs 1 --lr 0.05
+S0-bench    acc_debug  02:00:00  --model standard --width 1 --epochs 1 --warmup-epochs 0 --lr 0.05
+R0-bench    acc_debug  02:00:00  --model residual --width 2 --epochs 1 --warmup-epochs 0 --lr 0.05
+'
+
+refuse() {
+    echo "experiments.sh refused: $*" >&2
+    exit 1
+}
+
+# The longest time limit of each queue (bsc_queues), in seconds.
+max_seconds() {
+    case $1 in
+        acc_debug) echo 7200 ;;
+        acc_training) echo 172800 ;;
+        *) return 1 ;;
+    esac
+}
+
+# Seconds of a time limit written HH:MM:SS or D-HH:MM:SS.
+to_seconds() {
+    [[ $1 =~ ^(([0-9]+)-)?([0-9]{2}):([0-9]{2}):([0-9]{2})$ ]] || return 1
+    echo $((10#${BASH_REMATCH[2]:-0} * 86400 + 10#${BASH_REMATCH[3]} * 3600 + 10#${BASH_REMATCH[4]} * 60 + 10#${BASH_REMATCH[5]}))
+}
+
+cd "$(dirname "$0")"
+
+# Read the table: skip blank lines and comments; the rest of a line is the arguments of train.py.
+ids=() qoses=() limits=() train_args=()
+while read -r id qos limit rest; do
+    case $id in '' | '#'*) continue ;; esac
+    case $rest in *'#'*) refuse "$id: a # inside a line would be passed to train.py; comments go on lines of their own" ;; esac
+    ids+=("$id") qoses+=("$qos") limits+=("$limit") train_args+=("$rest")
+done <<< "$RUNS"
+
+# Check the whole table, not only the requested lines, so that a mistake is found when it is made.
+duplicate=$(printf '%s\n' "${ids[@]}" | sort | uniq -d | head -1)
+[ -z "$duplicate" ] || refuse "the run ID $duplicate appears twice in the table"
+for i in "${!ids[@]}"; do
+    [[ ${ids[i]} =~ ^[SRT][0-9](-[a-z0-9.]+)*$ ]] || refuse "${ids[i]} is not a run ID of the README naming scheme"
+    longest=$(max_seconds "${qoses[i]}") || refuse "${ids[i]}: unknown QoS ${qoses[i]} (acc_debug or acc_training)"
+    seconds=$(to_seconds "${limits[i]}") || refuse "${ids[i]}: time limit ${limits[i]} is not HH:MM:SS or D-HH:MM:SS"
+    [ "$seconds" -le "$longest" ] || refuse "${ids[i]}: time limit ${limits[i]} is longer than ${qoses[i]} allows"
+done
+
+if [ $# -eq 0 ]; then
+    printf '%s\n' "${ids[@]}"
+    exit 0
+fi
+
+# Find every requested run in the table.
+requested=()
+for id in "$@"; do
+    found=
+    for i in "${!ids[@]}"; do
+        [ "${ids[i]}" = "$id" ] && found=$i
+    done
+    [ -n "$found" ] || refuse "$id is not in the table"
+    for earlier in "${requested[@]}"; do
+        [ "$earlier" = "$found" ] && refuse "$id is requested twice"
+    done
+    requested+=("$found")
+done
+
+command -v sbatch > /dev/null || refuse "sbatch not found; run this on the login node (ssh mn5)"
+[ -f train.sbatch ] || refuse "train.sbatch is missing in $PWD"
+
+# Every cluster run starts from a pushed commit without local changes, so its record points to code that exists
+# (the run records in results/ do not count as changes, the same rule as in train.py).
+changes=$(git status --porcelain -- . ':!results') || refuse "git status failed"
+[ -z "$changes" ] || refuse "uncommitted changes"
+git merge-base --is-ancestor HEAD origin/main || refuse "HEAD is not on origin/main"
+
+# A directory exists once a run has started or is waiting in the queue; refusing it also stops a second submission.
+for i in "${requested[@]}"; do
+    id=${ids[i]}
+    [ ! -e "results/$id/config.json" ] || refuse "results/$id already holds a run record; give the repeated run a new ID"
+    [ ! -e "results/$id" ] || refuse "results/$id exists: the run may be waiting in the queue (squeue); if it died before its record, keep the log and give the repeated run a new ID such as $id-v2"
+done
+
+mkdir -p results
+for i in "${requested[@]}"; do
+    id=${ids[i]}
+    # SLURM does not create the directory of the job log. mkdir without -p claims the ID atomically,
+    # so two calls at the same moment cannot submit the same run.
+    mkdir "results/$id" 2> /dev/null || refuse "results/$id was created just now by another call"
+    read -r -a extra <<< "${train_args[i]}"
+    sbatch -q "${qoses[i]}" -t "${limits[i]}" -J "$id" -o "results/$id/slurm-%j.out" \
+        train.sbatch --run-id "$id" "${extra[@]}" || { rmdir "results/$id"; refuse "sbatch failed for $id"; }
+done

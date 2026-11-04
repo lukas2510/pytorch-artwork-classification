@@ -96,7 +96,38 @@ Every file is written to `<name>.tmp` and then renamed, so a stopped run never l
 A record is never overwritten: a run ID that already has a `config.json` is refused, and a repeated run gets a new ID such as `S2-v2`.
 Accuracies are fractions and losses are means over the samples.
 A repeated seed reproduces a run statistically, not bit for bit, because some GPU operations are nondeterministic.
-Runs on the cluster start only from a commit on `origin/main` with no uncommitted changes; `experiments.sh` will check both before it submits a job.
+Runs on the cluster start only from a commit on `origin/main` with no uncommitted changes; `experiments.sh` checks both before it submits a job (see Cluster).
+
+## Cluster
+
+Every run of the study is one line of `experiments.sh` (ID, queue, time limit, arguments of `train.py`), which submits it as one SLURM job through `train.sbatch` (account `nct_397`, one GPU, 20 CPUs).
+Details of MareNostrum 5 are in [docs/course/lab-and-cluster.md](docs/course/lab-and-cluster.md).
+
+Code up, from a fresh clone of GitHub's `main` made at its top level, not from your working checkout (it would upload ignored files such as `.claude/`, `__pycache__/` and virtual environments, and a local `main` may lag behind) and not from a worktree (its `.git` is a file).
+The `.git` of the clone travels along, so the cluster can check the commit offline; `data/` and `results/` stay where they are:
+
+```sh
+tmp=$(mktemp -d) && git clone https://github.com/lukas2510/DL_project1.git "$tmp/project1" && cd "$tmp/project1" \
+  && rsync -a --delete --exclude /data --exclude /results --exclude /.venv ./ mn5:project1/
+```
+
+Do not sync code while jobs are queued: a queued job runs whatever `train.py` is in `~/project1` when it starts.
+
+Submit, on the login node (`ssh mn5`, then `cd ~/project1`):
+
+```sh
+./experiments.sh                 # list the run IDs, submit nothing
+./experiments.sh S0-toy R0-bench # submit exactly these runs
+```
+
+Before anything reaches `sbatch`, the script refuses uncommitted changes, a commit that is not on `origin/main`, a run ID that appears twice, is unknown or already has a record (`results/<ID>/`), and a time limit above the queue's maximum.
+The log of a job is `results/<ID>/slurm-<job>.out`; watch jobs with `squeue`, cancel with `scancel`.
+
+Records down, on the laptop (never `--delete`; the checkpoints stay on the cluster):
+
+```sh
+rsync -a --exclude '*.pt' --exclude '*.tmp' mn5:project1/results/ results/
+```
 
 ## Run names
 
