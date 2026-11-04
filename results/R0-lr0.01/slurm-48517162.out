@@ -1,0 +1,22 @@
+load MINIFORGE/24.3.0-0 (PATH)
+R0-lr0.01: 11183709 parameters, 159 batches per epoch, on cuda
+epoch 1/20  lr 0.002  train loss 2.7127 acc 0.2570  val loss 2.0824 acc 0.3593  31 s
+epoch 2/20  lr 0.004  train loss 1.8044 acc 0.4661  val loss 1.8513 acc 0.4559  21 s
+epoch 3/20  lr 0.006  train loss 1.5185 acc 0.5420  val loss 1.5615 acc 0.5338  21 s
+epoch 4/20  lr 0.008  train loss 1.3397 acc 0.5874  val loss 1.6151 acc 0.5283  21 s
+epoch 5/20  lr 0.01  train loss 1.1998 acc 0.6259  val loss 1.9018 acc 0.4697  21 s
+epoch 6/20  lr 0.009892  train loss 1.0747 acc 0.6619  val loss 1.2434 acc 0.6200  21 s
+epoch 7/20  lr 0.00957  train loss 0.9448 acc 0.6994  val loss 1.1453 acc 0.6586  21 s
+epoch 8/20  lr 0.009049  train loss 0.8405 acc 0.7270  val loss 1.1486 acc 0.6586  21 s
+epoch 9/20  lr 0.008351  train loss 0.7441 acc 0.7594  val loss 1.1443 acc 0.6359  21 s
+epoch 10/20  lr 0.007506  train loss 0.6771 acc 0.7791  val loss 1.0508 acc 0.6738  21 s
+epoch 11/20  lr 0.006551  train loss 0.5997 acc 0.8064  val loss 0.9854 acc 0.6979  21 s
+epoch 12/20  lr 0.005529  train loss 0.5172 acc 0.8331  val loss 0.9075 acc 0.7193  21 s
+epoch 13/20  lr 0.004484  train loss 0.4448 acc 0.8581  val loss 0.8509 acc 0.7448  21 s
+epoch 14/20  lr 0.003461  train loss 0.3872 acc 0.8780  val loss 0.8051 acc 0.7538  21 s
+epoch 15/20  lr 0.002506  train loss 0.3245 acc 0.9026  val loss 0.7851 acc 0.7648  21 s
+epoch 16/20  lr 0.001659  train loss 0.2794 acc 0.9202  val loss 0.7650 acc 0.7738  21 s
+epoch 17/20  lr 0.0009588  train loss 0.2464 acc 0.9337  val loss 0.7639 acc 0.7848  21 s
+epoch 18/20  lr 0.000435  train loss 0.2223 acc 0.9433  val loss 0.7529 acc 0.7834  21 s
+epoch 19/20  lr 0.0001106  train loss 0.2086 acc 0.9509  val loss 0.7429 acc 0.7848  21 s
+epoch 20/20  lr 4.338e-09  train loss 0.1990 acc 0.9558  val loss 0.7460 acc 0.7800  21 s

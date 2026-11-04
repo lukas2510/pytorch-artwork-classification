@@ -29,6 +29,12 @@ R0-lr0.003  acc_training  00:40:00  --model residual --width 2 --epochs 20 --lr 
 R0-lr0.01   acc_training  00:40:00  --model residual --width 2 --epochs 20 --lr 0.01
 R0-lr0.03   acc_training  00:40:00  --model residual --width 2 --epochs 20 --lr 0.03
 R0-lr0.1    acc_training  00:40:00  --model residual --width 2 --epochs 20 --lr 0.1
+# Underfitting and overfitting by capacity (D-006, step 1, METH-1 and METH-2): S1 and R1 differ from S2 and R2 only in
+# the width; 100 epochs, the learning rate chosen from the runs above (docs/analysis), no regularization (the defaults).
+S1          acc_training  01:30:00  --model standard --width 0.125 --epochs 100 --lr 0.03
+S2          acc_training  01:30:00  --model standard --width 1 --epochs 100 --lr 0.03
+R1          acc_training  01:30:00  --model residual --width 0.125 --epochs 100 --lr 0.03
+R2          acc_training  01:30:00  --model residual --width 2 --epochs 100 --lr 0.03
 '
 
 refuse() {

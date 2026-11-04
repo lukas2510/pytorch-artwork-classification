@@ -647,7 +647,7 @@ def test_experiments_refuses_a_wrong_table(cluster, old, new, message):
 
 
 def test_experiments_refuses_unknown_and_repeated_runs_before_submitting_any(cluster):
-    refused(cluster, "S1 is not in the table", "S0-bench", "S1")
+    refused(cluster, "S9 is not in the table", "S0-bench", "S9")  # there is no step 9 (README, "Run names")
     refused(cluster, "S0-bench is requested twice", "S0-bench", "R0-bench", "S0-bench")
     assert not (cluster[0] / "results" / "S0-bench").exists()
 
