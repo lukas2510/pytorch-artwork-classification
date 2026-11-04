@@ -506,6 +506,13 @@ echo "$@" >> "$SBATCH_CALLS"
 echo "Submitted batch job 1"
 """
 
+SQUEUE_STUB = """#!/bin/bash
+case "$*" in *"-q acc_training"*) ;; *) exit 2 ;; esac  # only a call that asks for acc_training counts
+[ ! -e "$SQUEUE_FAIL" ] || exit 1
+cat "$SQUEUE_JOBS" 2> /dev/null  # one job ID per line, as squeue -h -o %i prints them
+exit 0
+"""
+
 
 def run_git(cwd, *args):
     # Fixed settings, so the test does not depend on the global git configuration.
@@ -527,8 +534,11 @@ def cluster(tmp_path):
     stub.mkdir()
     (stub / "sbatch").write_text(SBATCH_STUB)
     (stub / "sbatch").chmod(0o755)
+    (stub / "squeue").write_text(SQUEUE_STUB)
+    (stub / "squeue").chmod(0o755)
     env = {**os.environ, "PATH": f"{stub}:{os.environ['PATH']}", "SBATCH_CALLS": str(tmp_path / "calls.txt"),
-           "SBATCH_FAIL": str(tmp_path / "fail")}
+           "SBATCH_FAIL": str(tmp_path / "fail"), "SQUEUE_JOBS": str(tmp_path / "jobs.txt"),
+           "SQUEUE_FAIL": str(tmp_path / "squeue_fail")}
     return checkout, env
 
 
@@ -551,6 +561,17 @@ def commit_table(cluster, old, new, push=True):
     run_git(checkout, "commit", "-q", "-am", "edit the table")
     if push:
         run_git(checkout, "push", "-q", "origin", "HEAD:main")
+
+
+def add_training_runs(cluster):
+    """Three acc_training lines in the test's clone (the real table has none yet); returns their IDs."""
+    commit_table(cluster, "--se --augment\n'", "--se --augment\nT1-a  acc_training  01:00:00  --model standard\n"
+                 "T1-b  acc_training  01:00:00  --model standard\nT1-c  acc_training  01:00:00  --model standard\n'")
+    return "T1-a", "T1-b", "T1-c"
+
+
+def queue_jobs(cluster, count):
+    Path(cluster[1]["SQUEUE_JOBS"]).write_text("".join(f"{1000 + n}\n" for n in range(count)))
 
 
 def test_experiments_lists_the_runs_and_submits_nothing(cluster):
@@ -640,6 +661,37 @@ def test_experiments_frees_the_directory_when_sbatch_fails_and_accepts_a_retry(c
     assert len(sbatch_calls(cluster)) == 1 and not (cluster[0] / "results" / "S0-toy").exists()
     Path(cluster[1]["SBATCH_FAIL"]).unlink()
     assert submit(cluster, "S0-toy").returncode == 0 and (cluster[0] / "results" / "S0-toy").is_dir()
+
+
+def test_experiments_refuses_more_than_eight_acc_training_jobs_and_says_how_many_fit(cluster):
+    first, second, _ = add_training_runs(cluster)
+    queue_jobs(cluster, 7)  # 7 + 2 > 8
+    refused(cluster, "7 of our jobs are queued or running on acc_training and 2 more were requested, but at most 8 are allowed, so 1 fit",
+            first, second)
+    queue_jobs(cluster, 6)  # 6 + 2 = 8
+    assert submit(cluster, first, second).returncode == 0 and len(sbatch_calls(cluster)) == 2
+
+
+def test_experiments_accepts_acc_training_runs_when_nothing_is_queued(cluster):
+    first, second, _ = add_training_runs(cluster)
+    assert not Path(cluster[1]["SQUEUE_JOBS"]).exists()  # squeue prints nothing, the most common case
+    assert submit(cluster, first, second).returncode == 0 and len(sbatch_calls(cluster)) == 2
+
+
+def test_experiments_does_not_count_acc_debug_runs_against_the_cap(cluster):
+    first, *_ = add_training_runs(cluster)
+    queue_jobs(cluster, 8)
+    refused(cluster, "8 of our jobs are queued or running on acc_training", "S0-bench", first)  # a requested acc_training run counts
+    assert submit(cluster, "S0-toy").returncode == 0  # a full acc_training queue does not stop an acc_debug run
+    queue_jobs(cluster, 7)
+    assert submit(cluster, "S0-bench", first).returncode == 0  # and an acc_debug run next to a fitting one is not counted
+
+
+def test_experiments_refuses_when_squeue_fails(cluster):
+    first, *_ = add_training_runs(cluster)
+    Path(cluster[1]["SQUEUE_FAIL"]).touch()
+    refused(cluster, "squeue failed", first)
+    assert submit(cluster, "S0-toy").returncode == 0  # acc_debug runs do not ask squeue
 
 
 # data.py

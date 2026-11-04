@@ -127,6 +127,7 @@ Submit, on the login node (`ssh mn5`, then `cd ~/project1`):
 ```
 
 Before anything reaches `sbatch`, the script refuses uncommitted changes, a commit that is not on `origin/main`, a run ID that appears twice, is unknown or already has a record (`results/<ID>/`), and a time limit above the queue's maximum.
+It also holds our jobs on `acc_training` at 8 at a time (decided at gate G2): it counts the ones that wait or run, and refuses the whole call if the new ones would not fit.
 The log of a job is `results/<ID>/slurm-<job>.out`; watch jobs with `squeue`, cancel with `scancel`.
 
 Records down, on the laptop (never `--delete`; the checkpoints stay on the cluster):

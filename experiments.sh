@@ -7,6 +7,11 @@
 # Run it on the login node (ssh mn5) from ~/project1, a clean copy of origin/main (README, "Cluster").
 # Nothing is submitted unless every check passes, so a refused call costs no GPU time.
 
+# At most this many of our jobs wait or run on acc_training at a time (decided by Lukas and Moritz at gate G2): the QoS has
+# no per-user limit, but all course users share its 16 nodes with 64 GPUs, and 8 is an eighth of that.
+# acc_debug needs no check of ours: SLURM allows one job per user there and denies the rest.
+MAX_TRAINING_JOBS=8
+
 # One line per run: ID, QoS, time limit (HH:MM:SS or D-HH:MM:SS), then the arguments of train.py.
 # The script adds --run-id; the ID names the record directory results/<ID>/ and the job.
 RUNS='
@@ -90,6 +95,19 @@ for i in "${requested[@]}"; do
     [ ! -e "results/$id/config.json" ] || refuse "results/$id already holds a run record; give the repeated run a new ID"
     [ ! -e "results/$id" ] || refuse "results/$id exists: the run may be waiting in the queue (squeue); if it died before its record, keep the log and give the repeated run a new ID such as $id-v2"
 done
+
+# Count the jobs we already have on acc_training, and refuse the whole call if the new ones would not fit.
+# If squeue fails we do not know the number, so the call is refused, like the git check above.
+new_training=0
+for i in "${requested[@]}"; do
+    [ "${qoses[i]}" = acc_training ] && new_training=$((new_training + 1))
+done
+if [ "$new_training" -gt 0 ]; then
+    job_ids=$(squeue -u "$USER" -h -q acc_training -t PENDING,RUNNING -o %i) || refuse "squeue failed, so the number of queued acc_training jobs is unknown"
+    queued=$(grep -c . <<< "$job_ids" || true)  # grep -c prints 0 but exits 1 on an empty queue
+    [ $((queued + new_training)) -le "$MAX_TRAINING_JOBS" ] ||
+        refuse "$queued of our jobs are queued or running on acc_training and $new_training more were requested, but at most $MAX_TRAINING_JOBS are allowed, so $((MAX_TRAINING_JOBS > queued ? MAX_TRAINING_JOBS - queued : 0)) fit"
+fi
 
 mkdir -p results
 for i in "${requested[@]}"; do
