@@ -16,14 +16,17 @@ A study of deep convolutional neural networks of different complexity for classi
 
 ## Installation
 
-Python 3.10 with the packages of `requirements.txt`: PyTorch, torchvision, and pytest for `test_basics.py`.
+Python 3.12 with the packages of `requirements.txt`, which match the `deepLearning` environment on MareNostrum 5: PyTorch 2.9.0, torchvision 0.24.0, and pytest for `test_basics.py` (the cluster environment has no pytest; see [docs/course/lab-and-cluster.md](docs/course/lab-and-cluster.md)).
 
-On a machine without a GPU, install the CPU build of PyTorch first, after activating the environment: `pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision`.
+On a machine without a GPU, install the CPU build of PyTorch first, then the rest:
 
 ```sh
-python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
+uv venv --python 3.12 && . .venv/bin/activate
+uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.9.0 torchvision==0.24.0
+uv pip install -r requirements.txt
 ```
+
+Without `uv`: `python3.12 -m venv .venv`, then the same two commands with `pip`.
 
 ## Data
 
