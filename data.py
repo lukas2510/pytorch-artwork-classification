@@ -50,9 +50,16 @@ def decode(paths):
     return torch.stack([decode_image(str(path), mode=ImageReadMode.RGB) for path in paths])
 
 
+def worker_start(workers):
+    """How DataLoader workers start: from a fork server, not by fork() of the main process, whose threads (from torch
+    and the loaders) make fork() unsafe; Python 3.12 warns that it may deadlock."""
+    return "forkserver" if workers > 0 else None
+
+
 def decoded_batches(paths, workers):
     """Batches of decoded images in the order of paths, decoded by `workers` processes."""
-    return DataLoader(paths, batch_size=256, num_workers=workers, collate_fn=decode)
+    return DataLoader(paths, batch_size=256, num_workers=workers, collate_fn=decode,
+                      multiprocessing_context=worker_start(workers))
 
 
 def load_images(paths, workers=8):
@@ -62,7 +69,8 @@ def load_images(paths, workers=8):
     takes about 4 s with 20 cores (5,500 files/s); the loader then only augments and normalizes, and no epoch reads
     files again.
     """
-    images = torch.empty(len(paths), 3, 256, 256, dtype=torch.uint8)
+    # In shared memory (/dev/shm), so the loader's workers receive a handle to these images, not a copy each.
+    images = torch.empty(len(paths), 3, 256, 256, dtype=torch.uint8).share_memory_()
     start = 0
     for batch in decoded_batches(paths, workers):
         images[start : start + len(batch)] = batch
@@ -116,6 +124,7 @@ def make_loader(split, batch_size, *, augment=False, shuffle=False, workers=8, s
     dataset = Images(load_images(paths, workers), list(labels), augment)
     # The generator seeds the shuffle and the workers' random augmentation, so for a fixed seed and number of workers
     # every run sees the same batches (with workers=0 the augmentation uses torch's global generator).
-    # Forked workers share the decoded images with the main process; persistent workers keep them across epochs.
+    # The workers map the decoded images from shared memory; persistent workers keep them across epochs.
     return DataLoader(dataset, batch_size, shuffle=shuffle, generator=torch.Generator().manual_seed(seed),
-                      num_workers=workers, pin_memory=torch.cuda.is_available(), persistent_workers=workers > 0)
+                      num_workers=workers, multiprocessing_context=worker_start(workers),
+                      pin_memory=torch.cuda.is_available(), persistent_workers=workers > 0)

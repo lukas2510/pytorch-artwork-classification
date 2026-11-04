@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import zipfile
 from collections import Counter
 from pathlib import Path
@@ -719,6 +720,7 @@ def test_make_loader_refuses_the_test_split():
 def test_batches_are_normalized_images_with_their_labels():
     loader = make_loader("val", 32, workers=0, toy=True)
     assert len(loader.dataset) == 580 and len(loader) == 19  # 18 full batches and one of 4
+    assert loader.dataset.images.is_shared()  # so the workers receive a handle to the images, not a copy each
     images, labels = next(iter(loader))
     assert images.shape == (32, 3, 256, 256) and images.dtype == torch.float32 and labels.dtype == torch.int64
     rows = split_rows("val", toy=True)[:32]  # without shuffle, in the order of the CSV
@@ -809,6 +811,20 @@ def test_order_and_augmentation_depend_only_on_the_seed_and_the_workers(tmp_path
     assert orders[1] != orders[0]  # a new order every epoch
     other = epochs(tmp_path, 1)
     assert not torch.equal(run[0][0][0], other[0][0][0])
+
+
+def test_workers_are_not_forked_from_the_multi_threaded_main_process(tmp_path, monkeypatch, recwarn):
+    fake_split(tmp_path, monkeypatch)
+    loader_done = threading.Event()
+    other_thread = threading.Thread(target=loader_done.wait)  # a second Python thread, as the pin-memory thread is
+    other_thread.start()
+    try:
+        assert [len(epoch) for epoch in epochs(tmp_path, 0)] == [2, 2]
+    finally:
+        loader_done.set()
+        other_thread.join()
+    # Python 3.12 warns that fork() of a multi-threaded process may deadlock; the warning cannot be made an error.
+    assert not [str(warning.message) for warning in recwarn if "fork()" in str(warning.message)]
 
 
 @needs_data
