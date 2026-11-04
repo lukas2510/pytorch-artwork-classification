@@ -534,10 +534,10 @@ def test_experiments_submits_exactly_the_named_runs(cluster):
     result = submit(cluster, "R0-bench", "S0-toy")
     assert result.returncode == 0, result.stderr
     residual, toy = sbatch_calls(cluster)  # in the order of the command line
-    assert residual.startswith("-q acc_debug -t 02:00:00 -J R0-bench -o results/R0-bench/slurm-%j.out train.sbatch ")
+    assert residual.startswith("-q acc_debug -t 00:30:00 -J R0-bench -o results/R0-bench/slurm-%j.out train.sbatch ")
     assert toy.startswith("-q acc_debug -t 00:10:00 -J S0-toy -o results/S0-toy/slurm-%j.out train.sbatch ")
     assert "--run-id S0-toy --model standard --width 0.125 --toy --epochs 2" in toy
-    assert "--run-id R0-bench --model residual --width 2 --epochs 1" in residual
+    assert "--run-id R0-bench --model residual --width 2 --epochs 3" in residual
     assert len(sbatch_calls(cluster)) == 2  # S0-bench was not named
     assert (checkout / "results" / "S0-toy").is_dir() and not (checkout / "results" / "S0-bench").exists()
 
