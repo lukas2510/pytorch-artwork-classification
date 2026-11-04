@@ -544,7 +544,7 @@ def commit_table(cluster, old, new, push=True):
 def test_experiments_lists_the_runs_and_submits_nothing(cluster):
     result = submit(cluster)
     assert result.returncode == 0
-    assert result.stdout.split() == ["S0-toy", "S0-bench", "R0-bench"]
+    assert result.stdout.split() == ["S0-toy", "S0-toy-v2", "S0-bench", "R0-bench"]
     assert sbatch_calls(cluster) == [] and not (cluster[0] / "results").exists()
 
 

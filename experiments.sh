@@ -11,6 +11,7 @@
 # The script adds --run-id; the ID names the record directory results/<ID>/ and the job.
 RUNS='
 S0-toy      acc_debug  00:10:00  --model standard --width 0.125 --toy --epochs 2 --warmup-epochs 1 --lr 0.05
+S0-toy-v2   acc_debug  00:10:00  --model standard --width 0.125 --toy --epochs 2 --warmup-epochs 1 --lr 0.05
 S0-bench    acc_debug  00:30:00  --model standard --width 1 --epochs 3 --warmup-epochs 0 --lr 0.05 --augment
 R0-bench    acc_debug  00:30:00  --model residual --width 2 --epochs 3 --warmup-epochs 0 --lr 0.05 --se --augment
 '
