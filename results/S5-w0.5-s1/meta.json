@@ -1,0 +1,32 @@
+{
+  "commit": "b49f3bfe17807f579dd3a71e4d877bfbc830deef",
+  "dirty": false,
+  "argv": [
+    "--run-id",
+    "S5-w0.5-s1",
+    "--model",
+    "standard",
+    "--width",
+    "0.5",
+    "--augment",
+    "--dropout",
+    "0.5",
+    "--epochs",
+    "100",
+    "--lr",
+    "0.016854111370741966",
+    "--weight-decay",
+    "0.004203006638945817",
+    "--seed",
+    "1"
+  ],
+  "python": "3.12.12",
+  "torch": "2.9.0+cu126",
+  "torchvision": "0.24.0+cu126",
+  "cuda": "12.6",
+  "cudnn": 91002,
+  "gpu": "NVIDIA H100",
+  "host": "as01r1b17",
+  "slurm_job_id": "48576623",
+  "start_time": "2026-11-05T17:00:52+00:00"
+}
