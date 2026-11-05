@@ -633,9 +633,10 @@ def test_experiments_refuses_a_commit_that_is_not_on_origin_main(cluster):
 @pytest.mark.parametrize(
     "old, new, message",
     [
-        ("R0-bench    acc_debug", "S0-toy      acc_debug", "S0-toy appears twice"),
-        ("S0-toy      acc_debug", "S0-Toy      acc_debug", "not a run ID"),
-        ("S0-toy      acc_debug", "S0-toy      acc_slow  ", "unknown QoS acc_slow"),
+        # Whole IDs at the start of a line and the QoS with its space, so the alignment of the table does not matter.
+        ("\nR0-bench ", "\nS0-toy ", "S0-toy appears twice"),
+        ("\nS0-toy ", "\nS0-Toy ", "not a run ID"),
+        ("acc_debug ", "acc_slow ", "unknown QoS acc_slow"),
         ("00:10:00", "10 minutes", "not HH:MM:SS"),
         ("--lr 0.05\nS0-bench", "--lr 0.05  # a comment\nS0-bench", "comments go on lines of their own"),
         ("00:10:00", "02:00:01", "longer than acc_debug allows"),
