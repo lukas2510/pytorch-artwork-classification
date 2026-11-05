@@ -175,10 +175,10 @@ Delete the empty `eval_test.json` and any `test_predictions.csv` only when no jo
 
 ```sh
 python figures.py index                                                   # one row per run record
-python figures.py curves final "Standard CNN=S5-s*" "Residual CNN=R5-s*"  # learning curves
-python figures.py ablation standard-ablations "Final=S5-s*" "No augmentation=S6-noaug-s*"
-python figures.py confusion S5-s0 --split test --variant mirror
-python figures.py welch final-models "Standard CNN=S5-s*" "Residual CNN=R5-s*" --metric test.plain.mean_class_accuracy
+python figures.py curves final "Standard CNN=S5-w1-s*" "Residual CNN=R5-k2-s*"  # learning curves
+python figures.py ablation standard-ablations "Final=S5-w1-s*" "No augmentation=S6-noaug-s*"
+python figures.py confusion S5-w1-s1 --split test --variant mirror
+python figures.py welch final-models "Standard CNN=S5-w1-s*" "Residual CNN=R5-k2-s*" --metric test.plain.mean_class_accuracy
 ```
 
 `index` prints one Markdown row per run record, finished or not.
