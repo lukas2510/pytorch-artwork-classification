@@ -41,6 +41,11 @@ S1-w0.03125 acc_training  01:30:00  --model standard --width 0.03125 --epochs 10
 R1-k0.03125 acc_training  01:30:00  --model residual --width 0.03125 --epochs 100 --lr 0.03
 S1-aug      acc_training  01:30:00  --model standard --width 0.125 --augment --epochs 100 --lr 0.03
 R1-aug      acc_training  01:30:00  --model residual --width 0.125 --augment --epochs 100 --lr 0.03
+# S1-w0.03125 still overfit (79% of its parameters sit in the fully connected head), so three more runs at w = 1/32
+# (METH-1, D-006): --dropout acts after the two hidden layers of the head (models.py), augmentation on the input.
+S1-w0.03125-drop0.5      acc_training  01:00:00  --model standard --width 0.03125 --dropout 0.5 --epochs 100 --lr 0.03
+S1-w0.03125-aug          acc_training  01:00:00  --model standard --width 0.03125 --augment --epochs 100 --lr 0.03
+S1-w0.03125-aug-drop0.5  acc_training  01:00:00  --model standard --width 0.03125 --augment --dropout 0.5 --epochs 100 --lr 0.03
 '
 
 refuse() {
