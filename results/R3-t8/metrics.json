@@ -1,0 +1,11 @@
+{
+  "best_epoch": 94,
+  "best_val_acc": 0.8524137931034482,
+  "best_val_loss": 0.5276309519800646,
+  "train_acc_at_best": 0.9958128078817734,
+  "gap_at_best": 0.14339901477832517,
+  "last_val_acc": 0.8482758620689655,
+  "n_params": 11272789,
+  "train_seconds": 2313.1,
+  "diverged": false
+}

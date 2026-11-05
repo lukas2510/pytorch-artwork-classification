@@ -65,6 +65,11 @@ R3-t5                    acc_training  01:30:00  --model residual --width 2 --au
 R3-t6                    acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --trial 6 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
 R3-t7                    acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --trial 7 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
 R3-t8                    acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --trial 8 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
+# Capacity checks (D-006, step 2, METH-3): the chosen search trial of each model (the highest best_val_acc among the
+# trials that trained, docs/analysis) at about 2.8 million parameters, a quarter of S3 and R3: w = 0.5 and k = 1.
+# --lr and --weight-decay are copied from results/S3-t8/config.json and results/R3-t6/config.json; S4 and R4 are no trials.
+S4                       acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817
+R4                       acc_training  01:30:00  --model residual --width 1 --augment --se --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889
 '
 
 refuse() {

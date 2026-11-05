@@ -1,0 +1,31 @@
+{
+  "run_id": "R3-t5",
+  "seed": 0,
+  "toy": false,
+  "workers": 8,
+  "data_dir": "data",
+  "out_dir": "results",
+  "model": "residual",
+  "width": 2.0,
+  "dropout": null,
+  "se": true,
+  "shortcuts": true,
+  "batch_norm": true,
+  "augment": true,
+  "epochs": 100,
+  "lr": 0.04196639798289342,
+  "weight_decay": 0.0015224533104238082,
+  "batch_size": 128,
+  "momentum": 0.9,
+  "warmup_epochs": 5,
+  "amp": true,
+  "trial": 5,
+  "lr_range": [
+    0.01,
+    0.1
+  ],
+  "wd_range": [
+    5e-05,
+    0.005
+  ]
+}

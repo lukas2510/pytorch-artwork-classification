@@ -1,0 +1,31 @@
+{
+  "run_id": "S3-t1",
+  "seed": 0,
+  "toy": false,
+  "workers": 8,
+  "data_dir": "data",
+  "out_dir": "results",
+  "model": "standard",
+  "width": 1.0,
+  "dropout": 0.5,
+  "se": null,
+  "shortcuts": null,
+  "batch_norm": true,
+  "augment": true,
+  "epochs": 100,
+  "lr": 0.013625870092613493,
+  "weight_decay": 0.0024764951295803968,
+  "batch_size": 128,
+  "momentum": 0.9,
+  "warmup_epochs": 5,
+  "amp": true,
+  "trial": 1,
+  "lr_range": [
+    0.01,
+    0.1
+  ],
+  "wd_range": [
+    5e-05,
+    0.005
+  ]
+}
