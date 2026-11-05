@@ -46,6 +46,25 @@ R1-aug                   acc_training  01:30:00  --model residual --width 0.125 
 S1-w0.03125-drop0.5      acc_training  01:00:00  --model standard --width 0.03125 --dropout 0.5 --epochs 100 --lr 0.03
 S1-w0.03125-aug          acc_training  01:00:00  --model standard --width 0.03125 --augment --epochs 100 --lr 0.03
 S1-w0.03125-aug-drop0.5  acc_training  01:00:00  --model standard --width 0.03125 --augment --dropout 0.5 --epochs 100 --lr 0.03
+# Refinement (D-006, step 2, METH-3): the overfitting models S2 and R2 with augmentation and weight decay, plus dropout 0.5
+# in the head of the standard CNN and squeeze-and-excitation in the residual CNN; a random search of 8 trials, where trial N
+# draws the learning rate and weight decay log-uniformly from the ranges of G3, the same values for both models (train.py).
+S3-t1                    acc_training  01:30:00  --model standard --width 1 --augment --dropout 0.5 --epochs 100 --trial 1 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
+S3-t2                    acc_training  01:30:00  --model standard --width 1 --augment --dropout 0.5 --epochs 100 --trial 2 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
+S3-t3                    acc_training  01:30:00  --model standard --width 1 --augment --dropout 0.5 --epochs 100 --trial 3 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
+S3-t4                    acc_training  01:30:00  --model standard --width 1 --augment --dropout 0.5 --epochs 100 --trial 4 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
+S3-t5                    acc_training  01:30:00  --model standard --width 1 --augment --dropout 0.5 --epochs 100 --trial 5 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
+S3-t6                    acc_training  01:30:00  --model standard --width 1 --augment --dropout 0.5 --epochs 100 --trial 6 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
+S3-t7                    acc_training  01:30:00  --model standard --width 1 --augment --dropout 0.5 --epochs 100 --trial 7 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
+S3-t8                    acc_training  01:30:00  --model standard --width 1 --augment --dropout 0.5 --epochs 100 --trial 8 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
+R3-t1                    acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --trial 1 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
+R3-t2                    acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --trial 2 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
+R3-t3                    acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --trial 3 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
+R3-t4                    acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --trial 4 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
+R3-t5                    acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --trial 5 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
+R3-t6                    acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --trial 6 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
+R3-t7                    acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --trial 7 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
+R3-t8                    acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --trial 8 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
 '
 
 refuse() {
