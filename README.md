@@ -139,13 +139,13 @@ rsync -a --exclude '*.pt' --exclude '*.tmp' mn5:project1/results/ results/
 
 ## Run names
 
-A run ID is `<model><step>[-variant][-s<seed>|-t<trial>]`, for example `S1`, `S3-t4`, `S5-s1` or `S6-noaug-s0`.
+A run ID is `<model><step>[-variant][-s<seed>|-t<trial>]`, for example `S1`, `S3-t4`, `S5-w0.5-s1` or `S6-noaug-s1`.
 
 | Part | Meaning |
 |---|---|
 | model | `S` standard CNN, `R` residual CNN, `T` transfer learning |
-| step | 0 preliminary runs (`S0-lr0.05`), 1 underfitting, 2 overfitting, 3 hyperparameter search, 4 capacity check, 5 final model, 6 ablations |
-| variant | what differs from the step's configuration, for example `noaug` (no augmentation) or `v2` (a repeated run) |
+| step | 0 preliminary runs (`S0-lr0.05`), 1 underfitting, 2 overfitting, 3 hyperparameter search, 4 capacity check, 5 final candidates and the final model, 6 ablations |
+| variant | what differs from the step's configuration, for example `w0.5` (the width), `noaug` (no augmentation) or `v2` (a repeated run) |
 | `-s<seed>`, `-t<trial>` | the seed of a repeated run, or the trial of the random search |
 
 `train.py` refuses a run ID whose seed or trial differs from `--seed` or `--trial`.
@@ -175,10 +175,10 @@ Delete the empty `eval_test.json` and any `test_predictions.csv` only when no jo
 
 ```sh
 python figures.py index                                                   # one row per run record
-python figures.py curves final "Standard CNN=S5-s*" "Residual CNN=R5-s*"  # learning curves
-python figures.py ablation standard-ablations "Final=S5-s*" "No augmentation=S6-noaug-s*"
-python figures.py confusion S5-s0 --split test --variant mirror
-python figures.py welch final-models "Standard CNN=S5-s*" "Residual CNN=R5-s*" --metric test.plain.mean_class_accuracy
+python figures.py curves final "Standard CNN=S5-w1-s*" "Residual CNN=R5-k2-s*"  # learning curves
+python figures.py ablation standard-ablations "Final=S5-w1-s*" "No augmentation=S6-noaug-s*"
+python figures.py confusion S5-w1-s1 --split test --variant mirror
+python figures.py welch final-models "Standard CNN=S5-w1-s*" "Residual CNN=R5-k2-s*" --metric test.plain.mean_class_accuracy
 ```
 
 `index` prints one Markdown row per run record, finished or not.

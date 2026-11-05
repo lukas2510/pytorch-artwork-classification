@@ -70,6 +70,22 @@ R3-t8                    acc_training  01:30:00  --model residual --width 2 --au
 # --lr and --weight-decay are copied from results/S3-t8/config.json and results/R3-t6/config.json; S4 and R4 are no trials.
 S4                       acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817
 R4                       acc_training  01:30:00  --model residual --width 1 --augment --se --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889
+# Final candidates (D-006, step 3, METH-3): the chosen search trial and its capacity check of each model, 3 seeds each;
+# the size rule of D-006 on the 3-seed means of best_val_acc fixes the final configuration (docs/analysis).
+# Fresh seeds 1 to 3: seed 0 is in S3-t8, S4, R3-t6 and R4, and S3-t8 and R3-t6 were each chosen as the best of
+# 8 trials, so their seed-0 values are biased upward. --lr and --weight-decay as in S4 and R4.
+S5-w1-s1                 acc_training  01:30:00  --model standard --width 1 --augment --dropout 0.5 --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 1
+S5-w1-s2                 acc_training  01:30:00  --model standard --width 1 --augment --dropout 0.5 --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 2
+S5-w1-s3                 acc_training  01:30:00  --model standard --width 1 --augment --dropout 0.5 --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 3
+S5-w0.5-s1               acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 1
+S5-w0.5-s2               acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 2
+S5-w0.5-s3               acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 3
+R5-k2-s1                 acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 1
+R5-k2-s2                 acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 2
+R5-k2-s3                 acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 3
+R5-k1-s1                 acc_training  01:30:00  --model residual --width 1 --augment --se --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 1
+R5-k1-s2                 acc_training  01:30:00  --model residual --width 1 --augment --se --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 2
+R5-k1-s3                 acc_training  01:30:00  --model residual --width 1 --augment --se --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 3
 '
 
 refuse() {
