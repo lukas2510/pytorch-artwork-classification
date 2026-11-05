@@ -35,6 +35,12 @@ S1          acc_training  01:30:00  --model standard --width 0.125 --epochs 100 
 S2          acc_training  01:30:00  --model standard --width 1 --epochs 100 --lr 0.03
 R1          acc_training  01:30:00  --model residual --width 0.125 --epochs 100 --lr 0.03
 R2          acc_training  01:30:00  --model residual --width 2 --epochs 100 --lr 0.03
+# S1 and R1 memorized the training set (99.99% and 97.2% training accuracy), so they do not underfit (METH-1, D-006):
+# a narrower network (w or k = 1/32, only the width differs from S2 and R2) and the w or k = 1/8 network with augmentation.
+S1-w0.03125 acc_training  01:30:00  --model standard --width 0.03125 --epochs 100 --lr 0.03
+R1-k0.03125 acc_training  01:30:00  --model residual --width 0.03125 --epochs 100 --lr 0.03
+S1-aug      acc_training  01:30:00  --model standard --width 0.125 --augment --epochs 100 --lr 0.03
+R1-aug      acc_training  01:30:00  --model residual --width 0.125 --augment --epochs 100 --lr 0.03
 '
 
 refuse() {
