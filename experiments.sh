@@ -80,6 +80,20 @@ S5-w1-s3                 acc_training  01:30:00  --model standard --width 1 --au
 S5-w0.5-s1               acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 1
 S5-w0.5-s2               acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 2
 S5-w0.5-s3               acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 3
+# Ablations of the standard CNN (D-006, step 4, REP-5): the final configuration S5-w0.5 (the size rule on the 3-seed
+# means, docs/analysis) with exactly one component switched off per variant, 3 seeds each, the seeds of S5-w0.5.
+S6-noaug-s1              acc_training  01:30:00  --model standard --width 0.5 --no-augment --dropout 0.5 --batch-norm --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 1
+S6-noaug-s2              acc_training  01:30:00  --model standard --width 0.5 --no-augment --dropout 0.5 --batch-norm --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 2
+S6-noaug-s3              acc_training  01:30:00  --model standard --width 0.5 --no-augment --dropout 0.5 --batch-norm --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 3
+S6-nodrop-s1             acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0 --batch-norm --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 1
+S6-nodrop-s2             acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0 --batch-norm --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 2
+S6-nodrop-s3             acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0 --batch-norm --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 3
+S6-nowd-s1               acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0.5 --batch-norm --epochs 100 --lr 0.016854111370741966 --weight-decay 0 --seed 1
+S6-nowd-s2               acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0.5 --batch-norm --epochs 100 --lr 0.016854111370741966 --weight-decay 0 --seed 2
+S6-nowd-s3               acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0.5 --batch-norm --epochs 100 --lr 0.016854111370741966 --weight-decay 0 --seed 3
+S6-nobn-s1               acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0.5 --no-batch-norm --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 1
+S6-nobn-s2               acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0.5 --no-batch-norm --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 2
+S6-nobn-s3               acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0.5 --no-batch-norm --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 3
 R5-k2-s1                 acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 1
 R5-k2-s2                 acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 2
 R5-k2-s3                 acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 3
