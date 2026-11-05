@@ -1,0 +1,7 @@
+load MINIFORGE/24.3.0-0 (PATH)
+R6-nobn-s3: 11267989 parameters, 159 batches per epoch, on cuda
+epoch 1/100  lr 0.01243  train loss 2.8767 acc 0.1726  val loss 2.5228 acc 0.2510  22 s
+epoch 2/100  lr 0.02485  train loss 2.2567 acc 0.3243  val loss 2.1359 acc 0.3566  15 s
+epoch 3/100  lr 0.03728  train loss 2.0308 acc 0.3883  val loss 1.9815 acc 0.3917  15 s
+epoch 4/100  lr 0.04971  train loss 1.8352 acc 0.4384  val loss 1.7009 acc 0.4897  15 s
+epoch 5: training loss nan, val loss nan, the run diverged
