@@ -139,13 +139,13 @@ rsync -a --exclude '*.pt' --exclude '*.tmp' mn5:project1/results/ results/
 
 ## Run names
 
-A run ID is `<model><step>[-variant][-s<seed>|-t<trial>]`, for example `S1`, `S3-t4`, `S5-s1` or `S6-noaug-s0`.
+A run ID is `<model><step>[-variant][-s<seed>|-t<trial>]`, for example `S1`, `S3-t4`, `S5-w0.5-s1` or `S6-noaug-s1`.
 
 | Part | Meaning |
 |---|---|
 | model | `S` standard CNN, `R` residual CNN, `T` transfer learning |
-| step | 0 preliminary runs (`S0-lr0.05`), 1 underfitting, 2 overfitting, 3 hyperparameter search, 4 capacity check, 5 final model, 6 ablations |
-| variant | what differs from the step's configuration, for example `noaug` (no augmentation) or `v2` (a repeated run) |
+| step | 0 preliminary runs (`S0-lr0.05`), 1 underfitting, 2 overfitting, 3 hyperparameter search, 4 capacity check, 5 final candidates and the final model, 6 ablations |
+| variant | what differs from the step's configuration, for example `w0.5` (the width), `noaug` (no augmentation) or `v2` (a repeated run) |
 | `-s<seed>`, `-t<trial>` | the seed of a repeated run, or the trial of the random search |
 
 `train.py` refuses a run ID whose seed or trial differs from `--seed` or `--trial`.
