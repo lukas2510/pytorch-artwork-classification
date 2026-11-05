@@ -181,6 +181,10 @@ python figures.py confusion S5-s0 --split test --variant mirror
 python figures.py welch final-models "Standard CNN=S5-s*" "Residual CNN=R5-s*" --metric test.plain.mean_class_accuracy
 ```
 
+`index` prints one Markdown row per run record, finished or not.
+Its `collapsed` column is `True` when the training loss of the last finished epoch is at least 0.95 · ln 29 = 3.20, within 5% of the loss of a uniform guess over the 29 classes: such a run ends at chance level, and no selection may choose it, even when its best validation accuracy happens to be the highest.
+It is empty for a run without a finished epoch.
+Early in training the column can read `True` for a run that is still learning (most runs fall below 3.20 within their first three epochs, `S1-w0.03125-aug-drop0.5` only at epoch 12), so it is read on finished runs.
 A group is `LABEL=PATTERN[,PATTERN...]`, where a pattern is a run ID or a glob; a pattern without a finished run stops the script; a label may contain "=", only the last "=" splits the label from the patterns.
 Learning curves show loss and accuracy per epoch, training dashed and validation solid; a group of seeds is drawn as the mean with a band of one standard deviation (n - 1 in the denominator) on each side.
 A run that diverged is drawn on its own, with a cross at its last finished epoch and "diverged" in its legend entry; a run without a finished epoch is refused.

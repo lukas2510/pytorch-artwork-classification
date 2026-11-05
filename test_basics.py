@@ -1008,14 +1008,17 @@ def test_a_failed_test_evaluation_frees_its_claim(tmp_path, monkeypatch):
         "best.pt", "config.json", "history.csv", "metrics.json"]
 
 
-def write_run(results, run_id, val_acc=(0.1, 0.2), best_val_acc=0.2, gap=0.05, diverged=False, finished=True):
-    """A synthetic finished run record with a two-epoch history."""
+def write_run(results, run_id, val_acc=(0.1, 0.2), best_val_acc=0.2, gap=0.05, diverged=False, finished=True,
+              train_loss=None):
+    """A synthetic finished run record with a two-epoch history; train_loss defaults to 2 - val_acc per epoch."""
     run_dir = results / run_id
     run_dir.mkdir(parents=True)
     config = {"model": "standard", "width": 1.0, "augment": False, "dropout": 0.0, "se": None, "shortcuts": None,
               "batch_norm": True, "epochs": 2, "lr": 0.05, "weight_decay": 0.0}
     (run_dir / "config.json").write_text(json.dumps(config))
-    rows = [f"{epoch},0.05,{2 - acc},{acc + 0.1},{2.5 - acc},{acc},10" for epoch, acc in enumerate(val_acc, start=1)]
+    train_loss = [2 - acc for acc in val_acc] if train_loss is None else train_loss
+    rows = [f"{epoch},0.05,{loss},{acc + 0.1},{2.5 - acc},{acc},10"
+            for epoch, (acc, loss) in enumerate(zip(val_acc, train_loss, strict=True), start=1)]
     (run_dir / "history.csv").write_text(",".join(train.HISTORY_COLUMNS) + "\n" + "\n".join(rows) + "\n")
     if finished:
         metrics = {"best_epoch": None if diverged else 2, "best_val_acc": None if diverged else best_val_acc,
@@ -1154,3 +1157,18 @@ def test_index_has_one_row_per_run_and_shows_diverged(tmp_path, figures):
     assert [(row[0], row[column("diverged")], row[column("state")]) for row in cells] == [
         ("S3-t1", "False", "finished"), ("S3-t2", "True", "finished"), ("S3-t3", "", "unfinished")]
     assert cells[1][column("best val")] == ""
+
+
+def test_index_marks_a_run_whose_last_training_loss_is_at_chance_level_as_collapsed(tmp_path, figures):
+    chance = math.log(29)  # the cross-entropy of a uniform guess over the 29 classes
+    write_run(tmp_path, "S3-t1", train_loss=(3.46, chance))  # as S1-w0.03125-drop0.5 in M3
+    write_run(tmp_path, "S3-t2", train_loss=(chance, 0.95 * chance))  # on the threshold
+    write_run(tmp_path, "S3-t3", train_loss=(chance, 0.95 * chance - 0.001))  # just below: it began to learn
+    write_run(tmp_path, "S3-t4", val_acc=(), diverged=True)  # no finished epoch, nothing to judge
+    write_run(tmp_path, "S3-t5", val_acc=(0.1,), train_loss=(chance,), finished=False)  # its epochs so far
+    write_run(tmp_path, "S3-t6", train_loss=(1.0, chance))  # learned, then fell back: the last epoch decides
+    header, _, *rows = figures.index(tmp_path).splitlines()
+    cells = [[cell.strip() for cell in row.strip("|").split("|")] for row in rows]
+    column = [cell.strip() for cell in header.strip("|").split("|")].index
+    assert [(row[0], row[column("collapsed")]) for row in cells] == [
+        ("S3-t1", "True"), ("S3-t2", "True"), ("S3-t3", "False"), ("S3-t4", ""), ("S3-t5", "True"), ("S3-t6", "True")]

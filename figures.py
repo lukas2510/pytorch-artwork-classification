@@ -15,6 +15,7 @@ import argparse
 import csv
 import fnmatch
 import json
+import math
 import statistics
 import sys
 from pathlib import Path
@@ -39,6 +40,8 @@ TEXT_WIDTH = 6.3
 UNITS = {key: (" (%)", 100, 1) for key in
          ("best_val_acc", "train_acc_at_best", "last_val_acc", "accuracy", "mean_class_accuracy", "macro_f1")}
 UNITS["gap_at_best"] = (" (points)", 100, 1)
+# A training loss within 5% of ln 29, the loss of a uniform guess over the 29 classes, is chance level (collapsed).
+COLLAPSED_LOSS = 0.95 * math.log(29)
 plt.rcParams.update({
     "font.size": 8, "axes.labelsize": 8, "xtick.labelsize": 8, "ytick.labelsize": 8, "legend.fontsize": 8,
     "text.color": INK, "axes.labelcolor": INK, "xtick.color": SECONDARY, "ytick.color": SECONDARY,
@@ -58,18 +61,27 @@ def read_json(path):
                          "or was killed") from None
 
 
+def read_history(run_dir):
+    """history.csv of a run, one dict of floats per finished epoch."""
+    with open(Path(run_dir) / "history.csv", newline="", encoding="utf-8") as f:
+        return [{key: float(value) for key, value in row.items()} for row in csv.DictReader(f)]
+
+
+def collapsed(history):
+    """Whether the training loss of the last finished epoch is at chance level (COLLAPSED_LOSS); None without one."""
+    return history[-1]["train_loss"] >= COLLAPSED_LOSS if history else None
+
+
 def read_run(run_id, results=RESULTS):
     """The record of one finished run: config, metrics, history (one dict of floats per epoch) and evaluations."""
     run_dir = Path(results) / run_id
     if not (run_dir / "metrics.json").is_file():
         raise FileNotFoundError(f"{run_dir} holds no finished run (no metrics.json)")
-    with open(run_dir / "history.csv", newline="", encoding="utf-8") as f:
-        history = [{key: float(value) for key, value in row.items()} for row in csv.DictReader(f)]
     return {
         "run_id": run_id,
         "config": read_json(run_dir / "config.json"),
         "metrics": read_json(run_dir / "metrics.json"),
-        "history": history,
+        "history": read_history(run_dir),
         "eval": {path.stem[len("eval_"):]: read_json(path) for path in sorted(run_dir.glob("eval_*.json"))},
     }
 
@@ -309,7 +321,7 @@ def cell(value, digits=4):
 def index(results=RESULTS):
     """One Markdown row per run record, finished or not, with its main settings and results (wp13-design.md)."""
     header = ["run", "model", "width", "aug", "dropout", "se", "shortcuts", "bn", "epochs", "lr", "wd", "best epoch",
-              "best val", "gap", "last val", "val mirror", "params", "diverged", "state"]
+              "best val", "gap", "last val", "val mirror", "params", "diverged", "collapsed", "state"]
     rows = []
     for run_dir in sorted(path for path in Path(results).iterdir() if (path / "config.json").is_file()):
         config = read_json(run_dir / "config.json")
@@ -317,12 +329,13 @@ def index(results=RESULTS):
         m = read_json(run_dir / "metrics.json") if finished else {}
         val = run_dir / "eval_val.json"
         mirror = read_json(val)["mirror"]["accuracy"] if val.is_file() else None
+        history = read_history(run_dir) if (run_dir / "history.csv").is_file() else []
         rows.append([run_dir.name, config["model"], cell(config["width"]), cell(config["augment"]),
                      cell(config["dropout"]), cell(config["se"]), cell(config["shortcuts"]), cell(config["batch_norm"]),
                      cell(config["epochs"]), cell(config["lr"], 3), cell(config["weight_decay"], 3),
                      cell(m.get("best_epoch")), cell(m.get("best_val_acc")), cell(m.get("gap_at_best")),
                      cell(m.get("last_val_acc")), cell(mirror), cell(m.get("n_params")), cell(m.get("diverged")),
-                     "finished" if finished else "unfinished"])
+                     cell(collapsed(history)), "finished" if finished else "unfinished"])
     lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     return "\n".join(lines + ["| " + " | ".join(row) + " |" for row in rows]) + "\n"
 
