@@ -1,0 +1,744 @@
+load MINIFORGE/24.3.0-0 (PATH)
+R6-nobn-s2: 11267989 parameters, 159 batches per epoch, on cuda
+epoch 1/100  lr 0.01243  train loss 2.8034 acc 0.1894  val loss 2.3837 acc 0.2759  22 s
+epoch 2/100  lr 0.02485  train loss 2.2805 acc 0.3194  val loss 2.0395 acc 0.4076  15 s
+epoch 3/100  lr 0.03728  train loss 1.8888 acc 0.4232  val loss 1.6628 acc 0.5055  15 s
+epoch 4/100  lr 0.04971  train loss 2.0590 acc 0.3785  val loss 1.7084 acc 0.4724  15 s
+epoch 5/100  lr 0.06214  train loss 1.8639 acc 0.4329  val loss 2.5375 acc 0.2490  15 s
+epoch 6/100  lr 0.06212  train loss 1.8263 acc 0.4392  val loss 1.6248 acc 0.4910  15 s
+epoch 7/100  lr 0.06207  train loss 1.5799 acc 0.5027  val loss 1.6257 acc 0.5034  14 s
+epoch 8/100  lr 0.06198  train loss 1.4960 acc 0.5304  val loss 1.3837 acc 0.5462  15 s
+epoch 9/100  lr 0.06186  train loss 1.4503 acc 0.5473  val loss 1.5347 acc 0.5324  15 s
+epoch 10/100  lr 0.06171  train loss 1.4147 acc 0.5537  val loss 1.3310 acc 0.5545  15 s
+epoch 11/100  lr 0.06153  train loss 1.5852 acc 0.5111  val loss 1.4463 acc 0.5497  15 s
+epoch 12/100  lr 0.06131  train loss 1.3847 acc 0.5644  val loss 1.3583 acc 0.5697  15 s
+epoch 13/100  lr 0.06106  train loss 1.3783 acc 0.5677  val loss 1.3537 acc 0.5828  15 s
+epoch 14/100  lr 0.06077  train loss 1.3688 acc 0.5693  val loss 1.2407 acc 0.5993  15 s
+epoch 15/100  lr 0.06045  train loss 1.2774 acc 0.5951  val loss 1.2790 acc 0.5986  15 s
+epoch 16/100  lr 0.0601  train loss 1.3041 acc 0.5827  val loss 1.4612 acc 0.5586  15 s
+epoch 17/100  lr 0.05972  train loss 1.2435 acc 0.6085  val loss 1.2994 acc 0.5945  15 s
+epoch 18/100  lr 0.05931  train loss 1.2147 acc 0.6140  val loss 1.2892 acc 0.5724  15 s
+epoch 19/100  lr 0.05887  train loss 1.2229 acc 0.6124  val loss 1.2429 acc 0.6069  15 s
+epoch 20/100  lr 0.05839  train loss 1.4655 acc 0.5483  val loss 1.3471 acc 0.5710  15 s
+epoch 21/100  lr 0.05789  train loss 1.2246 acc 0.6097  val loss 1.2000 acc 0.6159  15 s
+epoch 22/100  lr 0.05736  train loss 1.2085 acc 0.6154  val loss 1.1937 acc 0.6193  15 s
+epoch 23/100  lr 0.0568  train loss 1.1783 acc 0.6220  val loss 1.3363 acc 0.5890  15 s
+epoch 24/100  lr 0.05621  train loss 1.1998 acc 0.6158  val loss 1.1667 acc 0.6234  15 s
+epoch 25/100  lr 0.05559  train loss 1.1528 acc 0.6345  val loss 1.3578 acc 0.5724  15 s
+epoch 26/100  lr 0.05494  train loss 1.1188 acc 0.6405  val loss 1.1580 acc 0.6221  15 s
+epoch 27/100  lr 0.05427  train loss 1.2370 acc 0.6061  val loss 1.4740 acc 0.5379  15 s
+epoch 28/100  lr 0.05358  train loss 1.1892 acc 0.6239  val loss 1.1943 acc 0.6172  15 s
+epoch 29/100  lr 0.05286  train loss 1.1246 acc 0.6394  val loss 1.3186 acc 0.5669  15 s
+epoch 30/100  lr 0.05211  train loss 1.0754 acc 0.6568  val loss 1.3516 acc 0.5772  15 s
+epoch 31/100  lr 0.05135  train loss 1.0631 acc 0.6567  val loss 1.2159 acc 0.6221  15 s
+epoch 32/100  lr 0.05056  train loss 1.1294 acc 0.6409  val loss 1.2888 acc 0.5800  14 s
+epoch 33/100  lr 0.04975  train loss 1.0730 acc 0.6509  val loss 1.1292 acc 0.6372  15 s
+epoch 34/100  lr 0.04892  train loss 1.0438 acc 0.6605  val loss 1.0888 acc 0.6490  15 s
+epoch 35/100  lr 0.04807  train loss 1.0193 acc 0.6712  val loss 1.0560 acc 0.6552  15 s
+epoch 36/100  lr 0.0472  train loss 1.0264 acc 0.6717  val loss 1.2174 acc 0.5986  15 s
+epoch 37/100  lr 0.04631  train loss 0.9910 acc 0.6799  val loss 1.0082 acc 0.6828  15 s
+epoch 38/100  lr 0.04541  train loss 0.9958 acc 0.6784  val loss 1.0445 acc 0.6517  15 s
+epoch 39/100  lr 0.04449  train loss 0.9689 acc 0.6887  val loss 1.2197 acc 0.6255  15 s
+epoch 40/100  lr 0.04355  train loss 0.9619 acc 0.6874  val loss 1.0817 acc 0.6531  15 s
+epoch 41/100  lr 0.04261  train loss 1.0259 acc 0.6677  val loss 1.0646 acc 0.6676  15 s
+epoch 42/100  lr 0.04165  train loss 0.9483 acc 0.6902  val loss 1.2545 acc 0.6069  15 s
+epoch 43/100  lr 0.04067  train loss 0.9216 acc 0.7019  val loss 1.0602 acc 0.6662  15 s
+epoch 44/100  lr 0.03969  train loss 0.9254 acc 0.6962  val loss 1.0122 acc 0.6697  15 s
+epoch 45/100  lr 0.0387  train loss 0.8915 acc 0.7062  val loss 1.0762 acc 0.6593  15 s
+epoch 46/100  lr 0.0377  train loss 0.8862 acc 0.7100  val loss 1.1074 acc 0.6648  15 s
+epoch 47/100  lr 0.03669  train loss 0.8744 acc 0.7128  val loss 1.1315 acc 0.6421  15 s
+epoch 48/100  lr 0.03568  train loss 0.8892 acc 0.7097  val loss 0.9740 acc 0.6759  15 s
+epoch 49/100  lr 0.03466  train loss 0.8547 acc 0.7170  val loss 1.0393 acc 0.6772  15 s
+epoch 50/100  lr 0.03364  train loss 0.8315 acc 0.7242  val loss 1.0020 acc 0.6807  15 s
+epoch 51/100  lr 0.03261  train loss 0.8267 acc 0.7294  val loss 0.9929 acc 0.6972  15 s
+epoch 52/100  lr 0.03159  train loss 0.8104 acc 0.7298  val loss 1.0038 acc 0.6738  15 s
+epoch 53/100  lr 0.03056  train loss 0.7923 acc 0.7400  val loss 1.0153 acc 0.6862  15 s
+epoch 54/100  lr 0.02953  train loss 0.7854 acc 0.7439  val loss 0.9951 acc 0.6855  15 s
+epoch 55/100  lr 0.02851  train loss 0.7951 acc 0.7387  val loss 1.0667 acc 0.6655  14 s
+epoch 56/100  lr 0.02749  train loss 0.7493 acc 0.7520  val loss 0.9540 acc 0.6979  15 s
+epoch 57/100  lr 0.02647  train loss 0.7573 acc 0.7473  val loss 0.9464 acc 0.7062  15 s
+epoch 58/100  lr 0.02545  train loss 0.7277 acc 0.7612  val loss 0.9359 acc 0.7179  15 s
+epoch 59/100  lr 0.02445  train loss 0.7078 acc 0.7637  val loss 0.9684 acc 0.6945  15 s
+epoch 60/100  lr 0.02345  train loss 0.6941 acc 0.7658  val loss 0.9245 acc 0.7103  15 s
+epoch 61/100  lr 0.02246  train loss 0.6664 acc 0.7767  val loss 1.0017 acc 0.6855  15 s
+epoch 62/100  lr 0.02147  train loss 0.6615 acc 0.7758  val loss 0.9407 acc 0.7138  15 s
+epoch 63/100  lr 0.0205  train loss 0.6457 acc 0.7817  val loss 0.9063 acc 0.7207  15 s
+epoch 64/100  lr 0.01954  train loss 0.6294 acc 0.7867  val loss 0.8970 acc 0.7228  15 s
+epoch 65/100  lr 0.01859  train loss 0.5965 acc 0.7960  val loss 1.0134 acc 0.7097  15 s
+epoch 66/100  lr 0.01766  train loss 0.5889 acc 0.8003  val loss 0.8954 acc 0.7359  15 s
+epoch 67/100  lr 0.01674  train loss 0.5705 acc 0.8036  val loss 0.9509 acc 0.7041  15 s
+epoch 68/100  lr 0.01584  train loss 0.5458 acc 0.8154  val loss 0.9181 acc 0.7248  15 s
+epoch 69/100  lr 0.01495  train loss 0.5329 acc 0.8207  val loss 0.9172 acc 0.7269  15 s
+epoch 70/100  lr 0.01408  train loss 0.5029 acc 0.8293  val loss 0.9522 acc 0.7234  15 s
+epoch 71/100  lr 0.01323  train loss 0.4880 acc 0.8303  val loss 1.0094 acc 0.7021  15 s
+epoch 72/100  lr 0.0124  train loss 0.4798 acc 0.8340  val loss 0.9299 acc 0.7324  15 s
+epoch 73/100  lr 0.01159  train loss 0.4474 acc 0.8461  val loss 0.8945 acc 0.7434  15 s
+epoch 74/100  lr 0.0108  train loss 0.4257 acc 0.8535  val loss 0.8813 acc 0.7331  15 s
+epoch 75/100  lr 0.01003  train loss 0.4005 acc 0.8623  val loss 0.9277 acc 0.7331  15 s
+epoch 76/100  lr 0.009287  train loss 0.3753 acc 0.8681  val loss 0.9040 acc 0.7462  15 s
+epoch 77/100  lr 0.008566  train loss 0.3547 acc 0.8743  val loss 0.9212 acc 0.7421  15 s
+epoch 78/100  lr 0.00787  train loss 0.3345 acc 0.8822  val loss 0.9679 acc 0.7503  15 s
+epoch 79/100  lr 0.007199  train loss 0.3174 acc 0.8872  val loss 0.9454 acc 0.7497  14 s
+epoch 80/100  lr 0.006555  train loss 0.3005 acc 0.8943  val loss 0.9460 acc 0.7441  15 s
+epoch 81/100  lr 0.005937  train loss 0.2802 acc 0.9022  val loss 1.0077 acc 0.7448  15 s
+epoch 82/100  lr 0.005347  train loss 0.2491 acc 0.9128  val loss 0.9648 acc 0.7607  15 s
+epoch 83/100  lr 0.004785  train loss 0.2207 acc 0.9223  val loss 0.9805 acc 0.7572  15 s
+epoch 84/100  lr 0.004252  train loss 0.2026 acc 0.9282  val loss 1.0575 acc 0.7552  15 s
+epoch 85/100  lr 0.003748  train loss 0.1874 acc 0.9346  val loss 0.9754 acc 0.7634  15 s
+epoch 86/100  lr 0.003273  train loss 0.1666 acc 0.9419  val loss 1.0567 acc 0.7607  15 s
+epoch 87/100  lr 0.00283  train loss 0.1403 acc 0.9517  val loss 1.0960 acc 0.7690  15 s
+epoch 88/100  lr 0.002417  train loss 0.1282 acc 0.9557  val loss 1.1313 acc 0.7614  15 s
+epoch 89/100  lr 0.002035  train loss 0.1077 acc 0.9633  val loss 1.1335 acc 0.7690  15 s
+epoch 90/100  lr 0.001685  train loss 0.0983 acc 0.9657  val loss 1.1314 acc 0.7759  15 s
+epoch 91/100  lr 0.001368  train loss 0.0804 acc 0.9725  val loss 1.1659 acc 0.7738  15 s
+epoch 92/100  lr 0.001083  train loss 0.0700 acc 0.9763  val loss 1.2481 acc 0.7745  15 s
+epoch 93/100  lr 0.0008302  train loss 0.0615 acc 0.9809  val loss 1.2640 acc 0.7669  15 s
+epoch 94/100  lr 0.0006108  train loss 0.0543 acc 0.9841  val loss 1.2863 acc 0.7786  15 s
+epoch 95/100  lr 0.0004248  train loss 0.0498 acc 0.9847  val loss 1.3298 acc 0.7724  15 s
+epoch 96/100  lr 0.0002723  train loss 0.0417 acc 0.9874  val loss 1.3537 acc 0.7738  15 s
+epoch 97/100  lr 0.0001534  train loss 0.0400 acc 0.9886  val loss 1.3451 acc 0.7786  15 s
+epoch 98/100  lr 6.835e-05  train loss 0.0370 acc 0.9895  val loss 1.3530 acc 0.7731  15 s
+epoch 99/100  lr 1.72e-05  train loss 0.0347 acc 0.9902  val loss 1.3562 acc 0.7779  15 s
+epoch 100/100  lr 6.72e-10  train loss 0.0350 acc 0.9902  val loss 1.3562 acc 0.7779  15 s
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+Exception ignored in: <Finalize object, dead>
+Traceback (most recent call last):
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/synchronize.py", line 87, in _cleanup
+    sem_unlink(name)
+FileNotFoundError: [Errno 2] No such file or directory
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 64 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-ksn70ibn': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-s_tkdsa3': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-dym4yg5t': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-dkc7fi_r': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-6a03fuus': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-rh6y3am8': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-578lm7c9': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-00n4u9ai': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-e_pya38k': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-6g4dcsli': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-fj9iu0sc': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-y0lwkfvc': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-t202vhx_': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-fqvvepr1': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-do2ubkzh': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-nn1wqmqo': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-bjidamke': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-hlvddbn4': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-cwo4bec4': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-a5j3tlbn': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-h6ypquqc': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-fgadtavg': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-zvqwcy0y': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-km74tevb': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-kkrb18j1': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-58erwkpl': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-ek28t93n': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-sxb54nct': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-4ecdv136': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-6sq5h9my': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-ubzylftg': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-gbgpnglg': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-zdnb4_24': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-q2ps0fdf': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-ya5n41kx': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-s76f8ayr': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-hvmshcpq': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-odw9baqg': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-f2xjz6mb': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-e_nrscwu': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-18vz1zzn': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-xy9t3qwu': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-f23htemk': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-h1zlkuuk': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-5tiv8e2z': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-ds9iggkc': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-20wnuj1x': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-0b_1fhiw': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-sfz0xxaw': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-2fjwpq6w': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-1jaet1wh': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-x48fdlj9': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-7nyky2_y': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-gv8h22o6': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-vu9ob5ws': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-m_kpw6xw': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-vam_zvnr': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-kp6krdv2': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-cg8x4c_d': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-uj37g_xc': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-igwu5vqp': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-551nj_l_': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-vnix99cw': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
+/gpfs/apps/MN5/ACC/MINIFORGE/24.3.0-0/envs/deepLearning/lib/python3.12/multiprocessing/resource_tracker.py:292: UserWarning: resource_tracker: '/mp-udp80iv3': [Errno 2] No such file or directory
+  warnings.warn('resource_tracker: %r: %s' % (name, e))
