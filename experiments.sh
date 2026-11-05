@@ -86,6 +86,23 @@ R5-k2-s3                 acc_training  01:30:00  --model residual --width 2 --au
 R5-k1-s1                 acc_training  01:30:00  --model residual --width 1 --augment --se --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 1
 R5-k1-s2                 acc_training  01:30:00  --model residual --width 1 --augment --se --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 2
 R5-k1-s3                 acc_training  01:30:00  --model residual --width 1 --augment --se --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 3
+# Ablations of the residual CNN (D-006, step 4, REP-5): the final configuration R5-k2 (the size rule on the 3-seed means,
+# docs/analysis) with exactly one component switched off per variant, 3 seeds each, the seeds of R5-k2.
+R6-noaug-s1              acc_training  01:30:00  --model residual --width 2 --no-augment --se --shortcuts --batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 1
+R6-noaug-s2              acc_training  01:30:00  --model residual --width 2 --no-augment --se --shortcuts --batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 2
+R6-noaug-s3              acc_training  01:30:00  --model residual --width 2 --no-augment --se --shortcuts --batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 3
+R6-nowd-s1               acc_training  01:30:00  --model residual --width 2 --augment --se --shortcuts --batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0 --seed 1
+R6-nowd-s2               acc_training  01:30:00  --model residual --width 2 --augment --se --shortcuts --batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0 --seed 2
+R6-nowd-s3               acc_training  01:30:00  --model residual --width 2 --augment --se --shortcuts --batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0 --seed 3
+R6-nose-s1               acc_training  01:30:00  --model residual --width 2 --augment --no-se --shortcuts --batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 1
+R6-nose-s2               acc_training  01:30:00  --model residual --width 2 --augment --no-se --shortcuts --batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 2
+R6-nose-s3               acc_training  01:30:00  --model residual --width 2 --augment --no-se --shortcuts --batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 3
+R6-noshort-s1            acc_training  01:30:00  --model residual --width 2 --augment --se --no-shortcuts --batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 1
+R6-noshort-s2            acc_training  01:30:00  --model residual --width 2 --augment --se --no-shortcuts --batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 2
+R6-noshort-s3            acc_training  01:30:00  --model residual --width 2 --augment --se --no-shortcuts --batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 3
+R6-nobn-s1               acc_training  01:30:00  --model residual --width 2 --augment --se --shortcuts --no-batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 1
+R6-nobn-s2               acc_training  01:30:00  --model residual --width 2 --augment --se --shortcuts --no-batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 2
+R6-nobn-s3               acc_training  01:30:00  --model residual --width 2 --augment --se --shortcuts --no-batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 3
 '
 
 refuse() {
