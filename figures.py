@@ -242,6 +242,8 @@ def curves(name, groups, results=RESULTS, out=FIGURES, wide=False):
     its runs must have the same epochs. A run that diverged is not part of the mean: it is drawn on its own,
     with a cross at its last finished epoch and "diverged" in its legend entry. A run without a finished epoch
     cannot be drawn and is refused. Returns the per-epoch means and standard deviations it drew.
+    Records in VALUES, under <name>/<group>/<quantity>, what the text says about each group's runs that trained
+    (curve_values), so that the report quotes the curves with \\val instead of reading numbers off them.
     """
     if len(groups) > len(COLOURS):
         raise ValueError(f"at most {len(COLOURS)} groups per figure; split it into several")
@@ -279,6 +281,9 @@ def curves(name, groups, results=RESULTS, out=FIGURES, wide=False):
             handles.append(Line2D([], [], color=colour, label=label))
             if len(runs) > 1:
                 sizes.add(len(runs))
+            trained = [run for run in runs if not collapsed(run["history"])]  # a run at chance level did not train
+            if trained:  # else the group has no values, and a \val of it stops the build of the report
+                curve_values(name, label, trained)
         for run in diverged:  # alone, since it has fewer epochs than the others
             last = len(run["history"])
             for quantity, scale, ax in columns:
@@ -308,6 +313,42 @@ def curves(name, groups, results=RESULTS, out=FIGURES, wide=False):
     fig.set_figheight(2.2 + legend.get_window_extent(fig.canvas.get_renderer()).height / fig.dpi)
     save(fig, name, out)
     return drawn
+
+
+def curve_values(name, label, runs):
+    """The values of one group of a curves figure, over its runs that trained (neither diverged nor collapsed, as
+    curves passes them): the settings they share (parameters, learning rate, weight decay), the best validation
+    accuracy and its epoch, the epoch of the lowest validation loss, and the accuracies and losses of the last epoch.
+    Numbers are mean ± SD over the runs (mean_cell), epochs the range over the runs ("15 to 21"), as the analysis
+    notes read them."""
+    def shared(values, text):  # a setting only if all runs share it, else no value and \val stops the build
+        return text(values[0]) if len(set(values)) == 1 else None
+
+    def epochs(values):
+        return str(min(values)) if min(values) == max(values) else f"{min(values)} to {max(values)}"
+
+    last = [run["history"][-1] for run in runs]
+    values = {
+        "params": shared([run["metrics"]["n_params"] for run in runs], lambda n: f"{n:,}"),
+        "lr": shared([run["config"]["lr"] for run in runs], lambda lr: f"{lr:.3g}"),
+        "weight-decay": shared([run["config"]["weight_decay"] for run in runs], lambda wd: f"{wd:.2g}"),
+        "best-val-acc": mean_cell(*mean_std([run["metrics"]["best_val_acc"] for run in runs])),
+        "best-epoch": epochs([run["metrics"]["best_epoch"] for run in runs]),
+        "lowest-val-loss-epoch": epochs([int(min(run["history"], key=lambda row: row["val_loss"])["epoch"])
+                                         for run in runs]),
+        "last-train-acc": mean_cell(*mean_std([row["train_acc"] for row in last])),
+        "last-val-acc": mean_cell(*mean_std([row["val_acc"] for row in last])),
+        "last-train-loss": mean_cell(*mean_std([row["train_loss"] for row in last]), scale=1, digits=3),
+        "last-val-loss": mean_cell(*mean_std([row["val_loss"] for row in last]), scale=1, digits=3),
+    }
+    for quantity, text in values.items():
+        key = f"{name}/{slug(label)}/{quantity}"
+        if not re.fullmatch(r"[a-z0-9./-]+", key):
+            raise ValueError(f"{key!r} is no value key: name figures in lowercase letters, digits, . and -")
+        if key in VALUES:  # two groups whose labels give the same slug, or a figure written twice
+            raise ValueError(f"the value {key} is written twice")
+        if text is not None:
+            VALUES[key] = tex(text)
 
 
 def fitted_legend(fig, handles):
