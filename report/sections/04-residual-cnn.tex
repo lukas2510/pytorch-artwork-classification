@@ -79,8 +79,8 @@ Removing SE (\val{residual-ablations/no-squeeze-and-excitation/difference-to-fir
 \end{table*}
 
 H3 expected the network without shortcuts to train more slowly and to end at a higher training loss~\cite[p.~120]{romero2026slides}.
-The first half holds: its training loss lies above that with shortcuts, well outside the seed bands, through the first half of training (Fig.~\ref{fig:residual-h3}).
-The second does not: the two meet in the last quarter and end at \val{residual-h3/r6-noshort-without-shortcuts/last-train-loss} and \val{residual-h3/r5-k2-with-shortcuts/last-train-loss}.
+The first part holds: its training loss lies above that with shortcuts, well outside the seed bands, until the middle of training (Fig.~\ref{fig:residual-h3}).
+The second part does not: the two meet in the last quarter and end at \val{residual-h3/r6-noshort-without-shortcuts/last-train-loss} and \val{residual-h3/r5-k2-with-shortcuts/last-train-loss}.
 He et~al.\ report the same for 18 layers with batch normalization, faster convergence at a similar final error~\cite[Sec.~4.1]{he2016deep}; the higher training error of deeper plain networks on the slides lies at a depth not tested here.
 
 \begin{figure}[t]
