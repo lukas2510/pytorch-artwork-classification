@@ -1239,7 +1239,9 @@ def test_summed_confusion_top_confusions_and_class_groups(tmp_path, figures):
     # the summed counts per true class: Etching 20 correct, 5 as Engraving and 4 as Gold; Gold 20 and 1 as Bronze
     assert top[2:5] == ["| Etching | Engraving | 5 | 17.2 |", "| Etching | Gold | 4 | 13.8 |",
                         "| Gold | Bronze | 1 | 4.8 |"]
-    assert len(top) == 2 + 10  # ten rows, the last seven of them zeros
+    assert top[0].startswith("| True class (plain) |")  # the variant is named
+    # ten rows, the last seven of them zeros, in the order of class_names, true class first (D-007)
+    assert len(top) == 2 + 10 and top[5] == "| Albumen photograph | Bronze | 0 | 0.0 |"
     groups = (tmp_path / "f" / "c-groups.md").read_text()
     # prints: recall 20/29 for Etching and 1 for the other 7; of its 9 errors, 5 stay in the group
     assert f"| prints | 8 | {100 * (7 + 20 / 29) / 8:.1f} | 55.6 |" in groups
@@ -1305,7 +1307,7 @@ def test_report_makes_every_figure_table_and_value_from_synthetic_records(tmp_pa
             "confusion-residual-top.tex", "confusion-residual-groups.tex", "standard-ablations.tex"} <= written
     values = (tmp_path / "f" / "values.tex").read_text().splitlines()
     keys = [re.fullmatch(r"\\setval\{([a-z0-9./-]+)\}\{.+\}", line)[1] for line in values]
-    assert {"welch-finals/s5-w0.5-mirror/t", "welch-finals/s5-w0.5-mirror/p", "welch-2.8m/s5-w0.5/df",
+    assert {"welch-finals/s5-w0.5-mirror/t", "welch-finals/s5-w0.5-mirror/p", "welch-2.8m/s5-w0.5-plain/df",
             "test-results/r5-k2-plain/mean-class-acc", "confusion-standard-top/10/share",
             "standard-ablations/no-dropout/difference-to-final-points"} <= set(keys)
 

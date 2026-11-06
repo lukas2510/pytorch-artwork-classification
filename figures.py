@@ -285,7 +285,9 @@ def curves(name, groups, results=RESULTS, out=FIGURES, wide=False):
             ax.set(xlim=(0.5, 1.5), xticks=[1])
         else:  # epochs count from 1, so the axis starts there and shows no tick at an epoch 0 that does not exist
             ax.set_xlim(1, last)
-    fitted_legend(fig, handles)
+    legend = fitted_legend(fig, handles)
+    # the panels keep their height of about 2 inches however many rows the legend needs
+    fig.set_figheight(2.2 + legend.get_window_extent(fig.canvas.get_renderer()).height / fig.dpi)
     save(fig, name, out)
     return drawn
 
@@ -399,7 +401,7 @@ def confusion(name, patterns, split="val", variant="plain", results=RESULTS, out
     image = ax.imshow(fractions, cmap=blues, norm=PowerNorm(0.5, vmin=0, vmax=1), aspect="auto")
     ax.set_xticks(range(len(names)), names, rotation=90)
     ax.set_yticks(range(len(names)), names)
-    ax.set(xlabel="Predicted class", ylabel="True class")
+    ax.set(xlabel=f"Predicted class ({variant})", ylabel="True class")
     ax.grid(False)
     ax.tick_params(length=0)
     sizes = [len(group) for group in CLASS_GROUPS.values()]
@@ -414,9 +416,13 @@ def confusion(name, patterns, split="val", variant="plain", results=RESULTS, out
     fig.colorbar(image, ax=ax, shrink=0.8, label="Fraction of the true class (square-root scale)")
     save(fig, name, out)
 
-    cells = sorted((-counts[i][j], i, j) for i in range(len(names)) for j in range(len(names)) if i != j)
-    top = [[names[i], names[j], str(-count), f"{100 * -count / images[i]:.1f}"] for count, i, j in cells[:10]]
-    write_table(f"{name}-top", ["True class", "Predicted class", "Images", "Share (%)"], top, out, align="llrr",
+    # ties broken by the order of class_names in the records, true class first (D-007)
+    cells = sorted((-counts[i][j], order[i], order[j], i, j) for i in range(len(names)) for j in range(len(names))
+                   if i != j)
+    top = [[names[i], names[j], str(-count), f"{100 * -count / images[i]:.1f}"] for count, _, _, i, j in cells[:10]]
+    # the variant in the first header, as every table that shows a final in plain or both variants (D-007)
+    header = [f"True class ({variant})", "Predicted class", "Images", "Share (%)"]
+    write_table(f"{name}-top", header, top, out, align="llrr",
                 keys=[str(rank) for rank in range(1, len(top) + 1)])  # rows named by rank: a class can occur twice
     rows, start = [], 0
     for group, size in zip(CLASS_GROUPS, sizes):
@@ -427,8 +433,8 @@ def confusion(name, patterns, split="val", variant="plain", results=RESULTS, out
         inside = sum(counts[i][j] for i in members for j in members if i != j)
         share = f"{100 * inside / errors:.1f}" if errors else ""
         rows.append([group, str(size), f"{100 * recall:.1f}", share])
-    write_table(f"{name}-groups", ["Class group", "Classes", "Mean recall (%)", "In-group errors (%)"], rows,
-                out)
+    write_table(f"{name}-groups", [f"Class group ({variant})", "Classes", "Mean recall (%)", "In-group errors (%)"],
+                rows, out)
     return names, fractions
 
 
@@ -511,9 +517,11 @@ REPORT = [
      "--split", "test"],
     ["welch", "welch-finals", "S5-w0.5, mirror=S5-w0.5-s*", "R5-k2, plain=R5-k2-s*",
      "--metric", "test.mirror.mean_class_accuracy", "--metric", "test.plain.mean_class_accuracy"],
-    ["welch", "welch-11m", "S5-w1=S5-w1-s*", "R5-k2=R5-k2-s*", "--metric", "test.plain.mean_class_accuracy"],
-    ["welch", "welch-2.8m", "S5-w0.5=S5-w0.5-s*", "R5-k1=R5-k1-s*", "--metric", "test.plain.mean_class_accuracy"],
-    ["welch", "welch-h1", "R5-k1=R5-k1-s*", "S5-w1=S5-w1-s*", "--metric", "test.plain.mean_class_accuracy"],
+    ["welch", "welch-11m", "S5-w1, plain=S5-w1-s*", "R5-k2, plain=R5-k2-s*",
+     "--metric", "test.plain.mean_class_accuracy"],
+    ["welch", "welch-2.8m", "S5-w0.5, plain=S5-w0.5-s*", "R5-k1, plain=R5-k1-s*",
+     "--metric", "test.plain.mean_class_accuracy"],
+    ["welch", "welch-h1", "R5-k1, plain=R5-k1-s*", "S5-w1, plain=S5-w1-s*", "--metric", "test.plain.mean_class_accuracy"],
     # Error analysis of the finals in their headline variants, the sum over their three seeds (D-007)
     ["confusion", "confusion-standard", "S5-w0.5-s*", "--split", "test", "--variant", "mirror"],
     ["confusion", "confusion-residual", "R5-k2-s*", "--split", "test", "--variant", "plain"],
