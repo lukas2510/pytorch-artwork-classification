@@ -1399,6 +1399,9 @@ def test_report_follows_the_test_protocol_fixed_at_gate_g5(tmp_path, figures):
             write_run(tmp_path, f"{model}-s{seed}", best_val_acc=accuracy)
             write_eval(tmp_path, f"{model}-s{seed}", "test", accuracy + seed / 100)
             write_eval(tmp_path, f"{model}-s{seed}", "val", accuracy)
+    for seed in (1, 2, 3):  # the ablation without SE, read on validation only (H4); it has no test records
+        write_run(tmp_path, f"R6-nose-s{seed}", best_val_acc=0.85)
+        write_eval(tmp_path, f"R6-nose-s{seed}", "val", 0.85)
     options = ["--out-dir", str(tmp_path), "--figures-dir", str(tmp_path / "f")]
     for command in figures.REPORT:
         if command[0] in ("results", "welch", "confusion"):  # the curves and ablations need no evaluation
