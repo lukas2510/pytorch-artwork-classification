@@ -845,11 +845,12 @@ def test_mean_and_std_are_those_of_the_training_split():
 
 
 @pytest.fixture
-def figures():
+def figures(monkeypatch):
     pytest.importorskip("matplotlib", reason="figures.py needs matplotlib and scipy, see requirements.txt")
     pytest.importorskip("scipy", reason="figures.py needs matplotlib and scipy, see requirements.txt")
     import figures
 
+    monkeypatch.setattr(figures, "VALUES", {})  # each test starts without values, as each command of figures.py
     return figures
 
 
@@ -937,15 +938,18 @@ def test_evaluate_run_writes_eval_val(tmp_path, monkeypatch):
     assert calls[-1]["data_dir"] == Path("elsewhere")  # a --data-dir by hand counts from the current directory
 
 
-def test_confusion_figure_rows_are_the_recalls(tmp_path, figures):
+def test_confusion_figure_rows_are_the_recalls_in_the_order_of_the_class_groups(tmp_path, figures):
+    names = sorted(name for group in figures.CLASS_GROUPS.values() for name in group)  # as data.py sorts them
     write_run(tmp_path, "S1")
     labels = torch.arange(29).repeat(3)
     log_probs = torch.randn(len(labels), 29, generator=torch.Generator().manual_seed(0)).log_softmax(dim=1)
-    evaluation = {"class_names": CLASS_NAMES, "plain": evaluate.scores(log_probs, labels, CLASS_NAMES)}
+    evaluation = {"class_names": names, "plain": evaluate.scores(log_probs, labels, names)}
     (tmp_path / "S1" / "eval_val.json").write_text(json.dumps(evaluation))
-    fractions = figures.confusion("S1", results=tmp_path, out=tmp_path / "figures")
-    assert (tmp_path / "figures" / "confusion-S1-val-plain.pdf").is_file()
-    assert [row[i] for i, row in enumerate(fractions)] == pytest.approx(list(evaluation["plain"]["recall"].values()))
+    order, fractions = figures.confusion("confusion", ["S1"], results=tmp_path, out=tmp_path / "figures")
+    assert (tmp_path / "figures" / "confusion.pdf").is_file()
+    assert order[:3] == ["Engraving", "Etching", "Hand-colored engraving"] and order[-1] == "Ivory"
+    recall = evaluation["plain"]["recall"]
+    assert [row[i] for i, row in enumerate(fractions)] == pytest.approx([recall[name] for name in order])
 
 
 def test_a_locked_test_split_is_refused_without_a_claim(tmp_path, monkeypatch):
@@ -1086,7 +1090,7 @@ def test_ablation_table(tmp_path, figures):
                                 tmp_path / "f")
     assert markdown.splitlines()[2:] == [
         "| Final | 2 | 71.0 ± 1.4 | 12.0 ± 2.8 |  |",  # sd of (70, 72) is sqrt(2), of (10, 14) is 2 sqrt(2)
-        "| No augmentation | 3 | 66.0 ± 1.0 | 30.0 ± 0.0 | -5.0 |",
+        "| No augmentation | 3 | 66.0 ± 1.0 | 30.0 ± 0.0 | -5.00 |",  # D-006 states its margins to 0.01
     ]
     assert r"71.0 $\pm$ 1.4" in (tmp_path / "f" / "ablation.tex").read_text()
 
@@ -1102,10 +1106,26 @@ def test_welch_t_test_matches_a_hand_computation(tmp_path, figures):
     # the Welch-Satterthwaite degrees of freedom
     assert result["df"] == pytest.approx((var_a + var_b) ** 2 / (var_a ** 2 / 2 + var_b ** 2 / 2))
     assert 0.05 < result["p"] < 0.2  # t 2.25 with 2.6 degrees of freedom, two-sided
-    assert "| best_val_acc (%) |" in (tmp_path / "f" / "welch.md").read_text()
-    figures.welch("loss", [("S", ["S5-s*"]), ("R", ["R5-s*"])], "best_val_loss", tmp_path, tmp_path / "f")
+    assert "| Mean ± SD (%) |" in (tmp_path / "f" / "welch.md").read_text()
+    assert result["difference"] == pytest.approx(0.07) and figures.VALUES["welch/difference"] == "+7.00"  # 72 - 65
+    figures.welch("loss", [("S", ["S5-s*"]), ("R", ["R5-s*"])], ["best_val_loss"], tmp_path, tmp_path / "f")
     table = (tmp_path / "f" / "loss.md").read_text()
-    assert "| best_val_loss |" in table and "| 1.780 ± 0.020 |" in table  # a loss is no percentage
+    assert "| Mean ± SD |" in table and "| 1.780 ± 0.020 |" in table  # a loss is no percentage
+    assert figures.VALUES["loss/difference"] == "$-$0.070"
+
+
+@pytest.mark.parametrize("p, text", [(0.049996, "0.0499"), (0.05, "0.0500"), (0.0123456, "0.0123"),
+                                     (0.00099, "< 0.001")])
+def test_welch_p_is_cut_so_that_it_never_crosses_alpha(tmp_path, monkeypatch, figures, p, text):
+    for seed, (x, y) in enumerate([(0.70, 0.60), (0.72, 0.65)]):
+        write_run(tmp_path, f"S5-s{seed}", best_val_acc=x)
+        write_run(tmp_path, f"R5-s{seed}", best_val_acc=y)
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(figures.stats, "ttest_ind", lambda *args, **kwargs: SimpleNamespace(statistic=2.0, df=1.5,
+                                                                                              pvalue=p))
+    figures.welch("welch", [("S", ["S5-s*"]), ("R", ["R5-s*"])], results=tmp_path, out=tmp_path / "f")
+    assert figures.VALUES["welch/s/p"] == figures.tex(text)
 
 
 @pytest.mark.parametrize("groups, message", [
@@ -1175,3 +1195,185 @@ def test_index_marks_a_run_whose_last_training_loss_is_at_chance_level_as_collap
     column = [cell.strip() for cell in header.strip("|").split("|")].index
     assert [(row[0], row[column("collapsed")]) for row in cells] == [
         ("S3-t1", "True"), ("S3-t2", "True"), ("S3-t3", "False"), ("S3-t4", ""), ("S3-t5", "True"), ("S3-t6", "True")]
+
+
+def write_eval(results, run_id, split, accuracy, counts=None):
+    """eval_<split>.json of a synthetic run: every metric of plain is accuracy and of mirror accuracy + 0.01, the
+    confusion counts are the given ones (or the identity) for both; the class names as data.py sorts them."""
+    import figures
+
+    names = sorted(name for group in figures.CLASS_GROUPS.values() for name in group)
+    counts = counts or [[int(i == j) for j in range(29)] for i in range(29)]
+    variants = {variant: {"accuracy": value, "mean_class_accuracy": value, "macro_f1": value, "confusion": counts}
+                for variant, value in (("plain", accuracy), ("mirror", accuracy + 0.01))}
+    (results / run_id / f"eval_{split}.json").write_text(json.dumps({"class_names": names, **variants}))
+
+
+def test_class_groups_partition_the_classes_of_the_records(figures):
+    names = json.loads((Path(figures.RESULTS) / "S5-w0.5-s1" / "eval_val.json").read_text())["class_names"]
+    grouped = [name for group in figures.CLASS_GROUPS.values() for name in group]
+    assert sorted(grouped) == sorted(names) and len(grouped) == len(set(grouped)) == 29  # each class once
+
+
+def test_welch_t_test_takes_a_metric_per_group(tmp_path, figures):
+    a, b = [0.80, 0.82, 0.85], [0.84, 0.85, 0.87]
+    for seed, (x, y) in enumerate(zip(a, b), start=1):
+        write_run(tmp_path, f"S5-s{seed}")
+        write_run(tmp_path, f"R5-s{seed}")
+        write_eval(tmp_path, f"S5-s{seed}", "test", x)
+        write_eval(tmp_path, f"R5-s{seed}", "test", y)
+    groups = [("S, mirror", ["S5-s*"]), ("R, plain", ["R5-s*"])]
+    metrics = ["test.mirror.mean_class_accuracy", "test.plain.mean_class_accuracy"]
+    result = figures.welch("welch", groups, metrics, tmp_path, tmp_path / "f")
+    expected = figures.stats.ttest_ind([x + 0.01 for x in a], b, equal_var=False)  # mirror is plain + 0.01 in write_eval
+    assert (result["t"], result["df"], result["p"]) == pytest.approx((expected.statistic, expected.df, expected.pvalue))
+    assert "| S, mirror | 3 | 83.3 ± 2.5 |" in (tmp_path / "f" / "welch.md").read_text()
+    for other in (["test.mirror.accuracy", "test.plain.loss"], ["val.mirror.accuracy", "test.plain.accuracy"]):
+        with pytest.raises(ValueError, match="different quantities"):  # another key, or another split
+            figures.welch("x", groups, other, tmp_path, tmp_path / "f")
+    options = ["--out-dir", str(tmp_path), "--figures-dir", str(tmp_path / "g")]
+    figures.main([*options, "welch", "welch", "S, mirror=S5-s*", "R, plain=R5-s*", "--metric", metrics[0],
+                  "--metric", metrics[1]])
+    assert (tmp_path / "g" / "welch.md").read_text() == (tmp_path / "f" / "welch.md").read_text()
+
+
+def test_summed_confusion_top_confusions_and_class_groups(tmp_path, figures):
+    names = sorted(name for group in figures.CLASS_GROUPS.values() for name in group)
+    index = names.index
+    first = [[10 * int(i == j) for j in range(29)] for i in range(29)]  # 10 correct images per class
+    second = [row[:] for row in first]
+    first[index("Etching")][index("Engraving")] = 3  # inside the group prints
+    second[index("Etching")][index("Engraving")] = 2
+    second[index("Etching")][index("Gold")] = 4  # from prints to metals
+    first[index("Gold")][index("Bronze")] = 1  # inside metals, in one seed only
+    for seed, counts in ((1, first), (2, second)):
+        write_run(tmp_path, f"S5-s{seed}")
+        write_eval(tmp_path, f"S5-s{seed}", "test", 0.8, counts)
+    runs = [figures.read_run(f"S5-s{seed}", tmp_path) for seed in (1, 2)]
+    _, summed = figures.summed_confusion(runs, "test", "plain")
+    assert summed == [[x + y for x, y in zip(row_a, row_b)] for row_a, row_b in zip(first, second)]
+    figures.confusion("c", ["S5-s*"], "test", "plain", tmp_path, tmp_path / "f")
+    top = (tmp_path / "f" / "c-top.md").read_text().splitlines()
+    # the summed counts per true class: Etching 20 correct, 5 as Engraving and 4 as Gold; Gold 20 and 1 as Bronze
+    assert top[2:5] == ["| Etching | Engraving | 5 | 17.2 |", "| Etching | Gold | 4 | 13.8 |",
+                        "| Gold | Bronze | 1 | 4.8 |"]
+    assert top[0].startswith("| True class (plain) |")  # the variant is named
+    # ten rows, the last seven of them zeros, in the order of class_names, true class first (D-007)
+    assert len(top) == 2 + 10 and top[5] == "| Albumen photograph | Bronze | 0 | 0.0 |"
+    groups = (tmp_path / "f" / "c-groups.md").read_text()
+    # prints: recall 20/29 for Etching and 1 for the other 7; of its 9 errors, 5 stay in the group
+    assert f"| prints | 8 | {100 * (7 + 20 / 29) / 8:.1f} | 55.6 |" in groups
+    assert "| metals | 5 | 99.0 | 100.0 |" in groups  # Gold 20/21; its one error is a metal
+    assert "| stone | 2 | 100.0 |  |" in groups  # no error, so no share
+    write_eval(tmp_path, "S5-s2", "test", 0.8)
+    data = json.loads((tmp_path / "S5-s2" / "eval_test.json").read_text())
+    data["class_names"] = data["class_names"][::-1]
+    (tmp_path / "S5-s2" / "eval_test.json").write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="other classes"):
+        figures.confusion("c", ["S5-s*"], "test", "plain", tmp_path, tmp_path / "f")
+
+
+def test_values_tex_holds_every_cell_with_a_key_and_escaped(tmp_path, figures, monkeypatch):
+    monkeypatch.setattr(figures, "VALUES", {})
+    header = ["Model", "Val. accuracy (%)", "Difference (points)", "p"]
+    rows = [["S5-w0.5, final", "82.9 ± 0.8", "", "< 0.001"], ["A & B_1 #2", "50.0", "-0.46", "0.03"]]
+    figures.write_table("ablation-x", header, rows, tmp_path)
+    figures.write_values(tmp_path)
+    assert (tmp_path / "values.tex").read_text().splitlines() == [
+        r"\setval{ablation-x/a-b-1-2/difference-points}{$-$0.46}",  # a minus sign, not a hyphen
+        r"\setval{ablation-x/a-b-1-2/model}{A \& B\_1 \#2}",
+        r"\setval{ablation-x/a-b-1-2/p}{0.03}",
+        r"\setval{ablation-x/a-b-1-2/val-accuracy}{50.0}",
+        r"\setval{ablation-x/s5-w0.5-final/model}{S5-w0.5, final}",  # the dot of a run ID stays
+        r"\setval{ablation-x/s5-w0.5-final/p}{$<$ 0.001}",
+        r"\setval{ablation-x/s5-w0.5-final/val-accuracy}{82.9 $\pm$ 0.8}",  # the empty cell is no value
+    ]
+    assert r"Val. accuracy (\%)" in (tmp_path / "ablation-x.tex").read_text()
+    with pytest.raises(ValueError, match="same label"):
+        figures.write_table("y", ["Model", "p"], [["A b", "1"], ["a-B", "2"]], tmp_path)
+    with pytest.raises(ValueError, match="no value key"):
+        figures.write_table("Upper", ["Model", "p"], [["a", "1"]], tmp_path)
+    with pytest.raises(ValueError, match="two columns"):  # both headers slug to accuracy
+        figures.write_table("z", ["Model", "Accuracy (%)", "Accuracy"], [["a", "1", "2"]], tmp_path)
+    with pytest.raises(ValueError, match="empty value key"):
+        figures.write_table("z", ["Model", "±"], [["a", "1"]], tmp_path)
+    with pytest.raises(ValueError, match="written twice"):  # a table name used twice would overwrite its values
+        figures.write_table("ablation-x", ["Model", "q"], [["other", "1"]], tmp_path)
+
+
+def test_curves_have_the_page_widths_and_no_tick_at_epoch_0(tmp_path, monkeypatch, figures):
+    write_run(tmp_path, "S5-s1", val_acc=tuple(i / 200 for i in range(100)))
+    saved = []
+    monkeypatch.setattr(figures, "save", lambda fig, name, out: saved.append(fig))  # keep the figure to look at it
+    figures.curves("x", [("S", ["S5-s1"])], tmp_path, tmp_path)
+    figures.curves("x", [("S", ["S5-s1"])], tmp_path, tmp_path, wide=True)
+    assert [fig.get_figwidth() for fig in saved] == pytest.approx([252 / 72.27, 516 / 72.27])  # IEEEtran a4paper
+    for fig in saved:
+        for ax in fig.axes:
+            assert ax.get_xlim() == (1, 100)
+            assert [tick for tick in ax.get_xticks() if 1 <= tick <= 100] == [20, 40, 60, 80, 100]
+        figures.plt.close(fig)
+
+
+def test_report_makes_every_figure_table_and_value_from_synthetic_records(tmp_path, figures):
+    run_ids = set()
+    for command in figures.REPORT:
+        args = figures.parse_args(command)
+        patterns = args.patterns if args.command == "confusion" else [p for _, ps in args.groups for p in ps]
+        for pattern in patterns:  # a glob such as S5-w1-s* stands for the seeds 1 to 3
+            run_ids |= {pattern.replace("*", str(seed)) for seed in (1, 2, 3)} if "*" in pattern else {pattern}
+    for number, run_id in enumerate(sorted(run_ids)):
+        write_run(tmp_path, run_id, best_val_acc=0.5 + number / 1000)
+        write_eval(tmp_path, run_id, "test", 0.5 + number / 1000)
+        write_eval(tmp_path, run_id, "val", 0.5 + number / 1000)
+    figures.main(["--out-dir", str(tmp_path), "--figures-dir", str(tmp_path / "f"), "report"])
+    written = {path.name for path in (tmp_path / "f").iterdir()}
+    assert {"finals.pdf", "test-results.tex", "welch-finals.tex", "welch-h1.md", "confusion-standard.pdf",
+            "confusion-residual-top.tex", "confusion-residual-groups.tex", "standard-ablations.tex"} <= written
+    values = (tmp_path / "f" / "values.tex").read_text().splitlines()
+    keys = [re.fullmatch(r"\\setval\{([a-z0-9./-]+)\}\{.+\}", line)[1] for line in values]
+    assert {"welch-finals/s5-w0.5-mirror/t", "welch-finals/s5-w0.5-mirror/p", "welch-2.8m/s5-w0.5-plain/df",
+            "test-results/r5-k2-plain/mean-class-acc", "confusion-standard-top/10/share",
+            "standard-ablations/no-dropout/difference-to-first-row-points", "welch-finals/difference",
+            "val-results/s5-w0.5-mirror/mean-class-acc", "confusion-residual-recall/ivory/recall"} <= set(keys)
+    assert len(keys) == len(set(keys))  # no key set twice
+    (tmp_path / "S5-w1-s2" / "eval_test.json").unlink()
+    with pytest.raises(SystemExit, match="S5-w1-s2 has no eval_test.json"):
+        figures.main(["--out-dir", str(tmp_path), "--figures-dir", str(tmp_path / "f"), "report"])
+    assert not (tmp_path / "f" / "values.tex").exists()  # a failed run leaves no values of an earlier one
+
+
+def test_report_follows_the_test_protocol_fixed_at_gate_g5(tmp_path, figures):
+    """D-006 and D-007: the finals in their headline variants (S5-w0.5 mirror, R5-k2 plain), the matched-size pairs
+    and H1 in plain, the error analysis on the summed confusion of the three seeds in the headline variant. In the
+    synthetic records mirror is plain + 1 point, so a Welch test on the wrong variant gives another mean."""
+    seeds = {"S5-w1": 0.80, "S5-w0.5": 0.78, "R5-k2": 0.84, "R5-k1": 0.82}
+    for model, accuracy in seeds.items():
+        for seed in (1, 2, 3):
+            write_run(tmp_path, f"{model}-s{seed}", best_val_acc=accuracy)
+            write_eval(tmp_path, f"{model}-s{seed}", "test", accuracy + seed / 100)
+            write_eval(tmp_path, f"{model}-s{seed}", "val", accuracy)
+    options = ["--out-dir", str(tmp_path), "--figures-dir", str(tmp_path / "f")]
+    for command in figures.REPORT:
+        if command[0] in ("results", "welch", "confusion"):  # the curves and ablations need no evaluation
+            figures.run(figures.parse_args([*options, *command]), echo=False)
+    values = figures.VALUES
+    headline = {"welch-finals": ("s5-w0.5-mirror", "r5-k2-plain"), "welch-11m": ("s5-w1-plain", "r5-k2-plain"),
+                "welch-2.8m": ("s5-w0.5-plain", "r5-k1-plain"), "welch-h1": ("r5-k1-plain", "s5-w1-plain")}
+    for table, rows in headline.items():
+        for row in rows:  # each mean of a Welch test is the mean per-class test accuracy of that row of test-results
+            assert values[f"{table}/{row}/mean-sd"] == values[f"test-results/{row}/mean-class-acc"], (table, row)
+    for name, variant in (("confusion-standard", "mirror"), ("confusion-residual", "plain")):
+        # the first header of each table names the variant, so it is part of the key of its first column
+        for key in (f"{name}-top/1/true-class-{variant}", f"{name}-groups/prints/class-group-{variant}",
+                    f"{name}-recall/engraving/class-{variant}"):
+            assert key in values
+    for row in ("s5-w0.5-mirror", "s5-w0.5-plain", "r5-k2-mirror", "r5-k2-plain"):  # where the variants were chosen
+        assert f"val-results/{row}/mean-class-acc" in values
+
+
+def test_report_names_only_recorded_runs(figures):
+    for command in figures.REPORT:
+        args = figures.parse_args(command)
+        patterns = args.patterns if args.command == "confusion" else [p for _, ps in args.groups for p in ps]
+        figures.expand(patterns)  # a pattern without a run record in results/ fails

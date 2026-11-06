@@ -1,14 +1,17 @@
 """Figures and tables of the report, made from the run records in results/ alone: no images, no GPU (REP-6).
 
 Examples:
+  python figures.py report
   python figures.py index
-  python figures.py curves final "Standard CNN=S5-s*" "Residual CNN=R5-s*"
-  python figures.py ablation standard-ablations "Final=S5-s*" "No augmentation=S6-noaug-s*" "No dropout=S6-nodrop-s*"
-  python figures.py confusion S5-s0 --split test
-  python figures.py welch final-models "Standard CNN=S5-s*" "Residual CNN=R5-s*"
+  python figures.py curves candidates "Standard CNN=S5-w0.5-s*" "Residual CNN=R5-k2-s*"
+  python figures.py ablation standard-ablations "Final=S5-w0.5-s*" "No augmentation=S6-noaug-s*"
+  python figures.py results test-results "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" --split test
+  python figures.py confusion confusion-standard "S5-w0.5-s*" --split test --variant mirror
+  python figures.py welch welch-finals "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" \\
+      --metric test.mirror.mean_class_accuracy --metric test.plain.mean_class_accuracy
 A group is LABEL=PATTERN[,PATTERN...], where a pattern is a run ID or a glob such as S6-noaug-s*;
 a pattern that matches no finished run stops the script, so a missing run never goes unnoticed.
-Figures are vector PDFs sized for a printed page; tables are written as Markdown and LaTeX. All go to figures/.
+Figures are vector PDFs sized for the IEEEtran page; tables are written as Markdown and LaTeX. All go to figures/.
 """
 
 import argparse
@@ -16,8 +19,10 @@ import csv
 import fnmatch
 import json
 import math
+import re
 import statistics
 import sys
+from decimal import ROUND_DOWN, Decimal
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -33,9 +38,23 @@ FIGURES = ROOT / "figures"
 # Group colours in a fixed order, chosen to stay apart under colour blindness; the first group is always blue.
 COLOURS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
 INK, SECONDARY, GRID = "#0b0b0b", "#52514e", "#e1e0d9"
-# The full text width of an A4 page with 2.5 cm margins is 16 cm, about 6.3 inches; a figure made at this width
-# is printed at its own size, so 8 pt in the file is 8 pt on paper.
-TEXT_WIDTH = 6.3
+# Widths of the IEEEtran two-column page in inches: \columnwidth = 252pt and \textwidth = 516pt (figure*) of
+# \documentclass[conference,a4paper]{IEEEtran}, in TeX points of 1/72.27 in. A figure made at one of them is
+# included at its own size, so the 8 pt text in the file is 8 pt on paper, the size of the captions.
+COLUMN_WIDTH, FULL_WIDTH = 252 / 72.27, 516 / 72.27
+# The class groups of the error analysis, a partition of the 29 classes by their names alone, fixed before the
+# test evaluation (D-007); the confusion matrix lists the classes in this order.
+CLASS_GROUPS = {
+    "prints": ["Engraving", "Etching", "Hand-colored engraving", "Hand-colored etching", "Lithograph",
+               "Wood engraving", "Woodblock", "Woodcut"],
+    "drawing and painting": ["Graphite", "Pen and brown ink", "Oil on canvas"],
+    "textiles": ["Silk and metal thread", "Woven fabric"],
+    "metals": ["Bronze", "Gold", "Iron", "Silver", "Steel"],
+    "ceramics": ["Ceramic", "Clay", "Faience", "Porcelain"],
+    "stone": ["Limestone", "Marble"],
+    "wood": ["Polychromed wood", "Wood"],
+    "other": ["Albumen photograph", "Glass", "Ivory"],
+}
 # Unit, scale and decimals of the metrics that are fractions; any other metric is shown as it is, with 3 decimals.
 UNITS = {key: (" (%)", 100, 1) for key in
          ("best_val_acc", "train_acc_at_best", "last_val_acc", "accuracy", "mean_class_accuracy", "macro_f1")}
@@ -142,29 +161,75 @@ def mean_cell(mean, std, scale=100, digits=1):
     return text if std is None else f"{text} ± {scale * std:.{digits}f}"
 
 
-def write_table(name, header, rows, out=FIGURES):
-    """Write a table as figures/<name>.md and figures/<name>.tex (booktabs), and return the Markdown."""
+# Every cell of every table written in this process, as {key: LaTeX text}; `report` writes them to values.tex,
+# so that the report quotes a number with \val{key} instead of typing it.
+VALUES = {}
+TEX_ESCAPES = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "#": r"\#", "_": r"\_", "{": r"\{",
+               "}": r"\}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}", "<": "$<$", ">": "$>$"}
+
+
+def tex(text):
+    """A cell as LaTeX text mode: special characters escaped, ± and a leading minus sign set as math."""
+    text = re.sub(r"[\\&%$#_{}~^<>]", lambda match: TEX_ESCAPES[match[0]], text).replace("±", r"$\pm$")
+    return re.sub(r"^-(?=\d)", "$-$", text)  # -0.46 with a minus sign, not a hyphen
+
+
+def slug(label):
+    """A label as part of a value key: lowercase, every run of other characters one hyphen, a dot kept inside a
+    number or run ID ("S5-w0.5, final" is s5-w0.5-final, "Val. accuracy (%)" is val-accuracy)."""
+    key = re.sub(r"(?:[^a-z0-9.]|\.(?![a-z0-9]))+", "-", label.lower()).strip("-")
+    if not key:  # "±" or "%" alone: a key part of nothing would let two values share a key
+        raise ValueError(f"the label {label!r} gives an empty value key; name it with a letter or digit")
+    return key
+
+
+def write_table(name, header, rows, out=FIGURES, align=None, keys=None):
+    """Write a table as figures/<name>.md and figures/<name>.tex (a bare booktabs tabular), record each non-empty
+    cell in VALUES under <name>/<row>/<column>, and return the Markdown. A row is named by the slug of its first
+    cell or by its entry in keys; align is the LaTeX column alignment, by default the first column left and the
+    others right."""
+    keys = keys or [slug(row[0]) for row in rows]
+    align = align or "l" + "r" * (len(header) - 1)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    lines = ["| " + " | ".join(header) + " |", "|" + "|".join(["---"] + ["---:"] * (len(header) - 1)) + "|"]
+    lines = ["| " + " | ".join(header) + " |", "|" + "|".join("---:" if a == "r" else "---" for a in align) + "|"]
     lines += ["| " + " | ".join(row) + " |" for row in rows]
     markdown = "\n".join(lines) + "\n"
     (out / f"{name}.md").write_text(markdown, encoding="utf-8")
-
-    def tex(cell):
-        return cell.replace("&", r"\&").replace("%", r"\%").replace("_", r"\_").replace(" ± ", r" $\pm$ ")
-
     body = [" & ".join(tex(cell) for cell in row) + r" \\" for row in rows]
     latex = "\n".join([
-        r"\begin{tabular}{l" + "r" * (len(header) - 1) + "}", r"\toprule",
+        r"\begin{tabular}{@{}" + align + "@{}}", r"\toprule",  # @{}: no space outside the first and last column
         " & ".join(tex(cell) for cell in header) + r" \\", r"\midrule", *body, r"\bottomrule", r"\end{tabular}",
     ]) + "\n"
     (out / f"{name}.tex").write_text(latex, encoding="utf-8")
+    if len(set(keys)) < len(rows):
+        raise ValueError(f"two rows of table {name} have the same label, so their values would share a key")
+    columns = [slug(column) for column in header]
+    if len(set(columns)) < len(columns):
+        raise ValueError(f"two columns of table {name} have the same label, so their values would share a key")
+    if any(key.startswith(f"{name}/") for key in VALUES):
+        raise ValueError(f"table {name} is written twice, so its values would overwrite each other")
+    for row_key, row in zip(keys, rows):
+        for column, text in zip(columns, row):
+            key = f"{name}/{row_key}/{column}"
+            if not re.fullmatch(r"[a-z0-9./-]+", key):
+                raise ValueError(f"{key!r} is no value key: name tables in lowercase letters, digits, . and -")
+            if key in VALUES:  # never overwrite a value silently
+                raise ValueError(f"the value {key} is written twice")
+            if text:  # an empty cell is no value, so \val of it stops the report's build
+                VALUES[key] = tex(text)
     return markdown
 
 
-def curves(name, groups, results=RESULTS, out=FIGURES):
-    """Learning curves, loss and accuracy per epoch, training dashed and validation solid, one colour per group.
+def write_values(out=FIGURES):
+    r"""figures/values.tex: one \setval{key}{text} line per value in VALUES, sorted by key."""
+    lines = [f"\\setval{{{key}}}{{{text}}}" for key, text in sorted(VALUES.items())]
+    (Path(out) / "values.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def curves(name, groups, results=RESULTS, out=FIGURES, wide=False):
+    """Learning curves, loss and accuracy per epoch, training dashed and validation solid, one colour per group,
+    one column wide, or the full text width if wide (for many groups or long labels).
 
     A group of several runs (seeds) is drawn as the mean per epoch with a band of ± one standard deviation;
     its runs must have the same epochs. A run that diverged is not part of the mean: it is drawn on its own,
@@ -173,7 +238,7 @@ def curves(name, groups, results=RESULTS, out=FIGURES):
     """
     if len(groups) > len(COLOURS):
         raise ValueError(f"at most {len(COLOURS)} groups per figure; split it into several")
-    fig, axes = plt.subplots(1, 2, figsize=(TEXT_WIDTH, 2.6), layout="constrained")
+    fig, axes = plt.subplots(1, 2, figsize=(FULL_WIDTH if wide else COLUMN_WIDTH, 2.6), layout="constrained")
     drawn = {}
     handles = []
     groups = read_groups(groups, results)
@@ -223,12 +288,17 @@ def curves(name, groups, results=RESULTS, out=FIGURES):
                              label=f"mean ± 1 SD of {' or '.join(map(str, sorted(sizes)))} runs"))
     axes[0].set(xlabel="Epoch", ylabel="Cross-entropy loss")
     axes[1].set(xlabel="Epoch", ylabel="Accuracy (%)")
+    last = max(len(run["history"]) for _, runs in groups for run in runs)
     for ax in axes:
-        ax.xaxis.set_major_locator(MaxNLocator(integer=True))  # no epoch 1.5 on a short run
-    if max(len(run["history"]) for _, runs in groups for run in runs) == 1:
-        for ax in axes:  # else matplotlib labels the ticks of a zero-width axis 0.945, 0.960, ...
+        # at most 5 whole-epoch ticks: no epoch 1.5 on a short run, no labels running into each other in a column
+        ax.xaxis.set_major_locator(MaxNLocator(nbins=5, integer=True))
+        if last == 1:  # else matplotlib labels the ticks of a zero-width axis 0.945, 0.960, ...
             ax.set(xlim=(0.5, 1.5), xticks=[1])
-    fitted_legend(fig, handles)
+        else:  # epochs count from 1, so the axis starts there and shows no tick at an epoch 0 that does not exist
+            ax.set_xlim(1, last)
+    legend = fitted_legend(fig, handles)
+    # the panels keep their height of about 2 inches however many rows the legend needs
+    fig.set_figheight(2.2 + legend.get_window_extent(fig.canvas.get_renderer()).height / fig.dpi)
     save(fig, name, out)
     return drawn
 
@@ -245,64 +315,151 @@ def fitted_legend(fig, handles):
 
 def ablation(name, groups, results=RESULTS, out=FIGURES):
     """Ablation table: best validation accuracy and train-validation gap at the best epoch, mean ± SD over seeds,
-    and the difference of the mean validation accuracy to the first group, the final configuration."""
-    header = ["Configuration", "Runs", "Val. accuracy (%)", "Gap at best (points)", "Difference to final (points)"]
+    and the difference of the mean validation accuracy to the first group, to two decimals, as D-006 states the
+    margins of its rules. The first group is the reference: the final configuration of an ablation, the larger model
+    of a size rule (which may be the one the rule rejects), so the header names the first row, not the final."""
+    header = ["Configuration", "Runs", "Val. accuracy (%)", "Gap at best (points)", "Difference to first row (points)"]
     rows, means = [], []
     for label, runs in read_groups(groups, results):
         accuracy = mean_std([metric(run, "best_val_acc") for run in runs])
         gap = mean_std([metric(run, "gap_at_best") for run in runs])
         means.append(accuracy[0])
-        difference = "" if len(means) == 1 else f"{100 * (accuracy[0] - means[0]):+.1f}"
+        difference = "" if len(means) == 1 else f"{100 * (accuracy[0] - means[0]):+.2f}"
         rows.append([label, str(len(runs)), mean_cell(*accuracy), mean_cell(*gap), difference])
     return write_table(name, header, rows, out)
 
 
-def welch(name, groups, metric_name="best_val_acc", results=RESULTS, out=FIGURES):
-    """Welch's t-test (unequal variances) of one metric between two groups of runs, as a table; returns t, df, p."""
+def welch(name, groups, metric_names=("best_val_acc",), results=RESULTS, out=FIGURES):
+    """Welch's t-test (unequal variances, two-sided) between two groups of runs, as a table; returns t, df, p.
+    metric_names holds one metric for both groups, or one per group, such as test.mirror.mean_class_accuracy
+    against test.plain.mean_class_accuracy: each final model in the variant chosen on validation (D-006)."""
     if len(groups) != 2:
         raise ValueError("the Welch t-test compares exactly two groups")
+    if len(metric_names) not in (1, 2):
+        raise ValueError("give one metric for both groups or one per group")
+    metric_a, metric_b = metric_names if len(metric_names) == 2 else metric_names * 2
+    split_a, _, key = metric_a.rpartition(".")
+    split_b, _, key_b = metric_b.rpartition(".")
+    # only the variant may differ: the same key of the same split (test.mirror.x against test.plain.x)
+    if key_b != key or split_a.partition(".")[0] != split_b.partition(".")[0]:
+        raise ValueError(f"{metric_a} and {metric_b} are different quantities; compare a metric with itself")
     (label_a, runs_a), (label_b, runs_b) = read_groups(groups, results)
     if len(runs_a) < 2 or len(runs_b) < 2:
         raise ValueError("the Welch t-test needs at least two runs per group, for their variance")
     shared = {run["run_id"] for run in runs_a} & {run["run_id"] for run in runs_b}
     if shared:
         raise ValueError(f"the two groups share runs: {sorted(shared)}")
-    a, b = [metric(run, metric_name) for run in runs_a], [metric(run, metric_name) for run in runs_b]
+    a, b = [metric(run, metric_a) for run in runs_a], [metric(run, metric_b) for run in runs_b]
     if statistics.variance(a) == statistics.variance(b) == 0:
-        raise ValueError(f"the Welch t-test is undefined: {metric_name} is the same in every run of each group")
+        raise ValueError(f"the Welch t-test is undefined: {key} is the same in every run of each group")
     test = stats.ttest_ind(a, b, equal_var=False)
     result = {"t": float(test.statistic), "df": float(test.df), "p": float(test.pvalue)}
-    key = metric_name.rpartition(".")[2]
     unit, scale, digits = UNITS.get(key, ("", 1, 3))
-    header = ["Group", "Runs", f"{metric_name}{unit}", "t", "df", "p"]
+    header = ["Group", "Runs", f"Mean ± SD{unit}", "t", "df", "p"]  # the metrics are in the command, not the table
+    # p cut, not rounded, after four decimals: a p below 0.05 never shows as 0.0500, so the text reads it right
+    p = "< 0.001" if result["p"] < 0.001 else f"{Decimal(result['p']).quantize(Decimal('0.0001'), ROUND_DOWN)}"
     rows = [[label_a, str(len(a)), mean_cell(*mean_std(a), scale, digits), f"{result['t']:.2f}", f"{result['df']:.1f}",
-             f"{result['p']:.3g}"],
+             p],
             [label_b, str(len(b)), mean_cell(*mean_std(b), scale, digits), "", "", ""]]
     write_table(name, header, rows, out)
+    # the difference of the means, first group minus second, from the unrounded values: a value for the text, not a
+    # column, so that the table fits one column; in points for a percentage, to two decimals as the ablation tables
+    result["difference"] = statistics.mean(a) - statistics.mean(b)
+    VALUES[f"{name}/difference"] = tex(f"{scale * result['difference']:+.{max(digits, 2)}f}")
     return result
 
 
-def confusion(run_id, split="val", variant="plain", results=RESULTS, out=FIGURES):
-    """The confusion matrix of an evaluation, each row divided by its class's images (the test set is unbalanced),
-    so the diagonal is the per-class recall; the counts stay in eval_<split>.json.
-    The colour scale is the square root of the fraction, so that confusions of a few percent stay visible."""
-    run = read_run(run_id, results)
-    if split not in run["eval"]:
-        raise FileNotFoundError(f"{run_id} has no eval_{split}.json")
-    evaluation = run["eval"][split]
-    names, counts = evaluation["class_names"], evaluation[variant]["confusion"]
-    fractions = [[count / max(sum(row), 1) for count in row] for row in counts]  # a class without images: 0
-    fig, ax = plt.subplots(figsize=(TEXT_WIDTH, 5.6), layout="constrained")
+def results_table(name, groups, split="val", results=RESULTS, out=FIGURES):
+    """Accuracy, mean per-class accuracy and macro-F1 of eval_<split>.json, mean ± SD over the runs of each group,
+    one row per group and variant (plain, and mirror for the mirror-image averaging of D-006); the number of runs
+    goes into the caption, so that the table fits one column."""
+    header = ["Model", "Accuracy (%)", "Mean class acc. (%)", "Macro-F1 (%)"]
+    rows = []
+    for label, runs in read_groups(groups, results):
+        for variant in ("plain", "mirror"):
+            cells = [mean_cell(*mean_std([metric(run, f"{split}.{variant}.{key}") for run in runs]))
+                     for key in ("accuracy", "mean_class_accuracy", "macro_f1")]
+            rows.append([f"{label}, {variant}", *cells])
+    return write_table(name, header, rows, out)
+
+
+def summed_confusion(runs, split, variant):
+    """The class names and the confusion counts of eval_<split>.json summed over the runs, as in the records:
+    one row per true class, one column per predicted class."""
+    names, total = None, None
+    for run in runs:
+        if split not in run["eval"]:
+            raise FileNotFoundError(f"{run['run_id']} has no eval_{split}.json")
+        evaluation = run["eval"][split]
+        if names is not None and evaluation["class_names"] != names:
+            raise ValueError(f"{run['run_id']} lists other classes than {runs[0]['run_id']}")
+        names, counts = evaluation["class_names"], evaluation[variant]["confusion"]
+        total = counts if total is None else [[x + y for x, y in zip(row, add)] for row, add in zip(total, counts)]
+    return names, total
+
+
+def confusion(name, patterns, split="val", variant="plain", results=RESULTS, out=FIGURES):
+    """The confusion matrix of the summed counts of the runs (one run or the seeds of a model) in the order of
+    CLASS_GROUPS, each row divided by its class's images (the test set is unbalanced), so the diagonal is the
+    per-class recall. The colour scale is the square root of the fraction, so that confusions of a few percent stay
+    visible. Also writes the tables <name>-top, the 10 largest off-diagonal counts, <name>-groups, per class
+    group the mean recall of its classes and the share of its errors predicted inside the group, and <name>-recall,
+    the recall of each class (the diagonal) with its group (D-007).
+    Returns the class names in that order and the fractions."""
+    runs = [read_run(run_id, results) for run_id in expand(patterns, results)]
+    names, counts = summed_confusion(runs, split, variant)
+    order = [names.index(class_name) for group in CLASS_GROUPS.values() for class_name in group if class_name in names]
+    if len(order) != len(names):
+        raise ValueError(f"the classes of CLASS_GROUPS are not those of the records: {sorted(names)}")
+    names = [names[i] for i in order]
+    counts = [[counts[i][j] for j in order] for i in order]
+    images = [max(sum(row), 1) for row in counts]  # a class without images: fractions of 0
+    fractions = [[count / n for count in row] for row, n in zip(counts, images)]
+
+    fig, ax = plt.subplots(figsize=(FULL_WIDTH, 5.6), layout="constrained")
     blues = LinearSegmentedColormap.from_list("blues", ["#ffffff", "#cde2fb", "#6da7ec", "#2a78d6", "#104281"])
-    image = ax.imshow(fractions, cmap=blues, norm=PowerNorm(0.5, vmin=0, vmax=1))
+    image = ax.imshow(fractions, cmap=blues, norm=PowerNorm(0.5, vmin=0, vmax=1), aspect="auto")
     ax.set_xticks(range(len(names)), names, rotation=90)
     ax.set_yticks(range(len(names)), names)
-    ax.set(xlabel="Predicted class", ylabel="True class")
+    ax.set(xlabel=f"Predicted class ({variant})", ylabel="True class")
     ax.grid(False)
     ax.tick_params(length=0)
+    sizes = [len(group) for group in CLASS_GROUPS.values()]
+    ends = [sum(sizes[:i + 1]) for i in range(len(sizes))]
+    for end in ends[:-1]:  # a line between two class groups
+        ax.axhline(end - 0.5, color=SECONDARY, linewidth=0.6)
+        ax.axvline(end - 0.5, color=SECONDARY, linewidth=0.6)
+    groups_axis = ax.secondary_yaxis("right")  # the group names to the right of their rows
+    groups_axis.set_yticks([end - size / 2 - 0.5 for end, size in zip(ends, sizes)], list(CLASS_GROUPS))
+    groups_axis.tick_params(length=0)
+    groups_axis.spines["right"].set_visible(False)
     fig.colorbar(image, ax=ax, shrink=0.8, label="Fraction of the true class (square-root scale)")
-    save(fig, f"confusion-{run_id}-{split}-{variant}", out)
-    return fractions
+    save(fig, name, out)
+
+    # ties broken by the order of class_names in the records, true class first (D-007)
+    cells = sorted((-counts[i][j], order[i], order[j], i, j) for i in range(len(names)) for j in range(len(names))
+                   if i != j)
+    top = [[names[i], names[j], str(-count), f"{100 * -count / images[i]:.1f}"] for count, _, _, i, j in cells[:10]]
+    # the variant in the first header, as every table that shows a final in plain or both variants (D-007)
+    header = [f"True class ({variant})", "Predicted class", "Images", "Share (%)"]
+    write_table(f"{name}-top", header, top, out, align="llrr",
+                keys=[str(rank) for rank in range(1, len(top) + 1)])  # rows named by rank: a class can occur twice
+    rows, start = [], 0
+    for group, size in zip(CLASS_GROUPS, sizes):
+        members = range(start, start + size)
+        start += size
+        recall = statistics.mean(fractions[i][i] for i in members)
+        errors = sum(sum(counts[i]) - counts[i][i] for i in members)
+        inside = sum(counts[i][j] for i in members for j in members if i != j)
+        share = f"{100 * inside / errors:.1f}" if errors else ""
+        rows.append([group, str(size), f"{100 * recall:.1f}", share])
+    write_table(f"{name}-groups", [f"Class group ({variant})", "Classes", "Mean recall (%)", "In-group errors (%)"],
+                rows, out)
+    group_of = {class_name: group for group, members in CLASS_GROUPS.items() for class_name in members}
+    write_table(f"{name}-recall", [f"Class ({variant})", "Group", "Recall (%)"],
+                [[class_name, group_of[class_name], f"{100 * fractions[i][i]:.1f}"] for i, class_name in enumerate(names)],
+                out, align="llr")
+    return names, fractions
 
 
 def save(fig, name, out):
@@ -340,38 +497,129 @@ def index(results=RESULTS):
     return "\n".join(lines + ["| " + " | ".join(row) + " |" for row in rows]) + "\n"
 
 
-def main(argv=None):
+# What `python figures.py report` makes for the report, one command line per entry, written as on the shell (the
+# analysis notes give the reason for each); add or remove entries here. Test numbers only after gate G5 (D-006).
+REPORT = [
+    # Working learning rate (D-005)
+    ["curves", "s0-learning-rate", "lr 0.003=S0-lr0.003", "lr 0.01=S0-lr0.01", "lr 0.03=S0-lr0.03", "lr 0.1=S0-lr0.1"],
+    ["curves", "r0-learning-rate", "lr 0.003=R0-lr0.003", "lr 0.01=R0-lr0.01", "lr 0.03=R0-lr0.03", "lr 0.1=R0-lr0.1"],
+    # Underfitting and overfitting (METH-1, METH-2)
+    ["curves", "standard-memorizes", "S1, w = 1/8=S1", "S2, w = 1=S2"],
+    ["curves", "standard-w1-32", "S1-w0.03125, w = 1/32=S1-w0.03125", "S2, w = 1=S2"],
+    ["curves", "standard-meth1-aug", "S1-aug, w = 1/8, augmented=S1-aug", "S2, w = 1=S2"],
+    ["curves", "standard-meth1", "S1-w0.03125-aug, w = 1/32, augmented=S1-w0.03125-aug", "S2, w = 1=S2"],
+    ["curves", "standard-meth1-dropout", "dropout 0.5=S1-w0.03125-drop0.5",
+     "aug + dropout 0.5=S1-w0.03125-aug-drop0.5", "S2, w = 1=S2"],
+    ["curves", "residual-memorizes", "R1, k = 1/8=R1", "R2, k = 2=R2"],
+    ["curves", "residual-meth1", "R1-k0.03125, k = 1/32=R1-k0.03125", "R2, k = 2=R2"],
+    ["curves", "residual-meth1-aug", "R1-aug, k = 1/8, augmented=R1-aug", "R2, k = 2=R2"],
+    # Refinement: search, capacity check, the candidates and their size rule (METH-3)
+    ["curves", "standard-search", "S3-t8, chosen trial=S3-t8", "S2, no regularization=S2"],
+    ["curves", "residual-search", "R3-t6, chosen trial=R3-t6", "R2, no regularization=R2"],
+    ["curves", "standard-capacity", "S4, w = 0.5=S4", "S3-t8, w = 1=S3-t8"],
+    ["curves", "residual-capacity", "R4, k = 1=R4", "R3-t6, k = 2=R3-t6"],
+    ["curves", "standard-candidates", "S5-w1, w = 1=S5-w1-s*", "S5-w0.5, w = 0.5=S5-w0.5-s*"],
+    ["curves", "residual-candidates", "R5-k2, k = 2=R5-k2-s*", "R5-k1, k = 1=R5-k1-s*"],
+    ["ablation", "standard-rule", "S5-w1, w = 1=S5-w1-s*", "S5-w0.5, w = 0.5=S5-w0.5-s*"],
+    ["ablation", "residual-rule", "R5-k2, k = 2=R5-k2-s*", "R5-k1, k = 1=R5-k1-s*"],
+    ["curves", "finals", "Standard CNN, S5-w0.5=S5-w0.5-s*", "Residual CNN, R5-k2=R5-k2-s*"],
+    # Ablations (REP-5)
+    ["ablation", "standard-ablations", "S5-w0.5, final=S5-w0.5-s*", "No augmentation=S6-noaug-s*",
+     "No dropout=S6-nodrop-s*", "No weight decay=S6-nowd-s*", "No batch normalization=S6-nobn-s*"],
+    ["ablation", "residual-ablations", "R5-k2, final=R5-k2-s*", "No augmentation=R6-noaug-s*",
+     "No weight decay=R6-nowd-s*", "No squeeze-and-excitation=R6-nose-s*", "No shortcuts=R6-noshort-s*",
+     "No batch normalization, 3 seeds=R6-nobn-s*", "No batch normalization, seeds 1 and 2=R6-nobn-s1,R6-nobn-s2"],
+    ["curves", "standard-ablations", "S5-w0.5, final=S5-w0.5-s*", "No augmentation=S6-noaug-s*",
+     "No dropout=S6-nodrop-s*", "No weight decay=S6-nowd-s*", "No batch normalization=S6-nobn-s*", "--wide"],
+    ["curves", "residual-ablations-regularization", "R5-k2, final=R5-k2-s*", "No augmentation=R6-noaug-s*",
+     "No weight decay=R6-nowd-s*"],
+    ["curves", "residual-ablations-architecture", "R5-k2, final=R5-k2-s*", "No squeeze-and-excitation=R6-nose-s*",
+     "No shortcuts=R6-noshort-s*", "No batch normalization=R6-nobn-s*", "--wide"],
+    ["curves", "residual-h3", "R5-k2, with shortcuts=R5-k2-s*", "R6-noshort, without shortcuts=R6-noshort-s*"],
+    # Validation results of the four candidates, where the headline variant of each final was chosen (D-006)
+    ["results", "val-results", "S5-w1=S5-w1-s*", "S5-w0.5=S5-w0.5-s*", "R5-k2=R5-k2-s*", "R5-k1=R5-k1-s*",
+     "--split", "val"],
+    # Test results of the four candidates, seeds 1 to 3, and the Welch tests fixed at gate G5 (D-006, D-007)
+    ["results", "test-results", "S5-w1=S5-w1-s*", "S5-w0.5=S5-w0.5-s*", "R5-k2=R5-k2-s*", "R5-k1=R5-k1-s*",
+     "--split", "test"],
+    ["welch", "welch-finals", "S5-w0.5, mirror=S5-w0.5-s*", "R5-k2, plain=R5-k2-s*",
+     "--metric", "test.mirror.mean_class_accuracy", "--metric", "test.plain.mean_class_accuracy"],
+    ["welch", "welch-11m", "S5-w1, plain=S5-w1-s*", "R5-k2, plain=R5-k2-s*",
+     "--metric", "test.plain.mean_class_accuracy"],
+    ["welch", "welch-2.8m", "S5-w0.5, plain=S5-w0.5-s*", "R5-k1, plain=R5-k1-s*",
+     "--metric", "test.plain.mean_class_accuracy"],
+    ["welch", "welch-h1", "R5-k1, plain=R5-k1-s*", "S5-w1, plain=S5-w1-s*", "--metric", "test.plain.mean_class_accuracy"],
+    # Error analysis of the finals in their headline variants, the sum over their three seeds (D-007)
+    ["confusion", "confusion-standard", "S5-w0.5-s*", "--split", "test", "--variant", "mirror"],
+    ["confusion", "confusion-residual", "R5-k2-s*", "--split", "test", "--variant", "plain"],
+]
+
+
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0], allow_abbrev=False,
                                      formatter_class=argparse.RawDescriptionHelpFormatter, epilog=__doc__)
     parser.add_argument("--out-dir", type=Path, default=RESULTS, help="directory of the run records, as in train.py")
     parser.add_argument("--figures-dir", type=Path, default=FIGURES, help="directory of the figures and tables")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("index", help="print one row per run record")
-    for command in ("curves", "ablation", "welch"):
+    commands.add_parser("report", help="make everything in REPORT, and values.tex")
+    for command in ("curves", "ablation", "results", "welch"):
         sub = commands.add_parser(command)
         sub.add_argument("name", help="file name of the output, without extension")
         sub.add_argument("groups", type=parse_group, nargs="+", metavar="LABEL=PATTERN[,PATTERN...]")
+        if command == "curves":
+            sub.add_argument("--wide", action="store_true", help="the full text width instead of one column")
+        if command == "results":
+            sub.add_argument("--split", choices=["val", "test"], default="val")
         if command == "welch":
-            sub.add_argument("--metric", default="best_val_acc",
-                             help="a key of metrics.json or SPLIT.VARIANT.KEY of eval_*.json (default: best_val_acc)")
+            sub.add_argument("--metric", action="append", help="a key of metrics.json or SPLIT.VARIANT.KEY of "
+                             "eval_*.json (default: best_val_acc); give it twice for one metric per group")
     sub = commands.add_parser("confusion")
-    sub.add_argument("run_id")
+    sub.add_argument("name", help="file name of the output, without extension")
+    sub.add_argument("patterns", nargs="+", metavar="PATTERN", help="the runs whose counts are summed")
     sub.add_argument("--split", choices=["val", "test"], default="val")
     sub.add_argument("--variant", choices=["plain", "mirror"], default="plain")
-    args = parser.parse_args(argv)
+    return parser.parse_args(argv)
 
-    try:
-        if args.command == "index":
-            print(index(args.out_dir), end="")
-        elif args.command == "curves":
-            curves(args.name, args.groups, args.out_dir, args.figures_dir)
-        elif args.command == "ablation":
-            print(ablation(args.name, args.groups, args.out_dir, args.figures_dir), end="")
-        elif args.command == "welch":
-            result = welch(args.name, args.groups, args.metric, args.out_dir, args.figures_dir)
-            print(f"t = {result['t']:.3f}, df = {result['df']:.2f}, p = {result['p']:.4g}")
+
+def run(args, echo=True):
+    """Run one command; echo prints its table or result."""
+    if args.command == "index":
+        print(index(args.out_dir), end="")
+    elif args.command == "report":
+        (Path(args.figures_dir) / "values.tex").unlink(missing_ok=True)  # a failed run leaves no stale values
+        VALUES.clear()
+        for command in REPORT:
+            try:
+                run(parse_args(["--out-dir", str(args.out_dir), "--figures-dir", str(args.figures_dir), *command]),
+                    echo=False)
+            except (FileNotFoundError, ValueError) as error:
+                raise type(error)(f"{command[0]} {command[1]}: {error}") from None
+        write_values(args.figures_dir)
+        print(f"{len(REPORT)} commands run and {len(VALUES)} values written to {args.figures_dir}")
+    elif args.command == "curves":
+        curves(args.name, args.groups, args.out_dir, args.figures_dir, args.wide)
+    elif args.command in ("ablation", "results"):
+        if args.command == "ablation":
+            markdown = ablation(args.name, args.groups, args.out_dir, args.figures_dir)
         else:
-            confusion(args.run_id, args.split, args.variant, args.out_dir, args.figures_dir)
+            markdown = results_table(args.name, args.groups, args.split, args.out_dir, args.figures_dir)
+        if echo:
+            print(markdown, end="")
+    elif args.command == "welch":
+        result = welch(args.name, args.groups, args.metric or ["best_val_acc"], args.out_dir, args.figures_dir)
+        if echo:
+            print(f"difference = {result['difference']:+.4g}, t = {result['t']:.3f}, df = {result['df']:.2f}, "
+                  f"p = {result['p']:.4g}")
+    else:
+        confusion(args.name, args.patterns, args.split, args.variant, args.out_dir, args.figures_dir)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    VALUES.clear()  # each command records its own tables only
+    try:
+        run(args)
     except (FileNotFoundError, ValueError) as error:
         sys.exit(f"figures.py: {error}")
 
