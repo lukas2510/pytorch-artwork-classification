@@ -46,8 +46,8 @@ At $w = 1/32$ the first block has a single channel, so all later layers see one 
 \label{sec:standard-refinement}
 The refinement applies the methodology of Section~\ref{sec:setup} from S2 on.
 \emph{Regularization:} augmentation, weight decay and dropout 0.5 after the two hidden layers of the head~\cite{srivastava2014dropout}, where the general scheme of the slides puts it~\cite[pp.~71--73]{romero2026slides} and where most of the parameters sit.
-\emph{Random search:} eight trials over learning rate and weight decay at $w = 1$ (Table~\ref{tab:standard-trials}).
-The choice rule takes S3-t8, with the highest validation accuracy, \val{standard-trials/s3-t8/val-acc}\% at a learning rate of \val{standard-trials/s3-t8/lr} and a weight decay of \val{standard-trials/s3-t8/wd}; S3-t5 and S3-t6 (\val{standard-trials/s3-t5/val-acc}\% and \val{standard-trials/s3-t6/val-acc}\%) lie within the validation noise of it, so the data do not separate the best trials.
+\emph{Random search:} eight trials over learning rate and weight decay at $w = 1$ (Table~\ref{tab:standard-search}).
+The choice rule takes S3-t8, with the highest validation accuracy, \val{search-trials/t8/standard}\% at a learning rate of \val{search-trials/t8/lr} and a weight decay of \val{search-trials/t8/wd}; S3-t5 and S3-t6 (\val{search-trials/t5/standard}\% and \val{search-trials/t6/standard}\%) lie within the validation noise of it, so the data do not separate the best trials.
 In these eight single-seed trials, the three lowest accuracies belong to the two smallest products of learning rate and weight decay (S3-t4, S3-t7) and to the largest (S3-t2), and the best trials lie in between; the search space spans one decade of learning rate but two of weight decay.
 A possible mechanism, not tested here: batch normalization makes a convolution independent of the scale of its weights, weight decay shrinks that scale, and the effective learning rate at equilibrium grows with the square root of the product~\cite{vanlaarhoven2017l2,wan2021spherical}.
 Against S2, S3-t8 gains on validation and its validation loss hardly rises (Fig.~\ref{fig:standard-steps}), but it still fits the augmented training set to \val{standard-steps/search-s3-t8/last-train-acc}\%, so capacity does not limit it.
@@ -55,9 +55,9 @@ Against S2, S3-t8 gains on validation and its validation loss hardly rises (Fig.
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Random search of the standard CNN ($w = 1$, seed 0), chosen trial first: learning rate (lr), weight decay (wd), their product (lr $\times$ wd), best validation accuracy and the gap to the training accuracy at the best epoch.}
-\label{tab:standard-trials}
-\input{../figures/standard-trials.tex}
+\caption{Random searches of the standard CNN ($w = 1$) and the residual CNN ($k = 2$), seed 0: trial tN of both models draws the same learning rate (lr) and weight decay (wd); their product (lr $\times$ wd) and the best validation accuracy of each model; * marks the trial the choice rule takes.}
+\label{tab:standard-search}
+\input{../figures/search-trials.tex}
 \end{table}
 
 \emph{Capacity check:} we therefore ran the chosen trial at $w = 0.5$, a quarter of the parameters (S4), under the size rule of Section~\ref{sec:setup}, which was decided before this run finished.
