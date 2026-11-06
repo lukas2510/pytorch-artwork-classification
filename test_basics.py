@@ -1050,11 +1050,15 @@ def test_curves_record_the_values_of_each_group_over_its_runs_that_trained(tmp_p
     write_run(tmp_path, "S5-s0", val_acc=(0.1, 0.3, 0.2), best_val_acc=0.3)  # lowest validation loss at epoch 2
     write_run(tmp_path, "S5-s1", val_acc=(0.2, 0.3, 0.6), best_val_acc=0.6)  # at epoch 3
     write_run(tmp_path, "S5-s2", val_acc=(0.9,), diverged=True)  # drawn, but in no value
+    write_run(tmp_path, "S5-s3", val_acc=(0.9, 0.9, 0.9), best_val_acc=0.9, train_loss=(3.4, 3.4, 3.4))  # collapsed
+    write_run(tmp_path, "S1-s0", val_acc=(0.5, 0.5), train_loss=(3.4, 3.4))  # collapsed, alone in its group
     for run_id, settings in (("R5-s0", {"lr": 0.0621355, "weight_decay": 0.0022023}), ("R6-s0", {"lr": 0.1})):
         write_run(tmp_path, run_id, val_acc=(0.4, 0.5), best_val_acc=0.5 if run_id == "R5-s0" else 0.2)
         config = json.loads((tmp_path / run_id / "config.json").read_text())
         (tmp_path / run_id / "config.json").write_text(json.dumps({**config, **settings}))
-    figures.curves("final", [("S5, w = 1/2", ["S5-s*"]), ("Mixed", ["R5-s0", "R6-s0"])], tmp_path, tmp_path / "f")
+    figures.curves("final", [("S5, w = 1/2", ["S5-s*"]), ("Mixed", ["R5-s0", "R6-s0"]), ("Chance", ["S1-s0"])],
+                   tmp_path, tmp_path / "f")
+    assert not any(key.startswith("final/chance/") for key in figures.VALUES)  # a group that did not train: no value
     values = dict(figures.VALUES)
     assert {key: text for key, text in values.items() if key.startswith("final/s5-w-1-2/")} == {
         "final/s5-w-1-2/params": "1,000", "final/s5-w-1-2/lr": "0.05", "final/s5-w-1-2/weight-decay": "0",

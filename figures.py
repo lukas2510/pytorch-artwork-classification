@@ -274,7 +274,9 @@ def curves(name, groups, results=RESULTS, out=FIGURES, wide=False):
             handles.append(Line2D([], [], color=colour, label=label))
             if len(runs) > 1:
                 sizes.add(len(runs))
-            curve_values(name, label, runs)
+            trained = [run for run in runs if not collapsed(run["history"])]  # a run at chance level did not train
+            if trained:  # else the group has no values, and a \val of it stops the build of the report
+                curve_values(name, label, trained)
         for run in diverged:  # alone, since it has fewer epochs than the others
             last = len(run["history"])
             for quantity, scale, ax in columns:
@@ -307,10 +309,11 @@ def curves(name, groups, results=RESULTS, out=FIGURES, wide=False):
 
 
 def curve_values(name, label, runs):
-    """The values of one group of a curves figure, over its runs that trained: the settings they share (parameters,
-    learning rate, weight decay), the best validation accuracy and its epoch, the epoch of the lowest validation
-    loss, and the accuracies and losses of the last epoch. Numbers are mean ± SD over the runs (mean_cell), epochs
-    the range over the runs ("15 to 21"), as the analysis notes read them."""
+    """The values of one group of a curves figure, over its runs that trained (neither diverged nor collapsed, as
+    curves passes them): the settings they share (parameters, learning rate, weight decay), the best validation
+    accuracy and its epoch, the epoch of the lowest validation loss, and the accuracies and losses of the last epoch.
+    Numbers are mean ± SD over the runs (mean_cell), epochs the range over the runs ("15 to 21"), as the analysis
+    notes read them."""
     def shared(values, text):  # a setting only if all runs share it, else no value and \val stops the build
         return text(values[0]) if len(set(values)) == 1 else None
 
