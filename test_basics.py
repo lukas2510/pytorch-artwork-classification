@@ -1046,6 +1046,32 @@ def test_curves_draw_the_mean_and_standard_deviation_over_seeds(tmp_path, figure
     assert (tmp_path / "f" / "final.pdf").is_file()
 
 
+def test_curves_record_the_values_of_each_group_over_its_runs_that_trained(tmp_path, figures):
+    write_run(tmp_path, "S5-s0", val_acc=(0.1, 0.3, 0.2), best_val_acc=0.3)  # lowest validation loss at epoch 2
+    write_run(tmp_path, "S5-s1", val_acc=(0.2, 0.3, 0.6), best_val_acc=0.6)  # at epoch 3
+    write_run(tmp_path, "S5-s2", val_acc=(0.9,), diverged=True)  # drawn, but in no value
+    for run_id, settings in (("R5-s0", {"lr": 0.0621355, "weight_decay": 0.0022023}), ("R6-s0", {"lr": 0.1})):
+        write_run(tmp_path, run_id, val_acc=(0.4, 0.5), best_val_acc=0.5 if run_id == "R5-s0" else 0.2)
+        config = json.loads((tmp_path / run_id / "config.json").read_text())
+        (tmp_path / run_id / "config.json").write_text(json.dumps({**config, **settings}))
+    figures.curves("final", [("S5, w = 1/2", ["S5-s*"]), ("Mixed", ["R5-s0", "R6-s0"])], tmp_path, tmp_path / "f")
+    values = dict(figures.VALUES)
+    assert {key: text for key, text in values.items() if key.startswith("final/s5-w-1-2/")} == {
+        "final/s5-w-1-2/params": "1,000", "final/s5-w-1-2/lr": "0.05", "final/s5-w-1-2/weight-decay": "0",
+        "final/s5-w-1-2/best-val-acc": "45.0 $\\pm$ 21.2",  # sample SD of 30 and 60: 30 / sqrt(2)
+        "final/s5-w-1-2/best-epoch": "2", "final/s5-w-1-2/lowest-val-loss-epoch": "2 to 3",
+        "final/s5-w-1-2/last-train-acc": "50.0 $\\pm$ 28.3", "final/s5-w-1-2/last-val-acc": "40.0 $\\pm$ 28.3",
+        "final/s5-w-1-2/last-train-loss": "1.600 $\\pm$ 0.283", "final/s5-w-1-2/last-val-loss": "2.100 $\\pm$ 0.283"}
+    # a setting the runs of a group do not share gets no value, so \val of it stops the build of the report
+    assert "final/mixed/lr" not in values and "final/mixed/weight-decay" not in values
+    assert values["final/mixed/params"] == "1,000" and values["final/mixed/best-val-acc"] == "35.0 $\\pm$ 21.2"
+    figures.curves("alone", [("R5", ["R5-s0"])], tmp_path, tmp_path / "f")
+    assert figures.VALUES["alone/r5/lr"] == "0.0621" and figures.VALUES["alone/r5/weight-decay"] == "0.0022"
+    assert figures.VALUES["alone/r5/best-val-acc"] == "50.0"  # a single run: no ± of nothing
+    with pytest.raises(ValueError, match="the value final/s5-w-1-2/params is written twice"):
+        figures.curves("final", [("S5, w = 1/2", ["S5-s*"])], tmp_path, tmp_path / "f")
+
+
 def test_a_run_without_a_finished_epoch_is_refused_and_a_diverged_run_is_drawn(tmp_path, monkeypatch, figures):
     write_run(tmp_path, "S5-s0", val_acc=(0.1, 0.2))
     write_run(tmp_path, "S5-s1", val_acc=(0.3, 0.6))
@@ -1306,7 +1332,7 @@ def test_curves_have_the_page_widths_and_no_tick_at_epoch_0(tmp_path, monkeypatc
     saved = []
     monkeypatch.setattr(figures, "save", lambda fig, name, out: saved.append(fig))  # keep the figure to look at it
     figures.curves("x", [("S", ["S5-s1"])], tmp_path, tmp_path)
-    figures.curves("x", [("S", ["S5-s1"])], tmp_path, tmp_path, wide=True)
+    figures.curves("y", [("S", ["S5-s1"])], tmp_path, tmp_path, wide=True)  # another name: its values are new
     assert [fig.get_figwidth() for fig in saved] == pytest.approx([252 / 72.27, 516 / 72.27])  # IEEEtran a4paper
     for fig in saved:
         for ax in fig.axes:
