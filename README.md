@@ -238,4 +238,4 @@ latexmk -pdf -cd report/report.tex      # writes report/report.pdf
 
 No number in the text is typed by hand: the text writes `\val{<key>}`, and `figures/values.tex` (written by `figures.py report`) defines every key; an unknown key stops the build with "unknown value".
 Figures are included at their natural size, so their 8 pt text stays 8 pt in the PDF.
-`pytest test_basics.py` builds the report in a temporary folder and fails if the build fails, a citation or reference is undefined, BibTeX warns about the bibliography, or the PDF has more than 9 pages (REP-1); it skips when `latexmk` or `figures/` is missing.
+`pytest test_basics.py` builds the report in a temporary folder and fails if the build fails, a citation or reference is undefined, a label is multiply defined, a box is overfull, BibTeX warns about the bibliography, or the PDF has more than 9 pages (REP-1); it skips when `latexmk` or `figures/` is missing.

@@ -11,20 +11,23 @@
 Placeholder: the design~\cite{simonyan2015very,krizhevsky2012imagenet,zeiler2014visualizing,lin2014network,szegedy2015going},
 its regularization~\cite{ioffe2015batch,srivastava2014dropout} and weight decay~\cite{vanlaarhoven2017l2,zhang2019three,wan2021spherical}.
 
-% Stand-ins that show the mechanism of CONTRACTS.md; the chapter writer replaces them with the real tables and figures.
-Placeholder: the final model reaches \val{standin-ablation/final/best-val-acc}\% on validation
-(Table~\ref{tab:standin}, Fig.~\ref{fig:standin}).
+% Mechanism of CONTRACTS.md with real outputs of python figures.py report; the chapter writer replaces them with the real text.
+% Tables are bare tabulars sized for \footnotesize; the ablation and rule tables only fit table* (516 pt), one column holds
+% the confusion, test and Welch tables; figures are included at their natural size (figure* for the confusion matrices).
+Placeholder: the larger candidate reaches \val{standard-rule/s5-w1-w-1/val-accuracy}\% on validation
+(Table~\ref{tab:standard-rule}, Fig.~\ref{fig:standard-candidates}).
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\caption{Stand-in table}
-\label{tab:standin}
-\input{../figures/standin-ablation.tex}
-\end{table}
+\footnotesize
+\caption{Placeholder: the size rule of the standard CNN.}
+\label{tab:standard-rule}
+\input{../figures/standard-rule.tex}
+\end{table*}
 
 \begin{figure}[t]
 \centering
-\includegraphics{standin-curves}
-\caption{Stand-in figure.}
-\label{fig:standin}
+\includegraphics{standard-candidates}
+\caption{Placeholder: the two candidates of the standard CNN.}
+\label{fig:standard-candidates}
 \end{figure}
