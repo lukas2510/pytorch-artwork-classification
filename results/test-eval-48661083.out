@@ -1,0 +1,26 @@
+load MINIFORGE/24.3.0-0 (PATH)
+commit 5f56207a4b56c09f0dffe50a5ab02037ea872c2b 2026-11-06T20:26:53+01:00
+S5-w1-s1 test plain: accuracy 0.8352, mean per-class accuracy 0.8409, macro-F1 0.8192, loss 0.6182
+S5-w1-s1 test mirror: accuracy 0.8376, mean per-class accuracy 0.8438, macro-F1 0.8214, loss 0.5942
+S5-w1-s2 test plain: accuracy 0.8336, mean per-class accuracy 0.8415, macro-F1 0.8192, loss 0.6267
+S5-w1-s2 test mirror: accuracy 0.8377, mean per-class accuracy 0.8455, macro-F1 0.8237, loss 0.5993
+S5-w1-s3 test plain: accuracy 0.8322, mean per-class accuracy 0.8383, macro-F1 0.8162, loss 0.6244
+S5-w1-s3 test mirror: accuracy 0.8381, mean per-class accuracy 0.8452, macro-F1 0.8227, loss 0.5925
+S5-w0.5-s1 test plain: accuracy 0.8148, mean per-class accuracy 0.8232, macro-F1 0.8031, loss 0.6180
+S5-w0.5-s1 test mirror: accuracy 0.8214, mean per-class accuracy 0.8296, macro-F1 0.8099, loss 0.5878
+S5-w0.5-s2 test plain: accuracy 0.8202, mean per-class accuracy 0.8274, macro-F1 0.8079, loss 0.6074
+S5-w0.5-s2 test mirror: accuracy 0.8283, mean per-class accuracy 0.8344, macro-F1 0.8148, loss 0.5786
+S5-w0.5-s3 test plain: accuracy 0.8184, mean per-class accuracy 0.8241, macro-F1 0.8060, loss 0.6068
+S5-w0.5-s3 test mirror: accuracy 0.8234, mean per-class accuracy 0.8295, macro-F1 0.8120, loss 0.5823
+R5-k2-s1 test plain: accuracy 0.8482, mean per-class accuracy 0.8529, macro-F1 0.8351, loss 0.5260
+R5-k2-s1 test mirror: accuracy 0.8501, mean per-class accuracy 0.8545, macro-F1 0.8370, loss 0.5199
+R5-k2-s2 test plain: accuracy 0.8489, mean per-class accuracy 0.8543, macro-F1 0.8359, loss 0.5268
+R5-k2-s2 test mirror: accuracy 0.8497, mean per-class accuracy 0.8545, macro-F1 0.8361, loss 0.5180
+R5-k2-s3 test plain: accuracy 0.8484, mean per-class accuracy 0.8550, macro-F1 0.8333, loss 0.5299
+R5-k2-s3 test mirror: accuracy 0.8481, mean per-class accuracy 0.8552, macro-F1 0.8333, loss 0.5226
+R5-k1-s1 test plain: accuracy 0.8399, mean per-class accuracy 0.8459, macro-F1 0.8255, loss 0.5447
+R5-k1-s1 test mirror: accuracy 0.8424, mean per-class accuracy 0.8485, macro-F1 0.8289, loss 0.5372
+R5-k1-s2 test plain: accuracy 0.8425, mean per-class accuracy 0.8471, macro-F1 0.8280, loss 0.5368
+R5-k1-s2 test mirror: accuracy 0.8429, mean per-class accuracy 0.8478, macro-F1 0.8282, loss 0.5272
+R5-k1-s3 test plain: accuracy 0.8398, mean per-class accuracy 0.8457, macro-F1 0.8251, loss 0.5400
+R5-k1-s3 test mirror: accuracy 0.8421, mean per-class accuracy 0.8478, macro-F1 0.8270, loss 0.5284
