@@ -1419,6 +1419,8 @@ def test_report_follows_the_test_protocol_fixed_at_gate_g5(tmp_path, figures):
             assert key in values
     for row in ("s5-w0.5-mirror", "s5-w0.5-plain", "r5-k2-mirror", "r5-k2-plain"):  # where the variants were chosen
         assert f"val-results/{row}/mean-class-acc" in values
+    for name in ("val-confusion-r5-k2", "val-confusion-r6-nose"):  # H4 reads the plain validation recall of both
+        assert f"{name}-recall/gold/class-plain" in values
 
 
 def test_report_names_only_recorded_runs(figures):
