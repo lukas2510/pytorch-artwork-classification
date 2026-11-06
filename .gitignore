@@ -36,6 +36,7 @@ venv/
 *.out
 # ... but the SLURM output of a run is part of its record
 !results/*/slurm-*.out
+!results/test-eval-*.out
 *.synctex.gz
 *.toc
 

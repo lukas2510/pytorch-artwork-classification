@@ -153,9 +153,9 @@ A run ID is `<model><step>[-variant][-s<seed>|-t<trial>]`, for example `S1`, `S3
 ## Test-split lock
 
 The test split decides nothing: architectures, hyperparameters, epochs and model selection use only the training and validation splits.
-`data.split_rows("test")` raises a `PermissionError` until the file `TEST_UNLOCKED` exists in the repository.
-That file is committed once, after the final models are fixed, so the date of its commit records when the test split was opened.
-Until then, `test_basics.py` checks that it does not exist.
+`data.split_rows("test")` raises a `PermissionError` unless the file `TEST_UNLOCKED` exists in the repository.
+That file was committed once, after gate G5 had fixed the final models, so the date of its commit records when the test split was opened (`git log --diff-filter=A -- TEST_UNLOCKED`).
+`test_basics.py` checks the lock against a missing file of its own, so the check still runs after the opening.
 
 ## Evaluation and figures
 
@@ -170,6 +170,27 @@ It writes `eval_test.json` and `test_predictions.csv` (one row per test image: f
 It refuses while the test split is locked, and it refuses a run that already has its test evaluation: it creates `eval_test.json` exclusively before it starts, so of two jobs started at once only one evaluates, and an evaluation that fails with an exception removes it again.
 A job killed by a signal (`scancel`, a time limit) cannot clean up and leaves `eval_test.json` empty: a rerun is refused with the message that an evaluation is running or was killed, and `figures.py` names the file it cannot read.
 Delete the empty `eval_test.json` and any `test_predictions.csv` only when no job is running.
+
+The 12 test evaluations of gate G5 run as one job on `acc_debug`, submitted on the login node from `~/project1`, synced as above from main after the commit that added `TEST_UNLOCKED`.
+sbatch reads the job script from the here-document; the log records the commit.
+The job refuses code of `data.py`, `evaluate.py` and `models.py` that differs from the tag `g5-freeze` and a node without a GPU, skips a run that already has its test evaluation, so it can be submitted again after a partial run, and stops at the first failure:
+
+```sh
+sbatch -A nct_397 -q acc_debug -t 00:30:00 --gres=gpu:1 -c 20 -J test-eval -o 'results/test-eval-%j.out' <<'EOF'
+#!/bin/bash
+module load miniforge
+source activate deepLearning
+export PYTHONUNBUFFERED=1
+git log -1 --format='commit %H %cI' && git status --short --untracked-files=no
+git diff --quiet g5-freeze -- data.py evaluate.py models.py || exit 1  # the code of gate G5
+python -c 'import torch; assert torch.cuda.is_available()' || exit 1  # never fall back to the CPU
+for run in S5-w1-s1 S5-w1-s2 S5-w1-s3 S5-w0.5-s1 S5-w0.5-s2 S5-w0.5-s3 \
+           R5-k2-s1 R5-k2-s2 R5-k2-s3 R5-k1-s1 R5-k1-s2 R5-k1-s3; do
+  [ -s "results/$run/eval_test.json" ] && continue  # evaluated by an earlier job
+  python evaluate.py --run-id "$run" --split test || exit 1  # stop at the first failure
+done
+EOF
+```
 
 `figures.py` makes the figures and tables of the report from the run records alone (no images, no GPU) and writes them to `figures/`, which is not committed; `--out-dir` and `--figures-dir` change the two directories:
 
