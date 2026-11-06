@@ -400,7 +400,8 @@ def baselines(name, groups, variants, results=RESULTS, out=FIGURES):
     rows = [[model, "ImageNet-pretrained", f"{accuracy:.2f}"] for model, accuracy in PAPER_BASELINES.items()]
     for (label, runs), variant in zip(read_groups(groups, results), variants):
         values = [metric(run, f"test.{variant}.mean_class_accuracy") for run in runs]
-        rows.append([f"{label}, {variant}", "from scratch", mean_cell(*mean_std(values))])
+        # to 2 decimals, the precision the paper publishes, so that the two can be read side by side
+        rows.append([f"{label}, {variant}", "from scratch", mean_cell(*mean_std(values), digits=2)])
     return write_table(name, header, rows, out, align="llr")
 
 

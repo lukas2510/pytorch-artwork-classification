@@ -1370,8 +1370,10 @@ def test_report_follows_the_test_protocol_fixed_at_gate_g5(tmp_path, figures):
             assert key in values
     for row in ("s5-w0.5-mirror", "s5-w0.5-plain", "r5-k2-mirror", "r5-k2-plain"):  # where the variants were chosen
         assert f"val-results/{row}/mean-class-acc" in values
-    for row in ("s5-w0.5-mirror", "r5-k2-plain"):  # the paper comparison shows each final in its headline variant only
-        assert values[f"baselines/{row}/mean-class-acc"] == values[f"test-results/{row}/mean-class-acc"], row
+    # the paper comparison shows each final in its headline variant only, to 2 decimals: S5-w0.5 mirror is
+    # 0.78 + seed / 100 + 0.01 (plain would be 80.00), R5-k2 plain 0.84 + seed / 100 (mirror would be 87.00)
+    for row, text in (("s5-w0.5-mirror", "81.00 ± 1.00"), ("r5-k2-plain", "86.00 ± 1.00")):
+        assert values[f"baselines/{row}/mean-class-acc"] == figures.tex(text), row
     assert [key for key in values if key.startswith("baselines/") and key.endswith("/model")] == [
         f"baselines/{row}/model" for row in ("efficientnet-b3", "resnet50", "efficientnet-b0", "resnet18", "vgg11",
                                                "vgg16", "densenet121", "s5-w0.5-mirror", "r5-k2-plain")]
@@ -1392,8 +1394,8 @@ def test_baselines_table_lists_the_paper_as_published_and_each_group_in_its_vari
     markdown = figures.baselines("b", [("S", ["S5-s*"])], ["mirror"], tmp_path, tmp_path / "f")
     published = [f"| {model} | ImageNet-pretrained | {accuracy:.2f} |"
                  for model, accuracy in figures.PAPER_BASELINES.items()]
-    # mirror is plain + 1 point in write_eval: 81 and 83, so 82.0 ± 1.4
-    assert markdown.splitlines()[2:] == [*published, "| S, mirror | from scratch | 82.0 ± 1.4 |"]
+    # mirror is plain + 1 point in write_eval: 81 and 83, so 82.00 ± 1.41, to the 2 decimals of the paper
+    assert markdown.splitlines()[2:] == [*published, "| S, mirror | from scratch | 82.00 ± 1.41 |"]
     with pytest.raises(ValueError, match="one --variant per group"):
         figures.baselines("c", [("S", ["S5-s*"])], ["mirror", "plain"], tmp_path, tmp_path / "f")
 
