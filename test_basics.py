@@ -1355,7 +1355,7 @@ def test_report_follows_the_test_protocol_fixed_at_gate_g5(tmp_path, figures):
             write_eval(tmp_path, f"{model}-s{seed}", "val", accuracy)
     options = ["--out-dir", str(tmp_path), "--figures-dir", str(tmp_path / "f")]
     for command in figures.REPORT:
-        if command[0] in ("results", "welch", "confusion"):  # the curves and ablations need no evaluation
+        if command[0] in ("results", "welch", "confusion", "baselines"):  # the curves and ablations need no evaluation
             figures.run(figures.parse_args([*options, *command]), echo=False)
     values = figures.VALUES
     headline = {"welch-finals": ("s5-w0.5-mirror", "r5-k2-plain"), "welch-11m": ("s5-w1-plain", "r5-k2-plain"),
@@ -1370,6 +1370,32 @@ def test_report_follows_the_test_protocol_fixed_at_gate_g5(tmp_path, figures):
             assert key in values
     for row in ("s5-w0.5-mirror", "s5-w0.5-plain", "r5-k2-mirror", "r5-k2-plain"):  # where the variants were chosen
         assert f"val-results/{row}/mean-class-acc" in values
+    for row in ("s5-w0.5-mirror", "r5-k2-plain"):  # the paper comparison shows each final in its headline variant only
+        assert values[f"baselines/{row}/mean-class-acc"] == values[f"test-results/{row}/mean-class-acc"], row
+    assert [key for key in values if key.startswith("baselines/") and key.endswith("/model")] == [
+        f"baselines/{row}/model" for row in ("efficientnet-b3", "resnet50", "efficientnet-b0", "resnet18", "vgg11",
+                                               "vgg16", "densenet121", "s5-w0.5-mirror", "r5-k2-plain")]
+
+
+def test_paper_baselines_are_the_values_of_the_dataset_card(figures):
+    """The published baselines are written once in figures.py and once in the dataset card; they must not drift."""
+    card = (Path(figures.ROOT) / "docs" / "dataset-card.md").read_text(encoding="utf-8")
+    section = card.split("## Reference results from the paper\n")[1].split("\n## ")[0]
+    table = re.findall(r"^\| ([^|]+?) \| (\d+\.\d\d)% \|$", section, re.MULTILINE)
+    assert table == [(model, f"{accuracy:.2f}") for model, accuracy in figures.PAPER_BASELINES.items()]
+
+
+def test_baselines_table_lists_the_paper_as_published_and_each_group_in_its_variant(tmp_path, figures):
+    for seed, accuracy in ((1, 0.80), (2, 0.82)):
+        write_run(tmp_path, f"S5-s{seed}")
+        write_eval(tmp_path, f"S5-s{seed}", "test", accuracy)
+    markdown = figures.baselines("b", [("S", ["S5-s*"])], ["mirror"], tmp_path, tmp_path / "f")
+    published = [f"| {model} | ImageNet-pretrained | {accuracy:.2f} |"
+                 for model, accuracy in figures.PAPER_BASELINES.items()]
+    # mirror is plain + 1 point in write_eval: 81 and 83, so 82.0 ± 1.4
+    assert markdown.splitlines()[2:] == [*published, "| S, mirror | from scratch | 82.0 ± 1.4 |"]
+    with pytest.raises(ValueError, match="one --variant per group"):
+        figures.baselines("c", [("S", ["S5-s*"])], ["mirror", "plain"], tmp_path, tmp_path / "f")
 
 
 def test_report_names_only_recorded_runs(figures):
