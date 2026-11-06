@@ -9,6 +9,7 @@ Examples:
   python figures.py confusion confusion-standard "S5-w0.5-s*" --split test --variant mirror
   python figures.py welch welch-finals "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" \\
       --metric test.mirror.mean_class_accuracy --metric test.plain.mean_class_accuracy
+  python figures.py baselines baselines "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" --variant mirror --variant plain
 A group is LABEL=PATTERN[,PATTERN...], where a pattern is a run ID or a glob such as S6-noaug-s*;
 a pattern that matches no finished run stops the script, so a missing run never goes unnoticed.
 Figures are vector PDFs sized for the IEEEtran page; tables are written as Markdown and LaTeX. All go to figures/.
@@ -55,6 +56,12 @@ CLASS_GROUPS = {
     "wood": ["Polychromed wood", "Wood"],
     "other": ["Albumen photograph", "Glass", "Ivory"],
 }
+# The ImageNet-pretrained baselines of the MAMe paper at 256x256, mean per-class test accuracy (%) as published:
+# Parés et al., arXiv:2007.13693 v3, Table 4, page 11, row R65k, column FS (fixed shape). One number per model, the
+# checkpoint of lowest validation loss; the paper gives no spread. In the order of the dataset card, which quotes them
+# (a test keeps the two equal).
+PAPER_BASELINES = {"EfficientNet-B3": 85.11, "ResNet50": 84.29, "EfficientNet-B0": 83.73, "ResNet18": 83.33,
+                   "VGG11": 81.35, "VGG16": 81.20, "DenseNet121": 73.14}
 # Unit, scale and decimals of the metrics that are fractions; any other metric is shown as it is, with 3 decimals.
 UNITS = {key: (" (%)", 100, 1) for key in
          ("best_val_acc", "train_acc_at_best", "last_val_acc", "accuracy", "mean_class_accuracy", "macro_f1")}
@@ -383,6 +390,21 @@ def results_table(name, groups, split="val", results=RESULTS, out=FIGURES):
     return write_table(name, header, rows, out)
 
 
+def baselines(name, groups, variants, results=RESULTS, out=FIGURES):
+    """The pretrained baselines of the MAMe paper as published, then our groups trained from scratch: the mean
+    per-class test accuracy, mean ± SD over the runs of each group in its variant (one per group, the headline
+    variant of each final, D-007), named in the row. A description, not a test: the paper gives one number per model."""
+    if len(variants) != len(groups):
+        raise ValueError(f"give one --variant per group: {len(groups)} groups, {len(variants)} variants")
+    header = ["Model", "Training", "Mean class acc. (%)"]
+    rows = [[model, "ImageNet-pretrained", f"{accuracy:.2f}"] for model, accuracy in PAPER_BASELINES.items()]
+    for (label, runs), variant in zip(read_groups(groups, results), variants):
+        values = [metric(run, f"test.{variant}.mean_class_accuracy") for run in runs]
+        # to 2 decimals, the precision the paper publishes, so that the two can be read side by side
+        rows.append([f"{label}, {variant}", "from scratch", mean_cell(*mean_std(values), digits=2)])
+    return write_table(name, header, rows, out, align="llr")
+
+
 def summed_confusion(runs, split, variant):
     """The class names and the confusion counts of eval_<split>.json summed over the runs, as in the records:
     one row per true class, one column per predicted class."""
@@ -549,6 +571,8 @@ REPORT = [
     ["welch", "welch-2.8m", "S5-w0.5, plain=S5-w0.5-s*", "R5-k1, plain=R5-k1-s*",
      "--metric", "test.plain.mean_class_accuracy"],
     ["welch", "welch-h1", "R5-k1, plain=R5-k1-s*", "S5-w1, plain=S5-w1-s*", "--metric", "test.plain.mean_class_accuracy"],
+    # The finals in their headline variants next to the pretrained baselines of the MAMe paper (D-003, D-007)
+    ["baselines", "baselines", "S5-w0.5=S5-w0.5-s*", "R5-k2=R5-k2-s*", "--variant", "mirror", "--variant", "plain"],
     # Error analysis of the finals in their headline variants, the sum over their three seeds (D-007)
     ["confusion", "confusion-standard", "S5-w0.5-s*", "--split", "test", "--variant", "mirror"],
     ["confusion", "confusion-residual", "R5-k2-s*", "--split", "test", "--variant", "plain"],
@@ -563,7 +587,7 @@ def parse_args(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("index", help="print one row per run record")
     commands.add_parser("report", help="make everything in REPORT, and values.tex")
-    for command in ("curves", "ablation", "results", "welch"):
+    for command in ("curves", "ablation", "results", "welch", "baselines"):
         sub = commands.add_parser(command)
         sub.add_argument("name", help="file name of the output, without extension")
         sub.add_argument("groups", type=parse_group, nargs="+", metavar="LABEL=PATTERN[,PATTERN...]")
@@ -574,6 +598,9 @@ def parse_args(argv=None):
         if command == "welch":
             sub.add_argument("--metric", action="append", help="a key of metrics.json or SPLIT.VARIANT.KEY of "
                              "eval_*.json (default: best_val_acc); give it twice for one metric per group")
+        if command == "baselines":
+            sub.add_argument("--variant", action="append", choices=["plain", "mirror"], required=True,
+                             help="the test variant of each group, once per group in their order")
     sub = commands.add_parser("confusion")
     sub.add_argument("name", help="file name of the output, without extension")
     sub.add_argument("patterns", nargs="+", metavar="PATTERN", help="the runs whose counts are summed")
@@ -599,11 +626,13 @@ def run(args, echo=True):
         print(f"{len(REPORT)} commands run and {len(VALUES)} values written to {args.figures_dir}")
     elif args.command == "curves":
         curves(args.name, args.groups, args.out_dir, args.figures_dir, args.wide)
-    elif args.command in ("ablation", "results"):
+    elif args.command in ("ablation", "results", "baselines"):
         if args.command == "ablation":
             markdown = ablation(args.name, args.groups, args.out_dir, args.figures_dir)
-        else:
+        elif args.command == "results":
             markdown = results_table(args.name, args.groups, args.split, args.out_dir, args.figures_dir)
+        else:
+            markdown = baselines(args.name, args.groups, args.variant, args.out_dir, args.figures_dir)
         if echo:
             print(markdown, end="")
     elif args.command == "welch":
