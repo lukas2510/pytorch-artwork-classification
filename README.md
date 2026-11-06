@@ -207,7 +207,7 @@ python figures.py welch welch-finals "S5-w0.5, mirror=S5-w0.5-s*" "R5-k2, plain=
 ```
 
 `report` runs every command of the list `REPORT` in `figures.py`, written there as on the command line, and writes `figures/values.tex`; the chapters add or remove entries there.
-`values.tex` holds every cell of every table the run wrote as `\setval{<table>/<row>/<column>}{<text>}`, row and column as slugs of their labels (`\val{welch-finals/s5-w0.5-mirror/p}`), so that the report types no number by hand; the rows of a top-10 table are named by their rank.
+`values.tex` holds every cell of every table the run wrote as `\setval{<table>/<row>/<column>}{<text>}`, row and column as slugs of their labels (`\val{welch-finals/s5-w0.5-mirror/p}`), so that the report types no number by hand; the rows of a top-10 table are named by their rank, and the difference of the means of a Welch test, first group minus second, is `<name>/difference`.
 `index` prints one Markdown row per run record, finished or not.
 Its `collapsed` column is `True` when the training loss of the last finished epoch is at least 0.95 · ln 29 = 3.20, within 5% of the loss of a uniform guess over the 29 classes: such a run ends at chance level, and no selection may choose it, even when its best validation accuracy happens to be the highest.
 It is empty for a run without a finished epoch.

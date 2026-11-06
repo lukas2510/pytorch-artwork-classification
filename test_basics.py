@@ -1106,11 +1106,12 @@ def test_welch_t_test_matches_a_hand_computation(tmp_path, figures):
     # the Welch-Satterthwaite degrees of freedom
     assert result["df"] == pytest.approx((var_a + var_b) ** 2 / (var_a ** 2 / 2 + var_b ** 2 / 2))
     assert 0.05 < result["p"] < 0.2  # t 2.25 with 2.6 degrees of freedom, two-sided
-    table = (tmp_path / "f" / "welch.md").read_text()
-    assert "| Mean ± SD (%) | Diff. (points) |" in table and "| 72.0 ± 2.0 | +7.00 |" in table  # 72 - 65
+    assert "| Mean ± SD (%) |" in (tmp_path / "f" / "welch.md").read_text()
+    assert result["difference"] == pytest.approx(0.07) and figures.VALUES["welch/difference"] == "+7.00"  # 72 - 65
     figures.welch("loss", [("S", ["S5-s*"]), ("R", ["R5-s*"])], ["best_val_loss"], tmp_path, tmp_path / "f")
     table = (tmp_path / "f" / "loss.md").read_text()
-    assert "| Mean ± SD | Diff. |" in table and "| 1.780 ± 0.020 | -0.070 |" in table  # a loss is no percentage
+    assert "| Mean ± SD |" in table and "| 1.780 ± 0.020 |" in table  # a loss is no percentage
+    assert figures.VALUES["loss/difference"] == "$-$0.070"
 
 
 @pytest.mark.parametrize("p, text", [(0.049996, "0.0499"), (0.05, "0.0500"), (0.0123456, "0.0123"),
@@ -1333,7 +1334,7 @@ def test_report_makes_every_figure_table_and_value_from_synthetic_records(tmp_pa
     keys = [re.fullmatch(r"\\setval\{([a-z0-9./-]+)\}\{.+\}", line)[1] for line in values]
     assert {"welch-finals/s5-w0.5-mirror/t", "welch-finals/s5-w0.5-mirror/p", "welch-2.8m/s5-w0.5-plain/df",
             "test-results/r5-k2-plain/mean-class-acc", "confusion-standard-top/10/share",
-            "standard-ablations/no-dropout/difference-to-first-row-points", "welch-finals/s5-w0.5-mirror/diff-points",
+            "standard-ablations/no-dropout/difference-to-first-row-points", "welch-finals/difference",
             "val-results/s5-w0.5-mirror/mean-class-acc", "confusion-residual-recall/ivory/recall"} <= set(keys)
     assert len(keys) == len(set(keys))  # no key set twice
     (tmp_path / "S5-w1-s2" / "eval_test.json").unlink()

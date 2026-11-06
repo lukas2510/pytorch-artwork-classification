@@ -355,16 +355,17 @@ def welch(name, groups, metric_names=("best_val_acc",), results=RESULTS, out=FIG
     test = stats.ttest_ind(a, b, equal_var=False)
     result = {"t": float(test.statistic), "df": float(test.df), "p": float(test.pvalue)}
     unit, scale, digits = UNITS.get(key, ("", 1, 3))
-    # the metrics are in the command, not the table; the difference is first group minus second, from the unrounded
-    # means, in points for a percentage and to two decimals, as the ablation tables
-    header = ["Group", "Runs", f"Mean ± SD{unit}", "Diff." + unit.replace("%", "points"), "t", "df", "p"]
-    difference = f"{scale * (statistics.mean(a) - statistics.mean(b)):+.{max(digits, 2)}f}"
+    header = ["Group", "Runs", f"Mean ± SD{unit}", "t", "df", "p"]  # the metrics are in the command, not the table
     # p cut, not rounded, after four decimals: a p below 0.05 never shows as 0.0500, so the text reads it right
     p = "< 0.001" if result["p"] < 0.001 else f"{Decimal(result['p']).quantize(Decimal('0.0001'), ROUND_DOWN)}"
-    rows = [[label_a, str(len(a)), mean_cell(*mean_std(a), scale, digits), difference, f"{result['t']:.2f}",
-             f"{result['df']:.1f}", p],
-            [label_b, str(len(b)), mean_cell(*mean_std(b), scale, digits), "", "", "", ""]]
+    rows = [[label_a, str(len(a)), mean_cell(*mean_std(a), scale, digits), f"{result['t']:.2f}", f"{result['df']:.1f}",
+             p],
+            [label_b, str(len(b)), mean_cell(*mean_std(b), scale, digits), "", "", ""]]
     write_table(name, header, rows, out)
+    # the difference of the means, first group minus second, from the unrounded values: a value for the text, not a
+    # column, so that the table fits one column; in points for a percentage, to two decimals as the ablation tables
+    result["difference"] = statistics.mean(a) - statistics.mean(b)
+    VALUES[f"{name}/difference"] = tex(f"{scale * result['difference']:+.{max(digits, 2)}f}")
     return result
 
 
@@ -595,7 +596,7 @@ def run(args, echo=True):
             except (FileNotFoundError, ValueError) as error:
                 raise type(error)(f"{command[0]} {command[1]}: {error}") from None
         write_values(args.figures_dir)
-        print(f"{len(REPORT)} figures and tables and {len(VALUES)} values written to {args.figures_dir}")
+        print(f"{len(REPORT)} commands run and {len(VALUES)} values written to {args.figures_dir}")
     elif args.command == "curves":
         curves(args.name, args.groups, args.out_dir, args.figures_dir, args.wide)
     elif args.command in ("ablation", "results"):
@@ -608,7 +609,8 @@ def run(args, echo=True):
     elif args.command == "welch":
         result = welch(args.name, args.groups, args.metric or ["best_val_acc"], args.out_dir, args.figures_dir)
         if echo:
-            print(f"t = {result['t']:.3f}, df = {result['df']:.2f}, p = {result['p']:.4g}")
+            print(f"difference = {result['difference']:+.4g}, t = {result['t']:.3f}, df = {result['df']:.2f}, "
+                  f"p = {result['p']:.4g}")
     else:
         confusion(args.name, args.patterns, args.split, args.variant, args.out_dir, args.figures_dir)
 
