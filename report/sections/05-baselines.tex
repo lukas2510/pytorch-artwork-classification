@@ -1,0 +1,11 @@
+% Comparison with the pretrained baselines of the MAMe paper. Budget: 0.5 pages.
+% Covers: why there is no transfer learning (MOD-3 optional, D-003); our test numbers against the paper's ImageNet-pretrained
+%   baselines at 256x256, with what makes them not like for like (pretraining, 224 crops, AMSGrad, the checkpoint of
+%   lowest validation loss) (REP-6, REP-7).
+% Draws on: docs/decisions.md D-003, docs/dataset-card.md (reference results), docs/analysis/test-results.md (WP-62).
+% Sources: the MAMe paper, checked in arXiv v3 (the journal version was not readable): Table 4, page 11, row R65k,
+%   column FS (VGG11 81.35%, ResNet18 83.33%, ResNet50 84.29%), mean per-class test accuracy of the checkpoint with the
+%   lowest validation loss (section 4.3, page 10); training set-up in section 4.2. These numbers are quoted from the paper,
+%   not from a run record, and the text says so.
+\section{Comparison with pretrained baselines}
+Placeholder: the baselines of the MAMe paper~\cite{pares2020mame}.

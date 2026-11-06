@@ -1,0 +1,14 @@
+% Residual CNN. Budget: 2 pages, figures and tables included.
+% Covers: the architecture and why it is beyond standard (MOD-2, REP-3, D-002), its width factor coupled to the standard
+%   CNN (MOD-4), squeeze-and-excitation, the zero-initialized branches of the ablation without batch normalization;
+%   the underfitting and overfitting runs (METH-1, METH-2) and each refinement step (METH-3), with curves (REP-5, REP-6);
+%   H1, H3 and H4 (D-006); every choice justified (REP-2).
+% Draws on: docs/analysis/residual-cnn.md (R0 to R6), docs/decisions.md D-002 and D-006.
+% Sources: the slides (pages 112 to 120, 132, 141 to 147), ResNet (H3: section 4.1, Table 2 and Fig. 4, page 5 of arXiv v1, section 4.1 starts on page 4:
+%   plain-18 27.94% against ResNet-18 27.88% top-1 validation error, the ResNet converging faster),
+%   Wide ResNet (block B(3,3) best, page 7 of arXiv v4), squeeze-and-excitation (reduction ratio 16 by default, page 5 of arXiv v4),
+%   Fixup (the last layer of each residual branch initialized to 0, page 5 of arXiv v2) and SkipInit (each branch scaled by a
+%   learnable scalar that starts at 0, page 2 of arXiv v3).
+\section{Residual CNN}
+Placeholder: the residual block~\cite{he2016deep}, its width~\cite{zagoruyko2016wide}, squeeze-and-excitation~\cite{hu2018squeeze}
+and the start without batch normalization~\cite{zhang2019fixup,de2020batch}.

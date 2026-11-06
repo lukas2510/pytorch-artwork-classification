@@ -224,3 +224,18 @@ It also writes `<name>-top`, the 10 largest off-diagonal counts with their share
 It refuses groups of fewer than two runs, groups that share runs, two different quantities, and groups without any variance.
 Figures are vector PDFs with 8 pt text, one column (252 pt) or, for the confusion matrices and `curves --wide`, the full text width (516 pt) of the IEEEtran a4paper page, so they are included at their own size.
 Tables are written as Markdown and as a bare booktabs `tabular`; at `\footnotesize` the confusion, test and Welch tables fit one column, the ablation tables the full width (`table*`).
+
+## Report
+
+The report is LaTeX in `report/` (IEEEtran, two columns, A4): `report.tex` with the preamble, one file per chapter in `report/sections/`, and the bibliography in `report/references.bib`.
+It needs a TeX distribution with `latexmk`, `pdflatex`, BibTeX and the IEEEtran class (in TeX Live).
+Build it from the repository root:
+
+```bash
+python figures.py report                # the figures, tables and numbers of the report, from the run records
+latexmk -pdf -cd report/report.tex      # writes report/report.pdf
+```
+
+No number in the text is typed by hand: the text writes `\val{<key>}`, and `figures/values.tex` (written by `figures.py report`) defines every key; an unknown key stops the build with "unknown value".
+Figures are included at their natural size, so their 8 pt text stays 8 pt in the PDF.
+`pytest test_basics.py` builds the report in a temporary folder and fails if the build fails, a citation or reference is undefined, a label is multiply defined, a box is overfull, BibTeX warns about the bibliography, or the PDF has more than 9 pages (REP-1); it skips when `latexmk` or `figures/` is missing.
