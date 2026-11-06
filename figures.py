@@ -334,7 +334,7 @@ def trials(name, patterns, results=RESULTS, out=FIGURES):
     """Table of a random search: one row per trial in the order given (the chosen trial first), with the learning rate
     and weight decay it was trained with (config.json), their product, its best validation accuracy and the gap at the
     best epoch. A trial that diverged or collapsed did not train, and no rule may choose it (D-006); its row says so."""
-    header = ["Trial", "Learning rate", "Weight decay", "lr × wd", "Val. accuracy (%)", "Gap at best (points)"]
+    header = ["Trial", "lr", "wd", "lr × wd", "Val. acc. (%)", "Gap (points)"]  # short, so that it fits one column
     rows = []
     for run in [read_run(run_id, results) for run_id in expand(patterns, results)]:
         lr, wd = run["config"]["lr"], run["config"]["weight_decay"]

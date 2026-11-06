@@ -1110,9 +1110,9 @@ def test_trials_table_reads_lr_and_wd_from_each_config_in_the_given_order(tmp_pa
         "| S3-t3 | 0.05 | 1.0e-3 | 5.0e-5 | did not train |  |",  # collapsed: at chance level, never chosen
         "| S3-t4 | 0.05 | 0 | 0 | did not train |  |",  # diverged
     ]
-    assert figures.VALUES["trials/s3-t2/weight-decay"] == "4.2e-3"
+    assert figures.VALUES["trials/s3-t2/wd"] == "4.2e-3"
     assert figures.VALUES["trials/s3-t1/lr-wd"] == "7.3e-6"
-    assert "trials/s3-t3/gap-at-best-points" not in figures.VALUES  # an empty cell is no value
+    assert "trials/s3-t3/gap-points" not in figures.VALUES  # an empty cell is no value
 
 
 def test_welch_t_test_matches_a_hand_computation(tmp_path, figures):
