@@ -1095,6 +1095,26 @@ def test_ablation_table(tmp_path, figures):
     assert r"71.0 $\pm$ 1.4" in (tmp_path / "f" / "ablation.tex").read_text()
 
 
+def test_trials_table_reads_lr_and_wd_from_each_config_in_the_given_order(tmp_path, figures):
+    chance = math.log(29)
+    trials = {"S3-t2": (0.0169, 0.0042, None), "S3-t1": (0.0904, 8.04e-5, None), "S3-t3": (0.05, 0.001, (chance, chance))}
+    for run_id, (lr, wd, train_loss) in trials.items():
+        write_run(tmp_path, run_id, best_val_acc=0.8434, gap=0.1518, train_loss=train_loss)
+        config = json.loads((tmp_path / run_id / "config.json").read_text())
+        (tmp_path / run_id / "config.json").write_text(json.dumps({**config, "lr": lr, "weight_decay": wd}))
+    write_run(tmp_path, "S3-t4", diverged=True)
+    markdown = figures.trials("trials", ["S3-t2", "S3-t1", "S3-t3", "S3-t4"], tmp_path, tmp_path / "f")
+    assert markdown.splitlines()[2:] == [  # the chosen trial first, as given, not sorted by run ID
+        "| S3-t2 | 0.0169 | 4.2e-3 | 7.1e-5 | 84.3 | 15.2 |",
+        "| S3-t1 | 0.0904 | 8.0e-5 | 7.3e-6 | 84.3 | 15.2 |",
+        "| S3-t3 | 0.05 | 1.0e-3 | 5.0e-5 | did not train |  |",  # collapsed: at chance level, never chosen
+        "| S3-t4 | 0.05 | 0 | 0 | did not train |  |",  # diverged
+    ]
+    assert figures.VALUES["trials/s3-t2/weight-decay"] == "4.2e-3"
+    assert figures.VALUES["trials/s3-t1/lr-wd"] == "7.3e-6"
+    assert "trials/s3-t3/gap-at-best-points" not in figures.VALUES  # an empty cell is no value
+
+
 def test_welch_t_test_matches_a_hand_computation(tmp_path, figures):
     a, b = [0.70, 0.72, 0.74], [0.60, 0.65, 0.70]
     for seed, (x, y) in enumerate(zip(a, b)):
