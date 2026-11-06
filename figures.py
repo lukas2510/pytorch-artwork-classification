@@ -584,6 +584,7 @@ REPORT = [
     ["ablation", "standard-rule", "S5-w1, w = 1=S5-w1-s*", "S5-w0.5, w = 0.5=S5-w0.5-s*"],
     ["ablation", "residual-rule", "R5-k2, k = 2=R5-k2-s*", "R5-k1, k = 1=R5-k1-s*"],
     ["curves", "finals", "Standard CNN, S5-w0.5=S5-w0.5-s*", "Residual CNN, R5-k2=R5-k2-s*"],
+    ["trials", "residual-trials", "R3-t6", "R3-t1", "R3-t2", "R3-t3", "R3-t4", "R3-t5", "R3-t7", "R3-t8"],
     # Ablations (REP-5)
     ["ablation", "standard-ablations", "S5-w0.5, final=S5-w0.5-s*", "No augmentation=S6-noaug-s*",
      "No dropout=S6-nodrop-s*", "No weight decay=S6-nowd-s*", "No batch normalization=S6-nobn-s*"],
