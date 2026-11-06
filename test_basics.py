@@ -1388,9 +1388,10 @@ def test_report_builds_without_undefined_references_and_has_at_most_9_pages(tmp_
     figures_dir = REPORT.parent.parent / "figures"
     if not (figures_dir / "values.tex").is_file():
         pytest.skip("figures/ is missing: run python figures.py report")
-    # A fresh copy of the sources, so that no build output left in report/ (an old .bbl) is reused or overwritten.
-    shutil.copytree(REPORT.parent, tmp_path / "report", ignore=lambda folder, names: [
-        name for name in names if not (name.endswith((".tex", ".bib")) or (Path(folder) / name).is_dir())])
+    # A fresh copy of the sources without the build outputs, so that an old .bbl left in report/ is not reused (latexmk
+    # would then skip BibTeX); everything else, hand-made images or a .sty included, is copied.
+    shutil.copytree(REPORT.parent, tmp_path / "report", ignore=shutil.ignore_patterns(
+        "*.aux", "*.bbl", "*.blg", "*.log", "*.fls", "*.fdb_latexmk", "*.out", "report.pdf"))
     (tmp_path / "figures").symlink_to(figures_dir)
     build = subprocess.run(
         ["latexmk", "-pdf", "-cd", "-interaction=nonstopmode", "-halt-on-error", str(tmp_path / "report" / "report.tex")],
@@ -1401,6 +1402,9 @@ def test_report_builds_without_undefined_references_and_has_at_most_9_pages(tmp_
     log = (tmp_path / "report" / "report.log").read_text(errors="replace").replace("\n", "")  # TeX wraps its log lines
     # An undefined citation or reference prints as [?] or ?? in the PDF and is only a warning to LaTeX.
     assert "undefined" not in log, re.findall(r"LaTeX Warning: [^.]*undefined", log)
+    assert "multiply defined" not in log, re.findall(r"LaTeX Warning: [^.]*multiply defined", log)
+    # The figure widths of CONTRACTS.md (\columnwidth, \textwidth) exist to avoid an overflow into the margin.
+    assert "Overfull \\hbox" not in log, re.findall(r"Overfull \\hbox \([^)]*\)[^.]*", log)
     assert "Warning--" not in (tmp_path / "report" / "report.blg").read_text(), "BibTeX warns about references.bib"
     pages = int(re.search(r"Output written on .*?\((\d+) pages?,", log).group(1))
     assert pages <= 9, f"the report has {pages} pages; at most 9 are allowed, references and appendices included (REP-1)"
