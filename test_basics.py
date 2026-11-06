@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import functools
 import json
 import math
 import os
@@ -23,7 +24,7 @@ import evaluate
 import models
 import train
 from data import (
-    DATA_DIR, MEAN, STD, UNLOCK_FILE, Images, channel_stats, decode, make_loader, read_metadata, split_rows,
+    DATA_DIR, MEAN, STD, Images, channel_stats, decode, make_loader, read_metadata, split_rows,
 )
 
 CLASS_NAMES = [f"class {i:02d}" for i in range(29)]  # stand-ins for the class names of data/
@@ -239,10 +240,6 @@ def test_test_split_is_locked(tmp_path):
     assert split_rows("test", data_dir=tmp_path, unlock_file=unlock) == [(tmp_path / "data_256" / "b.jpg", 1)]
     with pytest.raises(ValueError):
         split_rows("validation", data_dir=tmp_path, unlock_file=unlock)
-
-
-def test_repository_is_locked_before_g5():
-    assert not UNLOCK_FILE.exists()  # WP-61 deletes this test in the PR that adds TEST_UNLOCKED
 
 
 # models.py
@@ -716,11 +713,15 @@ def test_toy_set_is_part_of_the_full_set_with_the_same_class_indices(metadata):
         assert Counter(label for _, label in toy) == dict.fromkeys(range(29), per_class)
 
 
-@pytest.mark.skipif(UNLOCK_FILE.exists(), reason="after G5 this would decode the whole test split")
-def test_make_loader_refuses_the_test_split():
+def test_make_loader_refuses_a_locked_test_split(tmp_path, monkeypatch):
+    csv_text = "Image file,Medium,Subset\na.jpg,Oil on canvas,train\nb.jpg,Woven fabric ,test\n"
+    for name in ("MAMe_dataset.csv", "MAMe_toy_dataset.csv"):  # so a broken lock fails fast, not on 15,657 images
+        (tmp_path / name).write_text(csv_text)
+    locked = functools.partial(data.split_rows, unlock_file=tmp_path / "TEST_UNLOCKED")  # missing, so locked
+    monkeypatch.setattr(data, "split_rows", locked)  # TEST_UNLOCKED of the repository exists since gate G5
     for toy in (False, True):
         with pytest.raises(PermissionError, match="invariant 2"):
-            make_loader("test", 128, toy=toy)
+            make_loader("test", 128, data_dir=tmp_path, toy=toy)
 
 
 @needs_data
@@ -947,11 +948,13 @@ def test_confusion_figure_rows_are_the_recalls(tmp_path, figures):
     assert [row[i] for i, row in enumerate(fractions)] == pytest.approx(list(evaluation["plain"]["recall"].values()))
 
 
-def test_test_split_stays_locked(tmp_path):
+def test_a_locked_test_split_is_refused_without_a_claim(tmp_path, monkeypatch):
     write_record(tmp_path / "S5-s0")
-    assert not UNLOCK_FILE.exists()
+    (tmp_path / "MAMe_dataset.csv").write_text("Image file,Medium,Subset\nb.jpg,Woven fabric ,test\n")
+    locked = functools.partial(data.split_rows, unlock_file=tmp_path / "TEST_UNLOCKED")  # missing, so locked
+    monkeypatch.setattr(data, "split_rows", locked)  # TEST_UNLOCKED of the repository exists since gate G5
     with pytest.raises(PermissionError):
-        evaluate.evaluate_run(tmp_path / "S5-s0", "test")
+        evaluate.evaluate_run(tmp_path / "S5-s0", "test", data_dir=tmp_path)  # a broken lock fails fast here
     assert not (tmp_path / "S5-s0" / "eval_test.json").exists()
 
 
