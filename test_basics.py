@@ -1498,3 +1498,19 @@ def test_report_builds_without_undefined_references_and_has_at_most_9_pages(tmp_
     assert "Warning--" not in (tmp_path / "report" / "report.blg").read_text(), "BibTeX warns about references.bib"
     pages = int(re.search(r"Output written on .*?\((\d+) pages?,", log).group(1))
     assert pages <= 9, f"the report has {pages} pages; at most 9 are allowed, references and appendices included (REP-1)"
+
+
+def test_report_text_names_no_requirement_decision_or_work_package_id():
+    """The professor receives the report and the code, not docs/ (.gitattributes), so an ID such as METH-2, D-006
+    or WP-64 in the report text means nothing to him; LaTeX comments may keep them, and H1 to H5 are defined in the
+    report itself. The ID prefixes are those of docs/course/requirements.md."""
+    requirements = REPORT.parent.parent / "docs" / "course" / "requirements.md"
+    if not requirements.is_file():
+        pytest.skip("docs/ is not part of the delivery")
+    prefixes = sorted(set(re.findall(r"^\| ([A-Z]+)-\d+ \|", requirements.read_text(), re.MULTILINE)))
+    assert {"MOD", "METH", "REP"} <= set(prefixes)  # the table of requirements was read
+    identifier = re.compile(r"\b(?:(?:" + "|".join(prefixes) + r")-\d+|D-\d{3}|WP-\d+)")
+    for path in [REPORT, *sorted((REPORT.parent / "sections").glob("*.tex"))]:
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            text = re.sub(r"(?<!\\)%.*", "", line)  # a LaTeX comment runs from an unescaped % to the end of the line
+            assert not identifier.search(text), f"{path.name}:{number} names {identifier.search(text)[0]}: {text}"
