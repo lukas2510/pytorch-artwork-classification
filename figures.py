@@ -11,6 +11,7 @@ Examples:
   python figures.py welch welch-finals "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" \\
       --metric test.mirror.mean_class_accuracy --metric test.plain.mean_class_accuracy
   python figures.py baselines baselines "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" --variant mirror --variant plain
+  python figures.py timing timing "Standard CNN=S5-w0.5-s*" "Residual CNN=R5-k2-s*"
 A group is LABEL=PATTERN[,PATTERN...], where a pattern is a run ID or a glob such as S6-noaug-s*;
 a pattern that matches no finished run stops the script, so a missing run never goes unnoticed.
 Figures are vector PDFs sized for the IEEEtran page; tables are written as Markdown and LaTeX. All go to figures/.
@@ -499,6 +500,24 @@ def baselines(name, groups, variants, results=RESULTS, out=FIGURES):
     return write_table(name, header, rows, out, align="llr")
 
 
+def timing(name, groups, results=RESULTS):
+    """The compute of each group on the hardware it ran on, as values <name>/<group>/<quantity> for the report
+    (ADV-1): the median epoch time over all epochs of its runs (history.csv; the median, so that the cuDNN autotuning
+    of epoch 1 does not count) and the mean training time per run (train_seconds of metrics.json).
+    Returns {label: (seconds per epoch, seconds per run)}."""
+    times = {}
+    for label, runs in read_groups(groups, results):
+        epoch = statistics.median(row["seconds"] for run in runs for row in run["history"])
+        per_run = statistics.mean(run["metrics"]["train_seconds"] for run in runs)
+        times[label] = epoch, per_run
+        for quantity, text in (("seconds-per-epoch", f"{epoch:.1f}"), ("minutes-per-run", f"{per_run / 60:.1f}")):
+            key = f"{name}/{slug(label)}/{quantity}"
+            if key in VALUES:  # two groups whose labels give the same slug
+                raise ValueError(f"the value {key} is written twice")
+            VALUES[key] = text
+    return times
+
+
 def summed_confusion(runs, split, variant):
     """The class names and the confusion counts of eval_<split>.json summed over the runs, as in the records:
     one row per true class, one column per predicted class."""
@@ -671,6 +690,8 @@ REPORT = [
     ["welch", "welch-h1", "R5-k1, plain=R5-k1-s*", "S5-w1, plain=S5-w1-s*", "--metric", "test.plain.mean_class_accuracy"],
     # The finals in their headline variants next to the pretrained baselines of the MAMe paper (D-003, D-007)
     ["baselines", "baselines", "S5-w0.5=S5-w0.5-s*", "R5-k2=R5-k2-s*", "--variant", "mirror", "--variant", "plain"],
+    # Time per epoch and per run of the finals on the GPU of their runs, for the setup chapter (ADV-1)
+    ["timing", "timing", "Standard CNN=S5-w0.5-s*", "Residual CNN=R5-k2-s*"],
     # Error analysis of the finals in their headline variants, the sum over their three seeds (D-007)
     ["confusion", "confusion-standard", "S5-w0.5-s*", "--split", "test", "--variant", "mirror"],
     ["confusion", "confusion-residual", "R5-k2-s*", "--split", "test", "--variant", "plain"],
@@ -685,7 +706,7 @@ def parse_args(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("index", help="print one row per run record")
     commands.add_parser("report", help="make everything in REPORT, and values.tex")
-    for command in ("curves", "ablation", "results", "welch", "baselines", "trials"):
+    for command in ("curves", "ablation", "results", "welch", "baselines", "trials", "timing"):
         sub = commands.add_parser(command)
         sub.add_argument("name", help="file name of the output, without extension")
         sub.add_argument("groups", type=parse_group, nargs="+", metavar="LABEL=PATTERN[,PATTERN...]")
@@ -737,6 +758,11 @@ def run(args, echo=True):
         markdown = trials(args.name, args.groups, args.out_dir, args.figures_dir)
         if echo:
             print(markdown, end="")
+    elif args.command == "timing":
+        times = timing(args.name, args.groups, args.out_dir)
+        if echo:
+            for label, (epoch, per_run) in times.items():
+                print(f"{label}: {epoch:.1f} s per epoch (median), {per_run / 60:.1f} min per run (mean)")
     elif args.command == "welch":
         result = welch(args.name, args.groups, args.metric or ["best_val_acc"], args.out_dir, args.figures_dir)
         if echo:
