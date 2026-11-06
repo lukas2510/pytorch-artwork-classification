@@ -5,6 +5,7 @@ Examples:
   python figures.py index
   python figures.py curves candidates "Standard CNN=S5-w0.5-s*" "Residual CNN=R5-k2-s*"
   python figures.py ablation standard-ablations "Final=S5-w0.5-s*" "No augmentation=S6-noaug-s*"
+  python figures.py trials standard-trials S3-t8 S3-t1 S3-t2 S3-t3 S3-t4 S3-t5 S3-t6 S3-t7
   python figures.py results test-results "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" --split test
   python figures.py confusion confusion-standard "S5-w0.5-s*" --split test --variant mirror
   python figures.py welch welch-finals "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" \\
@@ -367,6 +368,28 @@ def ablation(name, groups, results=RESULTS, out=FIGURES):
     return write_table(name, header, rows, out)
 
 
+def trials(name, patterns, results=RESULTS, out=FIGURES):
+    """Table of a random search: one row per trial in the order given (the chosen trial first), with the learning rate
+    and weight decay it was trained with (config.json), their product, its best validation accuracy and the gap at the
+    best epoch. A trial that diverged or collapsed did not train, and no rule may choose it (D-006); its row says so."""
+    header = ["Trial", "lr", "wd", "lr × wd", "Val. acc. (%)", "Gap (points)"]  # short, so that it fits one column
+    rows = []
+    for run in [read_run(run_id, results) for run_id in expand(patterns, results)]:
+        lr, wd = run["config"]["lr"], run["config"]["weight_decay"]
+        if run["metrics"]["diverged"] or collapsed(run["history"]):
+            result = ["did not train", ""]
+        else:
+            result = [mean_cell(metric(run, "best_val_acc"), None), mean_cell(metric(run, "gap_at_best"), None)]
+        rows.append([run["run_id"], f"{lr:.3g}", power(wd), power(lr * wd), *result])
+    return write_table(name, header, rows, out)
+
+
+def power(value):
+    """A small number as '4.2e-3', two significant digits; 0 as '0'."""
+    mantissa, exponent = f"{value:.1e}".split("e")
+    return "0" if value == 0 else f"{mantissa}e{int(exponent)}"
+
+
 def welch(name, groups, metric_names=("best_val_acc",), results=RESULTS, out=FIGURES):
     """Welch's t-test (unequal variances, two-sided) between two groups of runs, as a table; returns t, df, p.
     metric_names holds one metric for both groups, or one per group, such as test.mirror.mean_class_accuracy
@@ -604,6 +627,9 @@ def parse_args(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("index", help="print one row per run record")
     commands.add_parser("report", help="make everything in REPORT, and values.tex")
+    sub = commands.add_parser("trials", help="table of the trials of a random search, the chosen one first")
+    sub.add_argument("name", help="file name of the output, without extension")
+    sub.add_argument("patterns", nargs="+", metavar="PATTERN", help="the trials, one row each, in this order")
     for command in ("curves", "ablation", "results", "welch"):
         sub = commands.add_parser(command)
         sub.add_argument("name", help="file name of the output, without extension")
@@ -645,6 +671,10 @@ def run(args, echo=True):
             markdown = ablation(args.name, args.groups, args.out_dir, args.figures_dir)
         else:
             markdown = results_table(args.name, args.groups, args.split, args.out_dir, args.figures_dir)
+        if echo:
+            print(markdown, end="")
+    elif args.command == "trials":
+        markdown = trials(args.name, args.patterns, args.out_dir, args.figures_dir)
         if echo:
             print(markdown, end="")
     elif args.command == "welch":
