@@ -1,0 +1,30 @@
+% Standard CNN. Budget: 2 pages, figures and tables included.
+% Covers: the architecture and why it is standard and our own (MOD-1, REP-3, D-001), its width factor (MOD-4);
+%   the underfitting run (METH-1), the overfitting run (METH-2), each refinement step with its learning curves (METH-3):
+%   regularization, the random search, the capacity check, the 3 seeds, the ablations (REP-5, REP-6); every choice justified (REP-2).
+% Draws on: docs/analysis/standard-cnn.md (S0 to S6), docs/decisions.md D-001 and D-006.
+% Sources: the slides (pages 57 and 71 to 73), VGG (3x3 convolutions), AlexNet and ZFNet (the rejected large first stride),
+%   Network in Network and GoogLeNet (global average pooling, slides pages 83 and 84), batch normalization (higher learning
+%   rates, section 3.3, page 6 of arXiv v3), dropout, weight decay with batch normalization (van Laarhoven 2017, section 4;
+%   G. Zhang et al. 2019; Wan et al. 2021).
+\section{Standard CNN}
+Placeholder: the design~\cite{simonyan2015very,krizhevsky2012imagenet,zeiler2014visualizing,lin2014network,szegedy2015going},
+its regularization~\cite{ioffe2015batch,srivastava2014dropout} and weight decay~\cite{vanlaarhoven2017l2,zhang2019three,wan2021spherical}.
+
+% Stand-ins that show the mechanism of CONTRACTS.md; the chapter writer replaces them with the real tables and figures.
+Placeholder: the final model reaches \val{standin-ablation/final/best-val-acc}\% on validation
+(Table~\ref{tab:standin}, Fig.~\ref{fig:standin}).
+
+\begin{table}[t]
+\centering
+\caption{Stand-in table}
+\label{tab:standin}
+\input{../figures/standin-ablation.tex}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics{standin-curves}
+\caption{Stand-in figure.}
+\label{fig:standin}
+\end{figure}
