@@ -22,6 +22,7 @@ import math
 import re
 import statistics
 import sys
+from decimal import ROUND_DOWN, Decimal
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -176,7 +177,10 @@ def tex(text):
 def slug(label):
     """A label as part of a value key: lowercase, every run of other characters one hyphen, a dot kept inside a
     number or run ID ("S5-w0.5, final" is s5-w0.5-final, "Val. accuracy (%)" is val-accuracy)."""
-    return re.sub(r"(?:[^a-z0-9.]|\.(?![a-z0-9]))+", "-", label.lower()).strip("-")
+    key = re.sub(r"(?:[^a-z0-9.]|\.(?![a-z0-9]))+", "-", label.lower()).strip("-")
+    if not key:  # "±" or "%" alone: a key part of nothing would let two values share a key
+        raise ValueError(f"the label {label!r} gives an empty value key; name it with a letter or digit")
+    return key
 
 
 def write_table(name, header, rows, out=FIGURES, align=None, keys=None):
@@ -200,11 +204,18 @@ def write_table(name, header, rows, out=FIGURES, align=None, keys=None):
     (out / f"{name}.tex").write_text(latex, encoding="utf-8")
     if len(set(keys)) < len(rows):
         raise ValueError(f"two rows of table {name} have the same label, so their values would share a key")
+    columns = [slug(column) for column in header]
+    if len(set(columns)) < len(columns):
+        raise ValueError(f"two columns of table {name} have the same label, so their values would share a key")
+    if any(key.startswith(f"{name}/") for key in VALUES):
+        raise ValueError(f"table {name} is written twice, so its values would overwrite each other")
     for row_key, row in zip(keys, rows):
-        for column, text in zip(header, row):
-            key = f"{name}/{row_key}/{slug(column)}"
+        for column, text in zip(columns, row):
+            key = f"{name}/{row_key}/{column}"
             if not re.fullmatch(r"[a-z0-9./-]+", key):
                 raise ValueError(f"{key!r} is no value key: name tables in lowercase letters, digits, . and -")
+            if key in VALUES:  # never overwrite a value silently
+                raise ValueError(f"the value {key} is written twice")
             if text:  # an empty cell is no value, so \val of it stops the report's build
                 VALUES[key] = tex(text)
     return markdown
@@ -304,9 +315,10 @@ def fitted_legend(fig, handles):
 
 def ablation(name, groups, results=RESULTS, out=FIGURES):
     """Ablation table: best validation accuracy and train-validation gap at the best epoch, mean ± SD over seeds,
-    and the difference of the mean validation accuracy to the first group, the final configuration, to two decimals,
-    as D-006 states the margins of its rules."""
-    header = ["Configuration", "Runs", "Val. accuracy (%)", "Gap at best (points)", "Difference to final (points)"]
+    and the difference of the mean validation accuracy to the first group, to two decimals, as D-006 states the
+    margins of its rules. The first group is the reference: the final configuration of an ablation, the larger model
+    of a size rule (which may be the one the rule rejects), so the header names the first row, not the final."""
+    header = ["Configuration", "Runs", "Val. accuracy (%)", "Gap at best (points)", "Difference to first row (points)"]
     rows, means = [], []
     for label, runs in read_groups(groups, results):
         accuracy = mean_std([metric(run, "best_val_acc") for run in runs])
@@ -326,8 +338,10 @@ def welch(name, groups, metric_names=("best_val_acc",), results=RESULTS, out=FIG
     if len(metric_names) not in (1, 2):
         raise ValueError("give one metric for both groups or one per group")
     metric_a, metric_b = metric_names if len(metric_names) == 2 else metric_names * 2
-    key = metric_a.rpartition(".")[2]
-    if metric_b.rpartition(".")[2] != key:
+    split_a, _, key = metric_a.rpartition(".")
+    split_b, _, key_b = metric_b.rpartition(".")
+    # only the variant may differ: the same key of the same split (test.mirror.x against test.plain.x)
+    if key_b != key or split_a.partition(".")[0] != split_b.partition(".")[0]:
         raise ValueError(f"{metric_a} and {metric_b} are different quantities; compare a metric with itself")
     (label_a, runs_a), (label_b, runs_b) = read_groups(groups, results)
     if len(runs_a) < 2 or len(runs_b) < 2:
@@ -341,11 +355,15 @@ def welch(name, groups, metric_names=("best_val_acc",), results=RESULTS, out=FIG
     test = stats.ttest_ind(a, b, equal_var=False)
     result = {"t": float(test.statistic), "df": float(test.df), "p": float(test.pvalue)}
     unit, scale, digits = UNITS.get(key, ("", 1, 3))
-    header = ["Group", "Runs", f"Mean ± SD{unit}", "t", "df", "p"]  # the metrics are in the command, not the table
-    p = "< 0.001" if result["p"] < 0.001 else f"{result['p']:.3g}"
-    rows = [[label_a, str(len(a)), mean_cell(*mean_std(a), scale, digits), f"{result['t']:.2f}", f"{result['df']:.1f}",
-             p],
-            [label_b, str(len(b)), mean_cell(*mean_std(b), scale, digits), "", "", ""]]
+    # the metrics are in the command, not the table; the difference is first group minus second, from the unrounded
+    # means, in points for a percentage and to two decimals, as the ablation tables
+    header = ["Group", "Runs", f"Mean ± SD{unit}", "Diff." + unit.replace("%", "points"), "t", "df", "p"]
+    difference = f"{scale * (statistics.mean(a) - statistics.mean(b)):+.{max(digits, 2)}f}"
+    # p cut, not rounded, after four decimals: a p below 0.05 never shows as 0.0500, so the text reads it right
+    p = "< 0.001" if result["p"] < 0.001 else f"{Decimal(result['p']).quantize(Decimal('0.0001'), ROUND_DOWN)}"
+    rows = [[label_a, str(len(a)), mean_cell(*mean_std(a), scale, digits), difference, f"{result['t']:.2f}",
+             f"{result['df']:.1f}", p],
+            [label_b, str(len(b)), mean_cell(*mean_std(b), scale, digits), "", "", "", ""]]
     write_table(name, header, rows, out)
     return result
 
@@ -383,8 +401,9 @@ def confusion(name, patterns, split="val", variant="plain", results=RESULTS, out
     """The confusion matrix of the summed counts of the runs (one run or the seeds of a model) in the order of
     CLASS_GROUPS, each row divided by its class's images (the test set is unbalanced), so the diagonal is the
     per-class recall. The colour scale is the square root of the fraction, so that confusions of a few percent stay
-    visible. Also writes the tables <name>-top, the 10 largest off-diagonal counts, and <name>-groups, per class
-    group the mean recall of its classes and the share of its errors predicted inside the group (D-007).
+    visible. Also writes the tables <name>-top, the 10 largest off-diagonal counts, <name>-groups, per class
+    group the mean recall of its classes and the share of its errors predicted inside the group, and <name>-recall,
+    the recall of each class (the diagonal) with its group (D-007).
     Returns the class names in that order and the fractions."""
     runs = [read_run(run_id, results) for run_id in expand(patterns, results)]
     names, counts = summed_confusion(runs, split, variant)
@@ -435,6 +454,10 @@ def confusion(name, patterns, split="val", variant="plain", results=RESULTS, out
         rows.append([group, str(size), f"{100 * recall:.1f}", share])
     write_table(f"{name}-groups", [f"Class group ({variant})", "Classes", "Mean recall (%)", "In-group errors (%)"],
                 rows, out)
+    group_of = {class_name: group for group, members in CLASS_GROUPS.items() for class_name in members}
+    write_table(f"{name}-recall", [f"Class ({variant})", "Group", "Recall (%)"],
+                [[class_name, group_of[class_name], f"{100 * fractions[i][i]:.1f}"] for i, class_name in enumerate(names)],
+                out, align="llr")
     return names, fractions
 
 
@@ -512,6 +535,9 @@ REPORT = [
     ["curves", "residual-ablations-architecture", "R5-k2, final=R5-k2-s*", "No squeeze-and-excitation=R6-nose-s*",
      "No shortcuts=R6-noshort-s*", "No batch normalization=R6-nobn-s*", "--wide"],
     ["curves", "residual-h3", "R5-k2, with shortcuts=R5-k2-s*", "R6-noshort, without shortcuts=R6-noshort-s*"],
+    # Validation results of the four candidates, where the headline variant of each final was chosen (D-006)
+    ["results", "val-results", "S5-w1=S5-w1-s*", "S5-w0.5=S5-w0.5-s*", "R5-k2=R5-k2-s*", "R5-k1=R5-k1-s*",
+     "--split", "val"],
     # Test results of the four candidates, seeds 1 to 3, and the Welch tests fixed at gate G5 (D-006, D-007)
     ["results", "test-results", "S5-w1=S5-w1-s*", "S5-w0.5=S5-w0.5-s*", "R5-k2=R5-k2-s*", "R5-k1=R5-k1-s*",
      "--split", "test"],
@@ -560,6 +586,7 @@ def run(args, echo=True):
     if args.command == "index":
         print(index(args.out_dir), end="")
     elif args.command == "report":
+        (Path(args.figures_dir) / "values.tex").unlink(missing_ok=True)  # a failed run leaves no stale values
         VALUES.clear()
         for command in REPORT:
             try:
@@ -588,6 +615,7 @@ def run(args, echo=True):
 
 def main(argv=None):
     args = parse_args(argv)
+    VALUES.clear()  # each command records its own tables only
     try:
         run(args)
     except (FileNotFoundError, ValueError) as error:

@@ -845,11 +845,12 @@ def test_mean_and_std_are_those_of_the_training_split():
 
 
 @pytest.fixture
-def figures():
+def figures(monkeypatch):
     pytest.importorskip("matplotlib", reason="figures.py needs matplotlib and scipy, see requirements.txt")
     pytest.importorskip("scipy", reason="figures.py needs matplotlib and scipy, see requirements.txt")
     import figures
 
+    monkeypatch.setattr(figures, "VALUES", {})  # each test starts without values, as each command of figures.py
     return figures
 
 
@@ -1105,10 +1106,25 @@ def test_welch_t_test_matches_a_hand_computation(tmp_path, figures):
     # the Welch-Satterthwaite degrees of freedom
     assert result["df"] == pytest.approx((var_a + var_b) ** 2 / (var_a ** 2 / 2 + var_b ** 2 / 2))
     assert 0.05 < result["p"] < 0.2  # t 2.25 with 2.6 degrees of freedom, two-sided
-    assert "| Mean ± SD (%) |" in (tmp_path / "f" / "welch.md").read_text()
+    table = (tmp_path / "f" / "welch.md").read_text()
+    assert "| Mean ± SD (%) | Diff. (points) |" in table and "| 72.0 ± 2.0 | +7.00 |" in table  # 72 - 65
     figures.welch("loss", [("S", ["S5-s*"]), ("R", ["R5-s*"])], ["best_val_loss"], tmp_path, tmp_path / "f")
     table = (tmp_path / "f" / "loss.md").read_text()
-    assert "| Mean ± SD |" in table and "| 1.780 ± 0.020 |" in table  # a loss is no percentage
+    assert "| Mean ± SD | Diff. |" in table and "| 1.780 ± 0.020 | -0.070 |" in table  # a loss is no percentage
+
+
+@pytest.mark.parametrize("p, text", [(0.049996, "0.0499"), (0.05, "0.0500"), (0.0123456, "0.0123"),
+                                     (0.00099, "< 0.001")])
+def test_welch_p_is_cut_so_that_it_never_crosses_alpha(tmp_path, monkeypatch, figures, p, text):
+    for seed, (x, y) in enumerate([(0.70, 0.60), (0.72, 0.65)]):
+        write_run(tmp_path, f"S5-s{seed}", best_val_acc=x)
+        write_run(tmp_path, f"R5-s{seed}", best_val_acc=y)
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(figures.stats, "ttest_ind", lambda *args, **kwargs: SimpleNamespace(statistic=2.0, df=1.5,
+                                                                                              pvalue=p))
+    figures.welch("welch", [("S", ["S5-s*"]), ("R", ["R5-s*"])], results=tmp_path, out=tmp_path / "f")
+    assert figures.VALUES["welch/s/p"] == figures.tex(text)
 
 
 @pytest.mark.parametrize("groups, message", [
@@ -1211,8 +1227,9 @@ def test_welch_t_test_takes_a_metric_per_group(tmp_path, figures):
     expected = figures.stats.ttest_ind([x + 0.01 for x in a], b, equal_var=False)  # mirror is plain + 0.01 in write_eval
     assert (result["t"], result["df"], result["p"]) == pytest.approx((expected.statistic, expected.df, expected.pvalue))
     assert "| S, mirror | 3 | 83.3 ± 2.5 |" in (tmp_path / "f" / "welch.md").read_text()
-    with pytest.raises(ValueError, match="different quantities"):
-        figures.welch("x", groups, ["test.mirror.accuracy", "test.plain.loss"], tmp_path, tmp_path / "f")
+    for other in (["test.mirror.accuracy", "test.plain.loss"], ["val.mirror.accuracy", "test.plain.accuracy"]):
+        with pytest.raises(ValueError, match="different quantities"):  # another key, or another split
+            figures.welch("x", groups, other, tmp_path, tmp_path / "f")
     options = ["--out-dir", str(tmp_path), "--figures-dir", str(tmp_path / "g")]
     figures.main([*options, "welch", "welch", "S, mirror=S5-s*", "R, plain=R5-s*", "--metric", metrics[0],
                   "--metric", metrics[1]])
@@ -1275,6 +1292,12 @@ def test_values_tex_holds_every_cell_with_a_key_and_escaped(tmp_path, figures, m
         figures.write_table("y", ["Model", "p"], [["A b", "1"], ["a-B", "2"]], tmp_path)
     with pytest.raises(ValueError, match="no value key"):
         figures.write_table("Upper", ["Model", "p"], [["a", "1"]], tmp_path)
+    with pytest.raises(ValueError, match="two columns"):  # both headers slug to accuracy
+        figures.write_table("z", ["Model", "Accuracy (%)", "Accuracy"], [["a", "1", "2"]], tmp_path)
+    with pytest.raises(ValueError, match="empty value key"):
+        figures.write_table("z", ["Model", "±"], [["a", "1"]], tmp_path)
+    with pytest.raises(ValueError, match="written twice"):  # a table name used twice would overwrite its values
+        figures.write_table("ablation-x", ["Model", "q"], [["other", "1"]], tmp_path)
 
 
 def test_curves_have_the_page_widths_and_no_tick_at_epoch_0(tmp_path, monkeypatch, figures):
@@ -1301,6 +1324,7 @@ def test_report_makes_every_figure_table_and_value_from_synthetic_records(tmp_pa
     for number, run_id in enumerate(sorted(run_ids)):
         write_run(tmp_path, run_id, best_val_acc=0.5 + number / 1000)
         write_eval(tmp_path, run_id, "test", 0.5 + number / 1000)
+        write_eval(tmp_path, run_id, "val", 0.5 + number / 1000)
     figures.main(["--out-dir", str(tmp_path), "--figures-dir", str(tmp_path / "f"), "report"])
     written = {path.name for path in (tmp_path / "f").iterdir()}
     assert {"finals.pdf", "test-results.tex", "welch-finals.tex", "welch-h1.md", "confusion-standard.pdf",
@@ -1309,7 +1333,42 @@ def test_report_makes_every_figure_table_and_value_from_synthetic_records(tmp_pa
     keys = [re.fullmatch(r"\\setval\{([a-z0-9./-]+)\}\{.+\}", line)[1] for line in values]
     assert {"welch-finals/s5-w0.5-mirror/t", "welch-finals/s5-w0.5-mirror/p", "welch-2.8m/s5-w0.5-plain/df",
             "test-results/r5-k2-plain/mean-class-acc", "confusion-standard-top/10/share",
-            "standard-ablations/no-dropout/difference-to-final-points"} <= set(keys)
+            "standard-ablations/no-dropout/difference-to-first-row-points", "welch-finals/s5-w0.5-mirror/diff-points",
+            "val-results/s5-w0.5-mirror/mean-class-acc", "confusion-residual-recall/ivory/recall"} <= set(keys)
+    assert len(keys) == len(set(keys))  # no key set twice
+    (tmp_path / "S5-w1-s2" / "eval_test.json").unlink()
+    with pytest.raises(SystemExit, match="S5-w1-s2 has no eval_test.json"):
+        figures.main(["--out-dir", str(tmp_path), "--figures-dir", str(tmp_path / "f"), "report"])
+    assert not (tmp_path / "f" / "values.tex").exists()  # a failed run leaves no values of an earlier one
+
+
+def test_report_follows_the_test_protocol_fixed_at_gate_g5(tmp_path, figures):
+    """D-006 and D-007: the finals in their headline variants (S5-w0.5 mirror, R5-k2 plain), the matched-size pairs
+    and H1 in plain, the error analysis on the summed confusion of the three seeds in the headline variant. In the
+    synthetic records mirror is plain + 1 point, so a Welch test on the wrong variant gives another mean."""
+    seeds = {"S5-w1": 0.80, "S5-w0.5": 0.78, "R5-k2": 0.84, "R5-k1": 0.82}
+    for model, accuracy in seeds.items():
+        for seed in (1, 2, 3):
+            write_run(tmp_path, f"{model}-s{seed}", best_val_acc=accuracy)
+            write_eval(tmp_path, f"{model}-s{seed}", "test", accuracy + seed / 100)
+            write_eval(tmp_path, f"{model}-s{seed}", "val", accuracy)
+    options = ["--out-dir", str(tmp_path), "--figures-dir", str(tmp_path / "f")]
+    for command in figures.REPORT:
+        if command[0] in ("results", "welch", "confusion"):  # the curves and ablations need no evaluation
+            figures.run(figures.parse_args([*options, *command]), echo=False)
+    values = figures.VALUES
+    headline = {"welch-finals": ("s5-w0.5-mirror", "r5-k2-plain"), "welch-11m": ("s5-w1-plain", "r5-k2-plain"),
+                "welch-2.8m": ("s5-w0.5-plain", "r5-k1-plain"), "welch-h1": ("r5-k1-plain", "s5-w1-plain")}
+    for table, rows in headline.items():
+        for row in rows:  # each mean of a Welch test is the mean per-class test accuracy of that row of test-results
+            assert values[f"{table}/{row}/mean-sd"] == values[f"test-results/{row}/mean-class-acc"], (table, row)
+    for name, variant in (("confusion-standard", "mirror"), ("confusion-residual", "plain")):
+        # the first header of each table names the variant, so it is part of the key of its first column
+        for key in (f"{name}-top/1/true-class-{variant}", f"{name}-groups/prints/class-group-{variant}",
+                    f"{name}-recall/engraving/class-{variant}"):
+            assert key in values
+    for row in ("s5-w0.5-mirror", "s5-w0.5-plain", "r5-k2-mirror", "r5-k2-plain"):  # where the variants were chosen
+        assert f"val-results/{row}/mean-class-acc" in values
 
 
 def test_report_names_only_recorded_runs(figures):
