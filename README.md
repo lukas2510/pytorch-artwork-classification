@@ -192,16 +192,22 @@ done
 EOF
 ```
 
-`figures.py` makes the figures and tables of the report from the run records alone (no images, no GPU) and writes them to `figures/`, which is not committed; `--out-dir` and `--figures-dir` change the two directories:
+`figures.py` makes the figures and tables of the report from the run records alone (no images, no GPU) and writes them to `figures/`, which is not committed: `python figures.py report` regenerates all of it.
+`--out-dir` and `--figures-dir` change the two directories:
 
 ```sh
+python figures.py report                                                  # everything the report uses
 python figures.py index                                                   # one row per run record
-python figures.py curves final "Standard CNN=S5-w1-s*" "Residual CNN=R5-k2-s*"  # learning curves
-python figures.py ablation standard-ablations "Final=S5-w1-s*" "No augmentation=S6-noaug-s*"
-python figures.py confusion S5-w1-s1 --split test --variant mirror
-python figures.py welch final-models "Standard CNN=S5-w1-s*" "Residual CNN=R5-k2-s*" --metric test.plain.mean_class_accuracy
+python figures.py curves finals "Standard CNN=S5-w0.5-s*" "Residual CNN=R5-k2-s*"  # learning curves
+python figures.py ablation standard-ablations "Final=S5-w0.5-s*" "No augmentation=S6-noaug-s*"
+python figures.py results test-results "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" --split test
+python figures.py confusion confusion-standard "S5-w0.5-s*" --split test --variant mirror
+python figures.py welch welch-finals "S5-w0.5, mirror=S5-w0.5-s*" "R5-k2, plain=R5-k2-s*" \
+    --metric test.mirror.mean_class_accuracy --metric test.plain.mean_class_accuracy
 ```
 
+`report` runs every command of the list `REPORT` in `figures.py`, written there as on the command line, and writes `figures/values.tex`; the chapters add or remove entries there.
+`values.tex` holds every cell of every table the run wrote as `\setval{<table>/<row>/<column>}{<text>}`, row and column as slugs of their labels (`\val{welch-finals/s5-w0.5-mirror/p}`), so that the report types no number by hand; the rows of a top-10 table are named by their rank.
 `index` prints one Markdown row per run record, finished or not.
 Its `collapsed` column is `True` when the training loss of the last finished epoch is at least 0.95 · ln 29 = 3.20, within 5% of the loss of a uniform guess over the 29 classes: such a run ends at chance level, and no selection may choose it, even when its best validation accuracy happens to be the highest.
 It is empty for a run without a finished epoch.
@@ -209,7 +215,12 @@ Early in training the column can read `True` for a run that is still learning (m
 A group is `LABEL=PATTERN[,PATTERN...]`, where a pattern is a run ID or a glob; a pattern without a finished run stops the script; a label may contain "=", only the last "=" splits the label from the patterns.
 Learning curves show loss and accuracy per epoch, training dashed and validation solid; a group of seeds is drawn as the mean with a band of one standard deviation (n - 1 in the denominator) on each side.
 A run that diverged is drawn on its own, with a cross at its last finished epoch and "diverged" in its legend entry; a run without a finished epoch is refused.
-Ablation tables give the best validation accuracy and the train-validation gap at the best epoch as mean ± standard deviation over the seeds, and the difference of the mean validation accuracy to the first group, the final configuration.
-The confusion matrix divides each row by the images of its class, because the test split is unbalanced, and its colours follow the square root of that fraction, so confusions of a few percent stay visible.
-`welch` runs Welch's t-test (`scipy.stats.ttest_ind` with `equal_var=False`) on one metric between two groups and gives t, the degrees of freedom and p; it refuses groups of fewer than two runs, groups that share runs, and groups without any variance.
-Figures are vector PDFs 6.3 inches wide, the text width of an A4 page with 2.5 cm margins, with 8 pt text, so they are included at their own size; tables are written both as Markdown and as LaTeX (booktabs).
+Ablation tables give the best validation accuracy and the train-validation gap at the best epoch as mean ± standard deviation over the seeds, and the difference of the mean validation accuracy to the first group, the final configuration, to two decimals, as D-006 states the margins of its rules.
+`results` gives the accuracy, the mean per-class accuracy and the macro-F1 of `eval_<split>.json` as mean ± standard deviation over the seeds, one row per group and variant (plain and mirror).
+`confusion` sums the confusion counts of its runs (one run, or the three seeds of a model) and orders the classes by the class groups of [D-007](docs/decisions.md#d-007---metrics) (`CLASS_GROUPS`), with a line between two groups.
+It divides each row by the images of its class, because the test split is unbalanced, and its colours follow the square root of that fraction, so confusions of a few percent stay visible.
+It also writes `<name>-top`, the 10 largest off-diagonal counts with their share of the true class (ties in the order of `class_names`, true class first), and `<name>-groups`, per group the mean recall of its classes and the share of its misclassified images predicted as another class of the same group.
+`welch` runs Welch's t-test (`scipy.stats.ttest_ind` with `equal_var=False`, two-sided) between two groups and gives t, the degrees of freedom and p; `--metric` names one metric for both groups or, given twice, one per group, such as a final in its mirror variant against the other in plain (D-006).
+It refuses groups of fewer than two runs, groups that share runs, two different quantities, and groups without any variance.
+Figures are vector PDFs with 8 pt text, one column (252 pt) or, for the confusion matrices and `curves --wide`, the full text width (516 pt) of the IEEEtran a4paper page, so they are included at their own size.
+Tables are written as Markdown and as a bare booktabs `tabular`; at `\footnotesize` the confusion, test and Welch tables fit one column, the ablation tables the full width (`table*`).
