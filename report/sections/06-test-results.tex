@@ -22,7 +22,7 @@ The test split was evaluated once, for the four candidates with seeds 1 to 3, pl
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Test results of the four candidates, mean $\pm$ standard deviation over seeds 1 to 3, plain and with mirror averaging (mirror). The headline rows of the finals are S5-w0.5, mirror and R5-k2, plain.}
+\caption{Test results of the four candidates, mean $\pm$ standard deviation over seeds 1 to 3, plain and with mirror averaging; the finals' headline rows are S5-w0.5, mirror and R5-k2, plain.}
 \label{tab:test-results}
 \input{../figures/test-results.tex}
 \end{table}
@@ -30,7 +30,6 @@ The test split was evaluated once, for the four candidates with seeds 1 to 3, pl
 \emph{Test accuracy.}
 The headline numbers are those of the finals in the variants chosen on validation (Table~\ref{tab:test-results}): a mean per-class accuracy of \mbox{\val{test-results/s5-w0.5-mirror/mean-class-acc}}\% for the standard CNN S5-w0.5 with mirror averaging and \mbox{\val{test-results/r5-k2-plain/mean-class-acc}}\% for the residual CNN R5-k2 without it.
 All three metrics rank the candidates alike, R5-k2 ahead of R5-k1, S5-w1 and S5-w0.5, and in plain mean per-class accuracy every run of a candidate lies above every run of the next.
-Mirror averaging raises the mean of every candidate, also of R5-k2, for which validation chose plain; as fixed beforehand, this changes nothing.
 
 \emph{Welch tests and H1.}
 In two-sided Welch t-tests~\cite{welch1947generalization} on the per-seed mean per-class accuracy, three values against three, the standard final is \val{welch-finals/difference} points behind the residual final ($p = \val{welch-finals/s5-w0.5-mirror/p}$), so the runs show a difference.
@@ -38,13 +37,13 @@ As the finals differ in architecture and in size at once (\val{standard-candidat
 H1 holds on the test split by the rule fixed for it: the residual CNN at $k = 1$ leads the standard CNN at $w = 1$ by \val{welch-h1/difference} points ($p = \val{welch-h1/r5-k1-plain/p}$), every run above every run.
 On validation the same six runs did not support it, with the same number of correct images (Section~\ref{sec:residual-ablations}); we report both readings of the same networks.
 They can differ for two reasons, neither tested here: the test split has 15,657 images against 1,450 and resolves smaller differences, and a validation accuracy is the best of 100 epochs on the images that chose the checkpoint.
-All four $p$ are below 0.05 despite the low power of three seeds, because the seed spread on the test split is small; they cover the variation between seeds on one fixed test set, not between samples of artworks.
+All four $p$ are below 0.05 despite the low power of three seeds, because the seed spread on the test split is small.
 H2 to H5 were read on validation in Sections~\ref{sec:standard} and~\ref{sec:residual}; the ablations have no test results.
 
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Class groups of the two finals on the test split, each in its headline variant and summed over seeds 1 to 3: the mean recall of the classes of a group and the share of its misclassified images predicted as another class of the same group (in-group), in percent.}
+\caption{Class groups of the finals on the test split, seeds 1 to 3 summed: mean recall of the classes and share of the group's errors predicted as another class of the group (in-group), in percent.}
 \label{tab:test-groups}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
@@ -69,6 +68,5 @@ Each final is read in its headline variant on the confusion counts summed over i
 Fig.~\ref{fig:test-confusion} shows R5-k2; the ten largest cells of S5-w0.5 are the same but one, Glass predicted as Faience in place of Marble predicted as Limestone.
 The largest is Oil on canvas predicted as Polychromed wood in both, \val{confusion-residual-top/1/share}\% of the Oil on canvas images in R5-k2, and the reverse is among the largest too; the MAMe paper puts the two into one group, Paintings~\cite[sec.~5.2]{pares2020mame}, while our groups, fixed by name, separate them.
 Next come Woven fabric predicted as Silk and metal thread (\val{confusion-residual-top/2/share}\%), Engraving and Etching both ways (\val{confusion-residual-top/3/share}\% each), Limestone predicted as Marble (\val{confusion-residual-top/6/share}\%), and Lithograph predicted as Etching or Wood engraving.
-So most errors of the prints and the textiles stay inside their group and about half of those of stone and the metals, while those of wood and of drawing and painting leave theirs through the Paintings pair; why these pairs are confused is not tested here, and the share of the remainder ``other'' is not read.
+So most errors of the prints and the textiles stay inside their group, about half of those of stone and the metals, and few of those of wood and of drawing and painting; why these pairs are confused is not tested here, and the remainder ``other'' is not read.
 R5-k2 has the higher mean recall in all eight groups, with similar in-group shares, and the higher recall in every class but Steel (equal) and Wood; as the finals differ in architecture and in size at once, this is no evidence of an architecture effect.
-Both rank the classes alike, Woven fabric and Polychromed wood the hardest, in line with the hardest classes the paper reports for a VGG11 trained from scratch~\cite[sec.~5.2]{pares2020mame}.
