@@ -226,6 +226,8 @@ done
 EOF
 ```
 
+Since the evaluation, these three files changed only in comments, docstrings and the text of one error message (checked token by token), so the guard now refuses a rerun from main; the job ran from the code of the tag.
+
 `figures.py` makes the figures and tables of the report from the run records alone (no images, no GPU) and writes them to `figures/`, which is not committed: `python figures.py report` regenerates all of it.
 `--out-dir` and `--figures-dir` change the two directories and go before the command:
 
