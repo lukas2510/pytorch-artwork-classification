@@ -206,9 +206,11 @@ python figures.py confusion confusion-standard "S5-w0.5-s*" --split test --varia
 python figures.py welch welch-finals "S5-w0.5, mirror=S5-w0.5-s*" "R5-k2, plain=R5-k2-s*" \
     --metric test.mirror.mean_class_accuracy --metric test.plain.mean_class_accuracy
 python figures.py baselines baselines "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" --variant mirror --variant plain
+python figures.py timing timing "Standard CNN=S5-w0.5-s*" "Residual CNN=R5-k2-s*"   # time per epoch and per run
 ```
 
 `baselines` lists the seven ImageNet-pretrained baselines of the MAMe paper at 256x256 as published (`PAPER_BASELINES` in `figures.py`, the values of the [dataset card](docs/dataset-card.md#reference-results-from-the-paper)), then the mean per-class test accuracy of each group in the variant that `--variant` gives it, once per group.
+`timing` writes, as values only, the median time per epoch over all epochs of each group's runs (`history.csv`; the median, so that the cuDNN autotuning of the first epoch does not count) and the mean training time per run (`train_seconds`).
 
 `report` runs every command of the list `REPORT` in `figures.py`, written there as on the command line, and writes `figures/values.tex`; the chapters add or remove entries there.
 `values.tex` holds every cell of every table the run wrote as `\setval{<table>/<row>/<column>}{<text>}`, row and column as slugs of their labels (`\val{welch-finals/s5-w0.5-mirror/p}`), so that the report types no number by hand; the rows of a top-10 table are named by their rank, and the difference of the means of a Welch test, first group minus second, is `<name>/difference`.
