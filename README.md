@@ -221,6 +221,10 @@ python figures.py curves standard-meth1-dropout "dropout 0.5=S1-w0.03125-drop0.5
 python figures.py curves residual-meth1-aug "R1-aug, k = 1/8, augmented=R1-aug" "R2, k = 2=R2"
 python figures.py curves standard-search "S3-t8, chosen trial=S3-t8" "S2, no regularization=S2"
 python figures.py curves standard-capacity "S4, w = 0.5=S4" "S3-t8, w = 1=S3-t8"
+python figures.py curves standard-trials "t1=S3-t1" "t2=S3-t2" "t3=S3-t3" "t4=S3-t4" "t5=S3-t5" "t6=S3-t6" \
+    "t7=S3-t7" "t8=S3-t8"
+python figures.py curves residual-trials "t1=R3-t1" "t2=R3-t2" "t3=R3-t3" "t4=R3-t4" "t5=R3-t5" "t6=R3-t6" \
+    "t7=R3-t7" "t8=R3-t8"
 python figures.py curves standard-ablations-curves "S5-w0.5, final=S5-w0.5-s*" "No augmentation=S6-noaug-s*" \
     "No dropout=S6-nodrop-s*" "No weight decay=S6-nowd-s*" "No batch normalization=S6-nobn-s*" --wide
 ```
