@@ -1,7 +1,7 @@
 % Sources: Welch 1947; the MAMe paper for the fine-grained groups (section 5).
 % Every number is a \val of figures/values.tex. The group table is built here from \val cells, because figures.py
 %   writes one per final; the Welch tests are in the text, which costs fewer lines than a table; the matrix shown is that of R5-k2, the better final (one matrix
-%   is 403 pt high, two do not fit the budget).
+%   is 403 pt high, two do not fit the page limit).
 \section{Test results and error analysis}
 \label{sec:test}
 \begin{figure*}[t]
@@ -18,18 +18,6 @@
 \label{tab:test-results}
 \input{../figures/test-results.tex}
 \end{table}
-
-The test split was evaluated once, for the four candidates with seeds 1 to 3 in both variants, by the protocol of Section~\ref{sec:setup}; it and the rules below were fixed beforehand, and no test number changed a model, a variant or a rule.
-In the variants chosen on validation (Table~\ref{tab:test-results}), the standard final S5-w0.5 with mirror averaging reaches a mean per-class accuracy of \mbox{\val{test-results/s5-w0.5-mirror/mean-class-acc}}\%, the residual final R5-k2 without it \mbox{\val{test-results/r5-k2-plain/mean-class-acc}}\%.
-All three metrics, and every seed in plain mean per-class accuracy, rank R5-k2 ahead of R5-k1, S5-w1 and S5-w0.5.
-
-\emph{Welch tests and H1.}
-Two-sided Welch t-tests~\cite{welch1947generalization} compare the per-seed mean per-class accuracies, three values against three: the standard minus the residual final is \val{welch-finals/difference} points ($p = \val{welch-finals/s5-w0.5-mirror/p}$), so the runs show a difference.
-As the finals differ in architecture and, by a factor of about four, in size, the matched-size pairs separate the two: the standard minus the residual CNN, both plain, is \val{welch-11m/difference} points at about 11 million parameters ($p$ \val{welch-11m/s5-w1-plain/p}) and \val{welch-2.8m/difference} at about 2.8 million ($p = \val{welch-2.8m/s5-w0.5-plain/p}$).
-H1 holds on the test split by the rule fixed for it: the residual CNN at $k = 1$ minus the standard CNN at $w = 1$ is \val{welch-h1/difference} points ($p = \val{welch-h1/r5-k1-plain/p}$).
-On validation the same six runs did not support it, with the same number of correct images (Section~\ref{sec:residual-ablations}), and we report both.
-They can differ for two reasons, neither tested here: the test split has 15,657 images against 1,450 and resolves smaller differences, and a validation accuracy is the best of 100 epochs on the images that chose the checkpoint.
-All four $p$ are below 0.05 despite only three seeds, as the seed spread on the test split is small.
 
 \begin{table}[t]
 \centering
@@ -54,6 +42,18 @@ other & \val{confusion-residual-groups/other/classes} & \val{confusion-standard-
 \bottomrule
 \end{tabular}
 \end{table}
+
+The test split was evaluated once, for the four candidates with seeds 1 to 3 in both variants, by the protocol of Section~\ref{sec:setup}; it and the rules below were fixed beforehand, and no test number changed a model, a variant or a rule.
+In the variants chosen on validation (Table~\ref{tab:test-results}), the standard final S5-w0.5 with mirror averaging reaches a mean per-class accuracy of \mbox{\val{test-results/s5-w0.5-mirror/mean-class-acc}}\%, the residual final R5-k2 without it \mbox{\val{test-results/r5-k2-plain/mean-class-acc}}\%.
+All three metrics, and every seed in plain mean per-class accuracy, rank R5-k2 ahead of R5-k1, S5-w1 and S5-w0.5.
+
+\emph{Welch tests and H1.}
+Two-sided Welch t-tests~\cite{welch1947generalization} compare the per-seed mean per-class accuracies, three values against three: the standard minus the residual final is \val{welch-finals/difference} points ($p = \val{welch-finals/s5-w0.5-mirror/p}$), so the runs show a difference.
+As the finals differ in architecture and, by a factor of about four, in size, the matched-size pairs separate the two: the standard minus the residual CNN, both plain, is \val{welch-11m/difference} points at about 11 million parameters ($p$ \val{welch-11m/s5-w1-plain/p}) and \val{welch-2.8m/difference} at about 2.8 million ($p = \val{welch-2.8m/s5-w0.5-plain/p}$).
+H1 holds on the test split by the rule fixed for it: the residual CNN at $k = 1$ minus the standard CNN at $w = 1$ is \val{welch-h1/difference} points ($p = \val{welch-h1/r5-k1-plain/p}$).
+On validation the same six runs did not support it, with the same number of correct images (Section~\ref{sec:residual-ablations}), and we report both.
+They can differ for two reasons, neither tested here: the test split has 15,657 images against 1,450 and resolves smaller differences, and a validation accuracy is the best of 100 epochs on the images that chose the checkpoint.
+All four $p$ are below 0.05 despite only three seeds, as the seed spread on the test split is small.
 
 \emph{Error analysis.}
 Each final is read in its headline variant on the confusion counts summed over its three seeds, by rules fixed beforehand: the ten largest off-diagonal cells, and eight class groups formed from the class names alone (Table~\ref{tab:test-groups}).

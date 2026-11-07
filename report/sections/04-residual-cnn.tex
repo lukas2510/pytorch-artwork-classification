@@ -44,7 +44,7 @@ The planned underfitting run at $k = 1/8$ still fitted \val{residual-memorizes/r
 We show underfitting with R1-k0.03125, the configuration of R2 at $k = 1/32$, so it differs from R2 only in the width.
 After 100 epochs its training and validation accuracies are \val{residual-steps/underfitting-r1-k0.03125/last-train-acc}\% and \val{residual-steps/underfitting-r1-k0.03125/last-val-acc}\%, both low, close together and still rising slowly, and its validation loss is lowest at epoch \val{residual-steps/underfitting-r1-k0.03125/lowest-val-loss-epoch}.
 At this width the stem and the first stage have a single channel, as the first block of the standard CNN at $w = 1/32$ (Section~\ref{sec:standard-fitting}), with the same price.
-The $k = 1/8$ network with augmentation also stays close, but its levels are not clearly low; the rule fixed before the runs takes the run that underfits, the $k = 1/32$ run if both do, so it takes the $k = 1/32$ run.
+The rule fixed before the runs takes the run that underfits, or the $k = 1/32$ run if both do; the $k = 1/8$ network with augmentation also stays close, but its levels are not clearly low, so the rule takes the $k = 1/32$ run either way.
 
 For H2, the validation loss of the standard CNN of the same size turns after epoch \val{standard-memorizes/s2-w-1/lowest-val-loss-epoch}, that of R2 after epoch \val{residual-memorizes/r2-k-2/lowest-val-loss-epoch}, while both fit the training set at about the same epoch (Figs.~\ref{fig:standard-steps} and~\ref{fig:residual-steps}).
 So the runs agree with H2 on when the validation loss turns, not on when the training set is memorized; with one seed each this is an observation, and whether the head causes it is not tested here.

@@ -1545,6 +1545,9 @@ def test_report_builds_without_undefined_references_and_has_at_most_9_pages(tmp_
     assert "multiply defined" not in log, re.findall(r"LaTeX Warning: [^.]*multiply defined", log)
     # The figure widths (\columnwidth, \textwidth) exist to avoid an overflow into the margin.
     assert "Overfull \\hbox" not in log, re.findall(r"Overfull \\hbox \([^)]*\)[^.]*", log)
+    # A column or page that TeX must stretch to the bottom shows as a hole, for example between a float and the text.
+    holes = re.findall(r"Underfull \\vbox \(badness \d+\) has occurred while \\output is active", log)
+    assert not holes, holes
     assert "Warning--" not in (tmp_path / "report" / "report.blg").read_text(), "BibTeX warns about references.bib"
     pages = int(re.search(r"Output written on .*?\((\d+) pages?,", log).group(1))
     assert pages <= 9, f"the report has {pages} pages; at most 9 are allowed, references and appendices included"
