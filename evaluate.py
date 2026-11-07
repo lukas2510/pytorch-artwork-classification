@@ -1,7 +1,7 @@
 """Evaluate the best checkpoint of a run and write eval_<split>.json to its record.
 
-Example: python evaluate.py --run-id S5-s0             (validation; train.py already does this after every run)
-         python evaluate.py --run-id S5-s0 --split test  (once per final model, after the models are fixed)
+Example: python evaluate.py --run-id S5-w0.5-s1               (validation; train.py already does this after every run)
+         python evaluate.py --run-id S5-w0.5-s1 --split test  (once per final model, after the models are fixed)
 """
 
 import argparse

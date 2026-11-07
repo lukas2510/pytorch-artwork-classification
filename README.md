@@ -227,11 +227,12 @@ EOF
 ```
 
 `figures.py` makes the figures and tables of the report from the run records alone (no images, no GPU) and writes them to `figures/`, which is not committed: `python figures.py report` regenerates all of it.
-`--out-dir` and `--figures-dir` change the two directories:
+`--out-dir` and `--figures-dir` change the two directories and go before the command:
 
 ```sh
 python figures.py report                                                  # everything the report uses
 python figures.py index                                                   # one row per run record
+python figures.py --figures-dir /tmp/f report                             # the options before the command
 python figures.py curves finals "Standard CNN=S5-w0.5-s*" "Residual CNN=R5-k2-s*"  # learning curves
 python figures.py ablation standard-ablations "Final=S5-w0.5-s*" "No augmentation=S6-noaug-s*"
 python figures.py trials search-trials "Standard=S3-t*" "Residual=R3-t*"  # both searches, by trial

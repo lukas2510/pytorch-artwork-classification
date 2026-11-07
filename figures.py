@@ -646,7 +646,6 @@ REPORT = [
     # Underfitting and overfitting
     ["curves", "standard-memorizes", "S1, w = 1/8=S1", "S2, w = 1=S2"],
     ["curves", "residual-memorizes", "R1, k = 1/8=R1", "R2, k = 2=R2"],
-    ["curves", "residual-meth1", "R1-k0.03125, k = 1/32=R1-k0.03125", "R2, k = 2=R2"],
     # Refinement: search, capacity check, the candidates and their size rule
     ["curves", "residual-search", "R3-t6, chosen trial=R3-t6", "R2, no regularization=R2"],
     ["curves", "residual-capacity", "R4, k = 1=R4", "R3-t6, k = 2=R3-t6"],
@@ -658,6 +657,8 @@ REPORT = [
      "Residual=R3-t1,R3-t2,R3-t3,R3-t4,R3-t5,R3-t6,R3-t7,R3-t8"],
     ["curves", "standard-steps", "Underfitting, S1-w0.03125-aug=S1-w0.03125-aug", "Overfitting, S2=S2",
      "Search, S3-t8=S3-t8", "Final, S5-w0.5=S5-w0.5-s*", "--wide"],
+    ["curves", "residual-steps", "Underfitting, R1-k0.03125=R1-k0.03125", "Overfitting, R2=R2",
+     "Search, R3-t6=R3-t6", "Final, R5-k2=R5-k2-s*", "--wide"],
     # Ablations
     ["ablation", "standard-ablations", "S5-w0.5, final=S5-w0.5-s*", "No augmentation=S6-noaug-s*",
      "No dropout=S6-nodrop-s*", "No weight decay=S6-nowd-s*", "No batch normalization=S6-nobn-s*"],
