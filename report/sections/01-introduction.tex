@@ -10,22 +10,23 @@
 This work studies deep convolutional networks trained from scratch to classify photographs of museum artworks by their medium, the material or technique of the object, on the MAMe dataset~\cite{pares2020mame}.
 We designed two models: a standard CNN of our own, a single chain of convolutional blocks with a fully connected head, and a non-standard residual CNN with squeeze-and-excitation.
 A width factor scales the channels of every layer, $w$ in the standard and $k$ in the residual CNN, and at $w = k$ the two have the same widths.
-Each model goes from underfitting and overfitting to refinement, as the statement asks, at several complexities; its candidates for the final configuration have about 11 and about 2.8 million parameters, so the two models also meet at matched size.
+For each model we show underfitting and overfitting and then refine it at several widths, as the statement asks; the four candidates for the finals, both models at about 11 and about 2.8 million parameters, also compare the two at matched size.
 
 \emph{Data.}
-MAMe has 37,407 images from three museums, each labelled by experts with one of 29 media.
+MAMe has 37,407 images from the Metropolitan Museum of Art, the Los Angeles County Museum of Art and the Cleveland Museum of Art, each labelled by experts with one of 29 media.
 We use its $256\times256$ version, downsampled and squashed to the square from originals of varying shape (R65k-FS in the paper).
-The official split, unchanged for every model, has 20,300 training images (700 per class), 1,450 validation images (50 per class) and 15,657 test images, from 95 to 700 per class.
+The official split, unchanged for every model, has 20,300 training images (700 per class), 1,450 validation images (50 per class) and 15,657 test images.
 
 \emph{Metric.}
 The headline metric is the mean per-class accuracy, the mean of the 29 per-class recalls.
-The test split is unbalanced, with 17 classes of 700 images that make up 76\% of it, so its overall accuracy is dominated by the large classes; the MAMe paper reports mean per-class accuracy~\cite[sec.~4.3]{pares2020mame}, so our numbers compare with its baselines.
-On the balanced validation split the two coincide, so selecting by validation accuracy reads the same metric.
+The test split is unbalanced, from 95 to 700 images per class, with 17 classes of 700 that make up 76\% of it, so its overall accuracy is dominated by the large classes; the MAMe paper reports mean per-class accuracy~\cite[sec.~4.3]{pares2020mame}, so our numbers compare with its baselines.
+On the balanced validation split accuracy and mean per-class accuracy coincide, so selecting by validation accuracy reads the same metric.
 
 \emph{Hypotheses}, fixed before the experiments.
 \textbf{H1:} at equal widths, the residual CNN ($k = 1$) reaches a higher validation accuracy than the standard CNN ($w = 1$) with a quarter of the parameters.
-\textbf{H2:} at almost equal size (about 11 million parameters), the standard CNN overfits earlier than the residual CNN at $k = 2$, because most of its parameters sit in the head.
+\textbf{H2:} at almost equal size, the standard CNN ($w = 1$) overfits earlier than the residual CNN at $k = 2$, because most of its parameters sit in the head.
 \textbf{H3:} without shortcuts the residual network trains more slowly and ends at a higher training loss, as the slides report for plain networks~\cite[p.~120]{romero2026slides}.
 \textbf{H4:} squeeze-and-excitation helps most on classes that colour or texture decide, such as Gold, Bronze and Iron.
 \textbf{H5:} batch normalization matters more for the standard CNN than for the residual CNN.
-H1 is read on validation and test, H2 to H5 on validation and the learning curves only, as the ablations were not evaluated on the test split.
+H1 is read on validation and test, H2 to H5 on validation and the curves only, since only the four candidates saw the test split.
+Section~\ref{sec:setup} gives the setup both models share; the two models, the test results and the comparison with the paper (Section~\ref{sec:baselines}) follow.

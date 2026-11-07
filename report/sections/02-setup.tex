@@ -19,36 +19,35 @@
 \label{sec:setup}
 \emph{Input.}
 Both models see every image at its full $256\times256$ pixels in training and evaluation, scaled to $[0, 1]$ and normalized per channel with the mean and standard deviation of the training split.
-We do not crop to $224\times224$ as the MAMe baselines do~\cite[sec.~4.2]{pares2020mame}, which would hide 23\% of each image, including the borders, where cues such as the platemark of a print sit.
-Training images are flipped horizontally, padded by 16 pixels with reflection and cropped back to $256\times256$ at random, and jittered in brightness and contrast by factors drawn from $[0.8, 1.2]$.
+We do not crop to $224\times224$ as the MAMe baselines do~\cite[sec.~4.2]{pares2020mame}, which would hide 23\% of each image, including borders with cues such as the platemark of a print.
+Training images are flipped horizontally, padded by 16 pixels with reflection and cropped back at random, and jittered in brightness and contrast by factors drawn from $[0.8, 1.2]$.
 Flips and padded crops are the augmentation of WideResNet, which pads $32\times32$ images by 4 pixels~\cite{zagoruyko2016wide}~\cite[p.~133]{romero2026slides}; our 16 pixels, a moderate shift, and the jitter factors were not tuned.
 We change no aspect ratio, since the images are already squashed to the square, and no hue, since colour identifies media such as Gold.
 
 \emph{Training.}
-The cross-entropy, without class weights as the training split is balanced, is minimized by SGD with Nesterov momentum 0.9~\cite{sutskever2013momentum} and batch size 128, the recipe of WideResNet~\cite[p.~133]{romero2026slides}; and SGD with momentum and He initialization~\cite{he2015delving}, which every convolution and linear layer starts from (biases zero), are those of the slides~\cite[pp.~71, 119]{romero2026slides}; momentum and batch size were not tuned.
+We minimize the cross-entropy, without class weights as the training split is balanced, by SGD with Nesterov momentum 0.9~\cite{sutskever2013momentum} and batch size 128 as in WideResNet~\cite[p.~133]{romero2026slides}, from He initialization~\cite{he2015delving} with zero biases as in the recipes of the slides~\cite[pp.~71, 119]{romero2026slides}; momentum and batch size were not tuned.
 The learning rate rises linearly over 5 epochs, against the instability of a high rate on random weights~\cite{goyal2017accurate}, then decays to zero along a cosine~\cite{loshchilov2017sgdr}; unlike a division on a validation plateau~\cite[p.~119]{romero2026slides}, this needs no decision during training.
 Its peak and the weight decay, applied to all parameters, come from the search below; every full run of both models trains for 100 epochs in bfloat16 mixed precision and keeps the checkpoint of its highest validation accuracy.
-On one NVIDIA H100 GPU of MareNostrum~5 with PyTorch~\cite{paszke2019pytorch}, an epoch of the final standard and residual CNN took \val{timing/standard-cnn/seconds-per-epoch} and \val{timing/residual-cnn/seconds-per-epoch}\,s (medians), a run \val{timing/standard-cnn/minutes-per-run} and \val{timing/residual-cnn/minutes-per-run} minutes; we measured them before the study, and compute never limited the number of runs.
+On one NVIDIA H100 GPU of MareNostrum~5 with PyTorch~\cite{paszke2019pytorch}, an epoch of the final standard and residual CNN took \val{timing/standard-cnn/seconds-per-epoch} and \val{timing/residual-cnn/seconds-per-epoch}\,s (medians), a run \val{timing/standard-cnn/minutes-per-run} and \val{timing/residual-cnn/minutes-per-run} minutes.
 
 \emph{Test-time averaging.}
 Evaluation uses the full image without augmentation, and mirror averaging averages the softmax outputs of an image and its horizontal mirror, the simplest form of the averaging over views in the slides~\cite[p.~71]{romero2026slides} and in VGG~\cite{simonyan2015very}.
 A final uses it only if it raises its mean validation accuracy over three seeds; nothing else is averaged, neither crops nor seeds.
 
 \emph{Methodology.}
-Overfitting is shown by capacity, with the widest network ($w = 1$, $k = 2$) and no augmentation, dropout or weight decay; underfitting with narrower or augmented networks.
+Overfitting is shown with the widest network ($w = 1$, $k = 2$) and no regularization, underfitting with narrower or augmented networks.
 Refinement adds augmentation and weight decay, with dropout in the standard and squeeze-and-excitation in the residual CNN, and then searches the learning rate and the weight decay at random: eight trials of 100 epochs, drawn log-uniformly from $[0.01, 0.1]$ and $[5\cdot10^{-5}, 5\cdot10^{-3}]$, where trial $N$ draws the same pair for both models.
-The learning-rate range holds the three best of four 20-epoch runs per model at rates from 0.003 to 0.1, and the weight-decay range is centred on the $5\cdot10^{-4}$ of WideResNet~\cite{zagoruyko2016wide}, as no run had measured weight decay; with eight trials, more hyperparameters would each have got too few.
-Among the trials that trained (a training loss at the chance level of $\ln 29$ never counts), the highest best validation accuracy wins, and a capacity check repeats that trial at a quarter of the parameters ($w = 0.5$, $k = 1$).
+The learning-rate range holds the three best of four 20-epoch runs per model at rates from 0.003 to 0.1, and the weight-decay range is centred on the $5\cdot10^{-4}$ of WideResNet~\cite{zagoruyko2016wide}, which no run had measured; with eight trials, more hyperparameters would each have got too few.
+Among the trials that trained, not stuck at the chance-level loss of $\ln 29$, the one with the highest validation accuracy wins, and a capacity check repeats that trial at a quarter of the parameters ($w = 0.5$, $k = 1$).
 
 \emph{Noise and rules.}
 With 1,450 validation images, the standard error of a validation accuracy is at most $\sqrt{0.25/1450}$, about 1.3 points; we read a smaller difference as an observation of these runs, not as an effect, and report three seeds as mean $\pm$ sample standard deviation.
-Two rules use this threshold, each fixed before the runs it reads.
-The size rule makes the smaller network final if its best validation accuracy is at most 1.3 points below that of the larger one, or above it.
-Fixed before the single-seed capacity checks had finished, it was applied to the means of seeds 1, 2 and 3 of all four networks.
-Seed 0 is left out because the chosen trials ran with it as the best of eight, so their seed-0 values may be biased upward, which would tilt the rule toward the larger networks.
-The ablations remove one component of a final at a time (augmentation, weight decay, batch normalization, dropout, squeeze-and-excitation, shortcuts), with the same seeds and the tuned learning rate and weight decay; a removal that raised the three-seed mean by more than 1.3 points would have made that ablation the final model.
+Two rules use this threshold, each fixed before the runs it reads: the size rule makes the smaller network final if its best validation accuracy is at most 1.3 points below that of the larger one, or above it.
+Fixed before the single-seed capacity checks had finished, it was applied to the means of seeds 1, 2 and 3 of the four candidates.
+Seed 0 is left out: the chosen trials ran with it as the best of eight, so their seed-0 values may be biased upward and would tilt the rule toward the larger networks.
+The ablations remove each component a final has, one at a time (augmentation, weight decay, batch normalization, dropout, squeeze-and-excitation, shortcuts), with the same seeds and the tuned learning rate and weight decay; a removal that raised the three-seed mean by more than 1.3 points would have made that ablation final.
 
 \emph{Test protocol.}
-The test split was evaluated once, after every choice was fixed, for the four networks with seeds 1 to 3.
-A two-sided Welch t-test~\cite{welch1947generalization} at $\alpha = 0.05$ on the per-seed mean per-class test accuracy compares the two finals, each in its variant chosen on validation, and, without mirror averaging, the pairs of matched size and H1, which holds on the test split only if the residual CNN at $k = 1$ leads with $p < 0.05$.
-With three seeds per group a test has little power, so $p \geq 0.05$ would mean that the runs show no difference, not that there is none.
+The test split was evaluated once, after every choice was fixed, for the four candidates with seeds 1 to 3.
+A two-sided Welch t-test~\cite{welch1947generalization} at $\alpha = 0.05$ on their per-seed mean per-class accuracy compares the two finals, each in its variant chosen on validation, and, without mirror averaging, the pairs of matched size and H1, which holds on the test split only if the residual CNN at $k = 1$ leads with $p < 0.05$.
+With three seeds per group a test has little power: $p \geq 0.05$ would say that the runs show no difference, not that there is none.
