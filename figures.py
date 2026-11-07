@@ -512,9 +512,11 @@ def timing(name, groups, results=RESULTS):
         times[label] = epoch, per_run
         for quantity, text in (("seconds-per-epoch", f"{epoch:.1f}"), ("minutes-per-run", f"{per_run / 60:.1f}")):
             key = f"{name}/{slug(label)}/{quantity}"
+            if not re.fullmatch(r"[a-z0-9./-]+", key):
+                raise ValueError(f"{key!r} is no value key: name tables in lowercase letters, digits, . and -")
             if key in VALUES:  # two groups whose labels give the same slug
                 raise ValueError(f"the value {key} is written twice")
-            VALUES[key] = text
+            VALUES[key] = tex(text)
     return times
 
 
@@ -695,6 +697,7 @@ REPORT = [
     ["baselines", "baselines", "S5-w0.5=S5-w0.5-s*", "R5-k2=R5-k2-s*", "--variant", "mirror", "--variant", "plain"],
     # Time per epoch and per run of the finals on the GPU of their runs, for the setup chapter (ADV-1)
     ["timing", "timing", "Standard CNN=S5-w0.5-s*", "Residual CNN=R5-k2-s*"],
+    ["timing", "bench", "Standard CNN=S0-bench", "Residual CNN=R0-bench"],  # the epoch timed before the study
     # Error analysis of the finals in their headline variants, the sum over their three seeds (D-007)
     ["confusion", "confusion-standard", "S5-w0.5-s*", "--split", "test", "--variant", "mirror"],
     ["confusion", "confusion-residual", "R5-k2-s*", "--split", "test", "--variant", "plain"],
