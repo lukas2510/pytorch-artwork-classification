@@ -200,12 +200,15 @@ python figures.py report                                                  # ever
 python figures.py index                                                   # one row per run record
 python figures.py curves finals "Standard CNN=S5-w0.5-s*" "Residual CNN=R5-k2-s*"  # learning curves
 python figures.py ablation standard-ablations "Final=S5-w0.5-s*" "No augmentation=S6-noaug-s*"
-python figures.py trials standard-trials S3-t8 S3-t1 S3-t2 S3-t3 S3-t4 S3-t5 S3-t6 S3-t7  # a search, chosen first
+python figures.py trials search-trials "Standard=S3-t*" "Residual=R3-t*"  # both searches, by trial
 python figures.py results test-results "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" --split test
 python figures.py confusion confusion-standard "S5-w0.5-s*" --split test --variant mirror
 python figures.py welch welch-finals "S5-w0.5, mirror=S5-w0.5-s*" "R5-k2, plain=R5-k2-s*" \
     --metric test.mirror.mean_class_accuracy --metric test.plain.mean_class_accuracy
+python figures.py baselines baselines "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" --variant mirror --variant plain
 ```
+
+`baselines` lists the seven ImageNet-pretrained baselines of the MAMe paper at 256x256 as published (`PAPER_BASELINES` in `figures.py`, the values of the [dataset card](docs/dataset-card.md#reference-results-from-the-paper)), then the mean per-class test accuracy of each group in the variant that `--variant` gives it, once per group.
 
 `report` runs every command of the list `REPORT` in `figures.py`, written there as on the command line, and writes `figures/values.tex`; the chapters add or remove entries there.
 `values.tex` holds every cell of every table the run wrote as `\setval{<table>/<row>/<column>}{<text>}`, row and column as slugs of their labels (`\val{welch-finals/s5-w0.5-mirror/p}`), so that the report types no number by hand; the rows of a top-10 table are named by their rank, and the difference of the means of a Welch test, first group minus second, is `<name>/difference`.

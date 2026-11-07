@@ -1050,11 +1050,15 @@ def test_curves_record_the_values_of_each_group_over_its_runs_that_trained(tmp_p
     write_run(tmp_path, "S5-s0", val_acc=(0.1, 0.3, 0.2), best_val_acc=0.3)  # lowest validation loss at epoch 2
     write_run(tmp_path, "S5-s1", val_acc=(0.2, 0.3, 0.6), best_val_acc=0.6)  # at epoch 3
     write_run(tmp_path, "S5-s2", val_acc=(0.9,), diverged=True)  # drawn, but in no value
+    write_run(tmp_path, "S5-s3", val_acc=(0.9, 0.9, 0.9), best_val_acc=0.9, train_loss=(3.4, 3.4, 3.4))  # collapsed
+    write_run(tmp_path, "S1-s0", val_acc=(0.5, 0.5), train_loss=(3.4, 3.4))  # collapsed, alone in its group
     for run_id, settings in (("R5-s0", {"lr": 0.0621355, "weight_decay": 0.0022023}), ("R6-s0", {"lr": 0.1})):
         write_run(tmp_path, run_id, val_acc=(0.4, 0.5), best_val_acc=0.5 if run_id == "R5-s0" else 0.2)
         config = json.loads((tmp_path / run_id / "config.json").read_text())
         (tmp_path / run_id / "config.json").write_text(json.dumps({**config, **settings}))
-    figures.curves("final", [("S5, w = 1/2", ["S5-s*"]), ("Mixed", ["R5-s0", "R6-s0"])], tmp_path, tmp_path / "f")
+    figures.curves("final", [("S5, w = 1/2", ["S5-s*"]), ("Mixed", ["R5-s0", "R6-s0"]), ("Chance", ["S1-s0"])],
+                   tmp_path, tmp_path / "f")
+    assert not any(key.startswith("final/chance/") for key in figures.VALUES)  # a group that did not train: no value
     values = dict(figures.VALUES)
     assert {key: text for key, text in values.items() if key.startswith("final/s5-w-1-2/")} == {
         "final/s5-w-1-2/params": "1,000", "final/s5-w-1-2/lr": "0.05", "final/s5-w-1-2/weight-decay": "0",
@@ -1066,26 +1070,30 @@ def test_curves_record_the_values_of_each_group_over_its_runs_that_trained(tmp_p
     assert "final/mixed/lr" not in values and "final/mixed/weight-decay" not in values
     assert values["final/mixed/params"] == "1,000" and values["final/mixed/best-val-acc"] == "35.0 $\\pm$ 21.2"
     figures.curves("alone", [("R5", ["R5-s0"])], tmp_path, tmp_path / "f")
-    assert figures.VALUES["alone/r5/lr"] == "0.0621" and figures.VALUES["alone/r5/weight-decay"] == "0.0022"
+    assert figures.VALUES["alone/r5/lr"] == "0.0621" and figures.VALUES["alone/r5/weight-decay"] == "2.2e-3"
     assert figures.VALUES["alone/r5/best-val-acc"] == "50.0"  # a single run: no ± of nothing
     with pytest.raises(ValueError, match="the value final/s5-w-1-2/params is written twice"):
         figures.curves("final", [("S5, w = 1/2", ["S5-s*"])], tmp_path, tmp_path / "f")
 
 
-def test_a_run_without_a_finished_epoch_is_refused_and_a_diverged_run_is_drawn(tmp_path, monkeypatch, figures):
+def test_a_run_without_a_finished_epoch_is_refused_and_runs_that_did_not_train_are_drawn_alone(tmp_path, monkeypatch,
+                                                                                               figures):
     write_run(tmp_path, "S5-s0", val_acc=(0.1, 0.2))
     write_run(tmp_path, "S5-s1", val_acc=(0.3, 0.6))
+    write_run(tmp_path, "S5-s2", val_acc=(0.9, 0.9), train_loss=(3.4, 3.4))  # collapsed: not in the mean of its group
     write_run(tmp_path, "S3-t1", val_acc=(0.1,), diverged=True)
     write_run(tmp_path, "S3-t2", val_acc=(), diverged=True)
     with pytest.raises(ValueError, match="S3-t2 has no finished epoch"):
         figures.curves("x", [("Search", ["S3-t2"])], tmp_path, tmp_path / "f")
     saved = []
     monkeypatch.setattr(figures, "save", lambda fig, name, out: saved.append(fig))  # keep the figure to look at it
-    figures.curves("x", [("Final", ["S5-s*"]), ("Search", ["S3-t1"])], tmp_path, tmp_path)
+    drawn = figures.curves("x", [("Final", ["S5-s*"]), ("Search", ["S3-t1"])], tmp_path, tmp_path)
+    assert drawn[("Final", "val_acc")] == pytest.approx([(0.2, 0.2 / math.sqrt(2)), (0.4, 0.4 / math.sqrt(2))])
     fig, = saved
     legend, = fig.legends
     assert [text.get_text() for text in legend.get_texts()] == [
-        "Final", "Search: S3-t1 diverged after epoch 1", "training", "validation", "mean ± 1 SD of 2 runs"]
+        "Final", "Final: S5-s2 collapsed", "Search: S3-t1 diverged after epoch 1", "training", "validation",
+        "mean ± 1 SD of 2 runs"]
     crosses = [line for ax in fig.axes for line in ax.lines if line.get_marker() == "X"]
     assert len(crosses) == 4  # the last finished epoch of the diverged run, in each curve of both panels
     figures.plt.close(fig)
@@ -1121,24 +1129,32 @@ def test_ablation_table(tmp_path, figures):
     assert r"71.0 $\pm$ 1.4" in (tmp_path / "f" / "ablation.tex").read_text()
 
 
-def test_trials_table_reads_lr_and_wd_from_each_config_in_the_given_order(tmp_path, figures):
+def test_trials_table_joins_the_searches_by_trial_and_marks_each_chosen_trial(tmp_path, figures):
     chance = math.log(29)
-    trials = {"S3-t2": (0.0169, 0.0042, None), "S3-t1": (0.0904, 8.04e-5, None), "S3-t3": (0.05, 0.001, (chance, chance))}
-    for run_id, (lr, wd, train_loss) in trials.items():
-        write_run(tmp_path, run_id, best_val_acc=0.8434, gap=0.1518, train_loss=train_loss)
+    settings = {"t1": (0.042, 0.0015), "t2": (0.0904, 8.04e-5), "t10": (0.05, 0.001)}
+    runs = {"S3-t1": {"best_val_acc": 0.80}, "S3-t2": {"best_val_acc": 0.83},
+            "S3-t10": {"best_val_acc": 0.95, "train_loss": (chance, chance)},  # collapsed: never chosen, though highest
+            "R3-t1": {"best_val_acc": 0.85}, "R3-t2": {"best_val_acc": 0.84}, "R3-t10": {"diverged": True}}
+    for run_id, record in runs.items():
+        write_run(tmp_path, run_id, **record)
+        lr, wd = settings[run_id.split("-")[1]]
         config = json.loads((tmp_path / run_id / "config.json").read_text())
         (tmp_path / run_id / "config.json").write_text(json.dumps({**config, "lr": lr, "weight_decay": wd}))
-    write_run(tmp_path, "S3-t4", diverged=True)
-    markdown = figures.trials("trials", ["S3-t2", "S3-t1", "S3-t3", "S3-t4"], tmp_path, tmp_path / "f")
-    assert markdown.splitlines()[2:] == [  # the chosen trial first, as given, not sorted by run ID
-        "| S3-t2 | 0.0169 | 4.2e-3 | 7.1e-5 | 84.3 | 15.2 |",
-        "| S3-t1 | 0.0904 | 8.0e-5 | 7.3e-6 | 84.3 | 15.2 |",
-        "| S3-t3 | 0.05 | 1.0e-3 | 5.0e-5 | did not train |  |",  # collapsed: at chance level, never chosen
-        "| S3-t4 | 0.05 | 0 | 0 | did not train |  |",  # diverged
+    groups = [("Standard", ["S3-t*"]), ("Residual", ["R3-t*"])]
+    markdown = figures.trials("trials", groups, tmp_path, tmp_path / "f")
+    assert markdown.splitlines() == [
+        "| Trial | lr | wd | lr × wd | Standard (%) | Residual (%) |",
+        "|---|---:|---:|---:|---:|---:|",
+        "| t1 | 0.0420 | 1.5e-3 | 6.3e-5 | 80.0 | 85.0* |",  # lr and wd from the configs, trailing zero kept
+        "| t2 | 0.0904 | 8.0e-5 | 7.3e-6 | 83.0* | 84.0 |",
+        "| t10 | 0.0500 | 1.0e-3 | 5.0e-5 | did not train | did not train |",  # by trial number, after t2
     ]
-    assert figures.VALUES["trials/s3-t2/wd"] == "4.2e-3"
-    assert figures.VALUES["trials/s3-t1/lr-wd"] == "7.3e-6"
-    assert "trials/s3-t3/gap-points" not in figures.VALUES  # an empty cell is no value
+    assert figures.VALUES["trials/t2/standard"] == "83.0"  # the number alone, without the marker of the table
+    assert figures.VALUES["trials/t1/lr-wd"] == "6.3e-5"
+    config = json.loads((tmp_path / "R3-t2" / "config.json").read_text())
+    (tmp_path / "R3-t2" / "config.json").write_text(json.dumps({**config, "lr": 0.0905}))
+    with pytest.raises(ValueError, match="trial t2 needs one run per model with the same lr and wd"):
+        figures.trials("trials-2", groups, tmp_path, tmp_path / "f")
 
 
 def test_welch_t_test_matches_a_hand_computation(tmp_path, figures):
@@ -1404,7 +1420,7 @@ def test_report_follows_the_test_protocol_fixed_at_gate_g5(tmp_path, figures):
         write_eval(tmp_path, f"R6-nose-s{seed}", "val", 0.85)
     options = ["--out-dir", str(tmp_path), "--figures-dir", str(tmp_path / "f")]
     for command in figures.REPORT:
-        if command[0] in ("results", "welch", "confusion"):  # the curves and ablations need no evaluation
+        if command[0] in ("results", "welch", "confusion", "baselines"):  # the curves and ablations need no evaluation
             figures.run(figures.parse_args([*options, *command]), echo=False)
     values = figures.VALUES
     headline = {"welch-finals": ("s5-w0.5-mirror", "r5-k2-plain"), "welch-11m": ("s5-w1-plain", "r5-k2-plain"),
@@ -1421,6 +1437,34 @@ def test_report_follows_the_test_protocol_fixed_at_gate_g5(tmp_path, figures):
         assert f"val-results/{row}/mean-class-acc" in values
     for name in ("val-confusion-r5-k2", "val-confusion-r6-nose"):  # H4 reads the plain validation recall of both
         assert f"{name}-recall/gold/class-plain" in values
+    # the paper comparison shows each final in its headline variant only, to 2 decimals: S5-w0.5 mirror is
+    # 0.78 + seed / 100 + 0.01 (plain would be 80.00), R5-k2 plain 0.84 + seed / 100 (mirror would be 87.00)
+    for row, text in (("s5-w0.5-mirror", "81.00 ± 1.00"), ("r5-k2-plain", "86.00 ± 1.00")):
+        assert values[f"baselines/{row}/mean-class-acc"] == figures.tex(text), row
+    assert [key for key in values if key.startswith("baselines/") and key.endswith("/model")] == [
+        f"baselines/{row}/model" for row in ("efficientnet-b3", "resnet50", "efficientnet-b0", "resnet18", "vgg11",
+                                               "vgg16", "densenet121", "s5-w0.5-mirror", "r5-k2-plain")]
+
+
+def test_paper_baselines_are_the_values_of_the_dataset_card(figures):
+    """The published baselines are written once in figures.py and once in the dataset card; they must not drift."""
+    card = (Path(figures.ROOT) / "docs" / "dataset-card.md").read_text(encoding="utf-8")
+    section = card.split("## Reference results from the paper\n")[1].split("\n## ")[0]
+    table = re.findall(r"^\| ([^|]+?) \| (\d+\.\d\d)% \|$", section, re.MULTILINE)
+    assert table == [(model, f"{accuracy:.2f}") for model, accuracy in figures.PAPER_BASELINES.items()]
+
+
+def test_baselines_table_lists_the_paper_as_published_and_each_group_in_its_variant(tmp_path, figures):
+    for seed, accuracy in ((1, 0.80), (2, 0.82)):
+        write_run(tmp_path, f"S5-s{seed}")
+        write_eval(tmp_path, f"S5-s{seed}", "test", accuracy)
+    markdown = figures.baselines("b", [("S", ["S5-s*"])], ["mirror"], tmp_path, tmp_path / "f")
+    published = [f"| {model} | ImageNet-pretrained | {accuracy:.2f} |"
+                 for model, accuracy in figures.PAPER_BASELINES.items()]
+    # mirror is plain + 1 point in write_eval: 81 and 83, so 82.00 ± 1.41, to the 2 decimals of the paper
+    assert markdown.splitlines()[2:] == [*published, "| S, mirror | from scratch | 82.00 ± 1.41 |"]
+    with pytest.raises(ValueError, match="one --variant per group"):
+        figures.baselines("c", [("S", ["S5-s*"])], ["mirror", "plain"], tmp_path, tmp_path / "f")
 
 
 def test_report_names_only_recorded_runs(figures):
@@ -1459,3 +1503,19 @@ def test_report_builds_without_undefined_references_and_has_at_most_9_pages(tmp_
     assert "Warning--" not in (tmp_path / "report" / "report.blg").read_text(), "BibTeX warns about references.bib"
     pages = int(re.search(r"Output written on .*?\((\d+) pages?,", log).group(1))
     assert pages <= 9, f"the report has {pages} pages; at most 9 are allowed, references and appendices included (REP-1)"
+
+
+def test_report_text_names_no_requirement_decision_or_work_package_id():
+    """The professor receives the report and the code, not docs/ (.gitattributes), so an ID such as METH-2, D-006
+    or WP-64 in the report text means nothing to him; LaTeX comments may keep them, and H1 to H5 are defined in the
+    report itself. The ID prefixes are those of docs/course/requirements.md."""
+    requirements = REPORT.parent.parent / "docs" / "course" / "requirements.md"
+    if not requirements.is_file():
+        pytest.skip("docs/ is not part of the delivery")
+    prefixes = sorted(set(re.findall(r"^\| ([A-Z]+)-\d+ \|", requirements.read_text(), re.MULTILINE)))
+    assert {"MOD", "METH", "REP"} <= set(prefixes)  # the table of requirements was read
+    identifier = re.compile(r"\b(?:(?:" + "|".join(prefixes) + r")-\d+|D-\d{3}|WP-\d+)")
+    for path in [REPORT, *sorted((REPORT.parent / "sections").glob("*.tex"))]:
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            text = re.sub(r"(?<!\\)%.*", "", line)  # a LaTeX comment runs from an unescaped % to the end of the line
+            assert not identifier.search(text), f"{path.name}:{number} names {identifier.search(text)[0]}: {text}"
