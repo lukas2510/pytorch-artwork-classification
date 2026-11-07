@@ -1070,7 +1070,8 @@ def test_curves_record_the_values_of_each_group_over_its_runs_that_trained(tmp_p
     assert "final/mixed/lr" not in values and "final/mixed/weight-decay" not in values
     assert values["final/mixed/params"] == "1,000" and values["final/mixed/best-val-acc"] == "35.0 $\\pm$ 21.2"
     figures.curves("alone", [("R5", ["R5-s0"])], tmp_path, tmp_path / "f")
-    assert figures.VALUES["alone/r5/lr"] == "0.0621" and figures.VALUES["alone/r5/weight-decay"] == r"$2.2\times10^{-3}$"
+    assert figures.VALUES["alone/r5/lr"] == "0.0621"
+    assert figures.VALUES["alone/r5/weight-decay"] == r"$2.2\times10^{-3}$"  # a power of ten in the PDF
     assert figures.VALUES["alone/r5/best-val-acc"] == "50.0"  # a single run: no ± of nothing
     with pytest.raises(ValueError, match="the value final/s5-w-1-2/params is written twice"):
         figures.curves("final", [("S5, w = 1/2", ["S5-s*"])], tmp_path, tmp_path / "f")
@@ -1150,7 +1151,7 @@ def test_trials_table_joins_the_searches_by_trial_and_marks_each_chosen_trial(tm
         "| t10 | 0.0500 | 1.0e-3 | 5.0e-5 | did not train | did not train |",  # by trial number, after t2
     ]
     assert figures.VALUES["trials/t2/standard"] == "83.0"  # the number alone, without the marker of the table
-    assert figures.VALUES["trials/t1/lr-wd"] == r"$6.3\times10^{-5}$"  # the Markdown keeps 6.3e-5, the PDF a power of ten
+    assert figures.VALUES["trials/t1/lr-wd"] == r"$6.3\times10^{-5}$"  # the Markdown above keeps 6.3e-5
     assert r"$1.5\times10^{-3}$ & $6.3\times10^{-5}$" in (tmp_path / "f" / "trials.tex").read_text()
     config = json.loads((tmp_path / "R3-t2" / "config.json").read_text())
     (tmp_path / "R3-t2" / "config.json").write_text(json.dumps({**config, "lr": 0.0905}))
