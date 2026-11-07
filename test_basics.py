@@ -183,7 +183,8 @@ def test_run_record(tmp_path):
         "commit", "dirty", "argv", "python", "torch", "torchvision", "cuda", "cudnn", "gpu", "host", "slurm_job_id",
         "start_time",
     }
-    assert re.fullmatch("[0-9a-f]{40}", meta["commit"]) and isinstance(meta["dirty"], bool)
+    assert re.fullmatch("[0-9a-f]{40}", meta["commit"])
+    assert {key: meta[key] for key in ("commit", "dirty")} == train.git_info()  # dirty is None in a git archive copy
     assert meta["argv"] == argv
     with pytest.raises(SystemExit):  # an existing record is never overwritten
         train.start_run(args, argv)
@@ -206,7 +207,8 @@ def test_run_record(tmp_path):
     assert files == ["config.json", "history.csv", "meta.json", "metrics.json"]  # no .tmp file is left
 
 
-def test_git_info(tmp_path):
+def test_git_info(tmp_path, monkeypatch):
+    monkeypatch.setattr(train, "EXPORTED_COMMIT", "$Format:%H$")  # as in a checkout, also when run in the delivery
     with pytest.raises(RuntimeError, match="git checkout"):  # never a record without its commit
         train.git_info(tmp_path)
 
@@ -227,6 +229,21 @@ def test_git_info(tmp_path):
     assert train.git_info(tmp_path)["dirty"] is True
     with pytest.raises(RuntimeError, match="top directory"):
         train.git_info(tmp_path / "results")
+    # In a checkout, git decides even when the line is filled in.
+    monkeypatch.setattr(train, "EXPORTED_COMMIT", "a" * 40)
+    assert train.git_info(tmp_path)["commit"] != "a" * 40
+
+
+def test_git_info_of_a_copy_made_by_git_archive(tmp_path, monkeypatch):
+    """The delivery is made with git archive and has no .git; it records the commit git archive wrote into train.py."""
+    if train.EXPORTED_COMMIT.startswith("$"):  # a checkout: .gitattributes must ask git archive to fill in the line
+        attribute = subprocess.run(["git", "check-attr", "export-subst", "--", "train.py"], cwd=train.ROOT,
+                                   capture_output=True, text=True, check=True).stdout
+        assert attribute == "train.py: export-subst: set\n"
+    else:  # the delivery: git archive has filled it in
+        assert re.fullmatch("[0-9a-f]{40}", train.EXPORTED_COMMIT)
+    monkeypatch.setattr(train, "EXPORTED_COMMIT", "a" * 40)
+    assert train.git_info(tmp_path) == {"commit": "a" * 40, "dirty": None}  # whether it was changed is unknown
 
 
 def test_test_split_is_locked(tmp_path):
