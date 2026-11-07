@@ -740,10 +740,6 @@ def run(args, echo=True):
         markdown = trials(args.name, args.groups, args.out_dir, args.figures_dir)
         if echo:
             print(markdown, end="")
-    elif args.command == "trials":
-        markdown = trials(args.name, args.patterns, args.out_dir, args.figures_dir)
-        if echo:
-            print(markdown, end="")
     elif args.command == "welch":
         result = welch(args.name, args.groups, args.metric or ["best_val_acc"], args.out_dir, args.figures_dir)
         if echo:

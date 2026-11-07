@@ -1381,7 +1381,7 @@ def test_report_makes_every_figure_table_and_value_from_synthetic_records(tmp_pa
     run_ids = set()
     for command in figures.REPORT:
         args = figures.parse_args(command)
-        patterns = args.patterns if args.command in ("confusion", "trials") else [p for _, ps in args.groups for p in ps]
+        patterns = args.patterns if args.command == "confusion" else [p for _, ps in args.groups for p in ps]
         for pattern in patterns:  # a glob such as S5-w1-s* stands for the seeds 1 to 3
             run_ids |= {pattern.replace("*", str(seed)) for seed in (1, 2, 3)} if "*" in pattern else {pattern}
     for number, run_id in enumerate(sorted(run_ids)):
@@ -1470,7 +1470,7 @@ def test_baselines_table_lists_the_paper_as_published_and_each_group_in_its_vari
 def test_report_names_only_recorded_runs(figures):
     for command in figures.REPORT:
         args = figures.parse_args(command)
-        patterns = args.patterns if args.command in ("confusion", "trials") else [p for _, ps in args.groups for p in ps]
+        patterns = args.patterns if args.command == "confusion" else [p for _, ps in args.groups for p in ps]
         figures.expand(patterns)  # a pattern without a run record in results/ fails
 
 
