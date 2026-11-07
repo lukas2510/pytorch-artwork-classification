@@ -35,7 +35,7 @@ As the finals differ in architecture and, by a factor of about four, in size, th
 H1 holds on the test split by the rule fixed for it: the residual CNN at $k = 1$ minus the standard CNN at $w = 1$ is \val{welch-h1/difference} points ($p = \val{welch-h1/r5-k1-plain/p}$).
 On validation the same six runs did not support it, with the same number of correct images (Section~\ref{sec:residual-ablations}), and we report both.
 They can differ for two reasons, neither tested here: the test split has 15,657 images against 1,450 and resolves smaller differences, and a validation accuracy is the best of 100 epochs on the images that chose the checkpoint.
-All four $p$ are below 0.05 despite the low power of three seeds, because the seed spread on the test split is small.
+All four $p$ are below 0.05 despite only three seeds, as the seed spread on the test split is small.
 
 \begin{table}[t]
 \centering
