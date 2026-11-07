@@ -188,7 +188,7 @@ A run ID is `<model><step>[-variant][-s<seed>|-t<trial>]`, for example `S1`, `S3
 
 The test split decides nothing: architectures, hyperparameters, epochs and model selection use only the training and validation splits.
 `data.split_rows("test")` raises a `PermissionError` unless the file `TEST_UNLOCKED` exists in the repository.
-That file was committed once, after the final models were fixed (the tag `g5-freeze`, the commit that froze them before the test evaluation), so in the repository the date of its commit records when the test split was opened (`git log --diff-filter=A -- TEST_UNLOCKED`).
+That file was committed once, after the final models were fixed (the tag `g5-freeze`, the commit that froze them before the test evaluation; the file calls that point gate G5), so in the repository the date of its commit records when the test split was opened (`git log --diff-filter=A -- TEST_UNLOCKED`).
 `test_basics.py` checks the lock against a missing file of its own, so the check still runs after the opening.
 
 ## Evaluation and figures

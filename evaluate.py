@@ -1,7 +1,7 @@
-"""Evaluate the best checkpoint of a run and write eval_<split>.json to its record (D-006, D-007).
+"""Evaluate the best checkpoint of a run and write eval_<split>.json to its record.
 
 Example: python evaluate.py --run-id S5-s0             (validation; train.py already does this after every run)
-         python evaluate.py --run-id S5-s0 --split test  (once per final model, only after gate G5)
+         python evaluate.py --run-id S5-s0 --split test  (once per final model, after the models are fixed)
 """
 
 import argparse
@@ -20,7 +20,7 @@ import data
 import models
 
 ROOT = Path(__file__).resolve().parent
-# The keys of config.json that rebuild the network (m2-contracts.md, models.py).
+# The keys of config.json that rebuild the network (models.build_model).
 MODEL_KEYS = ("model", "width", "dropout", "se", "shortcuts", "batch_norm")
 
 
@@ -54,7 +54,7 @@ def predict(model, loader, device, amp):
 
 
 def scores(log_probs, labels, class_names):
-    """The D-007 metrics of one set of predictions; the confusion matrix has a row per true class."""
+    """The metrics of one set of predictions; the confusion matrix has a row per true class."""
     predictions = log_probs.argmax(dim=1)
     n_classes = len(class_names)
     confusion = torch.zeros(n_classes, n_classes, dtype=torch.long)
@@ -81,8 +81,9 @@ def scores(log_probs, labels, class_names):
 def evaluate_run(run_dir, split="val", *, data_dir=None, workers=8, loader=None, device=None):
     """Evaluate best.pt of the run record in run_dir on one split and write eval_<split>.json.
 
-    The test split is evaluated once per final model (invariant 2): it goes through data.split_rows, which refuses
-    it until TEST_UNLOCKED exists, and eval_test.json is claimed before the evaluation and never overwritten.
+    The test split is evaluated once per final model, after the models are fixed, so that it decides nothing: it goes
+    through data.split_rows, which refuses it until TEST_UNLOCKED exists, and eval_test.json is claimed before the
+    evaluation and never overwritten.
     The data directory, the toy flag and the batch size come from config.json unless given.
     """
     run_dir = Path(run_dir)
@@ -124,7 +125,7 @@ def evaluate_run(run_dir, split="val", *, data_dir=None, workers=8, loader=None,
             "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "class_names": class_names,
             "plain": scores(plain, labels, class_names),
-            "mirror": scores(mirror, labels, class_names),  # mirror-image test-time averaging (D-006, REP-4)
+            "mirror": scores(mirror, labels, class_names),  # mirror-image test-time averaging
         }
         if split == "test":
             # The loader keeps the order of split_rows (no shuffling), so prediction i belongs to image i.

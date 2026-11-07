@@ -1,4 +1,4 @@
-"""The two networks trained from scratch: the standard CNN of D-001 (MOD-1) and the residual CNN of D-002 (MOD-2).
+"""The two networks trained from scratch: a standard CNN and a residual CNN.
 
 build_model takes the model keys of a run's config.json, so evaluate.py can rebuild the network of any run record.
 """
@@ -30,7 +30,7 @@ def conv_bn(in_channels, out_channels, batch_norm, kernel_size=3, stride=1):
 
 
 def standard_cnn(width, dropout, batch_norm, num_classes):
-    """D-001: a VGG-style pyramid; 256 px halve five times to 8 px, which the head flattens."""
+    """A VGG-style pyramid; 256 px halve five times to 8 px, which the head flattens."""
     layers, channels = [], 3
     for base in STANDARD_WIDTHS:
         for _ in range(2):
@@ -92,7 +92,7 @@ class BasicBlock(nn.Module):
 
 
 def residual_cnn(width, se, shortcuts, batch_norm, num_classes):
-    """D-002: a stem halves 256 px to 128 px; stages 2 to 4 halve it again in their first block, to 16 px."""
+    """A stem halves 256 px to 128 px; stages 2 to 4 halve it again in their first block, to 16 px."""
     channels = scaled(RESIDUAL_WIDTHS[0], width)
     layers = conv_bn(3, channels, batch_norm) + [nn.ReLU(inplace=True), nn.MaxPool2d(2)]
     for stage, base in enumerate(RESIDUAL_WIDTHS):

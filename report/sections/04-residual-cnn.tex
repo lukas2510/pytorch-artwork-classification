@@ -1,12 +1,11 @@
 % Residual CNN. Budget: 2 pages (4 columns), figures and tables included.
-% Covers: the architecture and why it is beyond standard (MOD-2, REP-3, D-002), its width factor coupled to the standard
-%   CNN (MOD-4), squeeze-and-excitation, the zero-initialized branches of the ablation without batch normalization;
-%   the underfitting and overfitting runs (METH-1, METH-2) and each refinement step (METH-3), with curves (REP-5, REP-6);
-%   H1 to H5 on validation (D-006); H1 on the test split is in the test results. Every choice justified (REP-2).
-% Draws on: docs/analysis/residual-cnn.md (R0 to R6), the S2 and S6 sections of docs/analysis/standard-cnn.md (H2, H5),
-%   docs/decisions.md D-002, D-005 and D-006. Every number is a \val of figures/values.tex (python figures.py report).
+% Covers: the architecture and why it is beyond standard, its width factor coupled to the standard
+%   CNN, squeeze-and-excitation, the zero-initialized branches of the ablation without batch normalization;
+%   the underfitting and overfitting runs and each refinement step, with curves;
+%   H1 to H5 on validation; H1 on the test split is in the test results. Every choice justified.
+% H2 and H5 compare with the overfitting run and the ablations of the standard CNN. Every number is a \val of figures/values.tex (python figures.py report).
 % The recipe, the input pipeline, mirror averaging, the methodology, its rules and the Welch test are in the setup chapter;
-%   this chapter applies them by reference. No repository-internal IDs in the text: the professor does not receive docs/.
+%   this chapter applies them by reference. No internal IDs of the project in the text: the professor does not receive the documents that define them.
 \section{Residual CNN}
 \label{sec:residual}
 

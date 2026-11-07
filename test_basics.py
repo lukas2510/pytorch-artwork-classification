@@ -90,7 +90,7 @@ RANGES = ["--lr-range", "0.01", "0.2", "--wd-range", "1e-5", "1e-3"]
 
 
 def test_defaults_are_frozen():
-    """Frozen at gate G2: a changed default would silently change what the older lines of experiments.sh run."""
+    """The defaults are frozen: a changed default would silently change what the older lines of experiments.sh run."""
     common = {
         "run_id": "S1", "seed": 0, "toy": False, "workers": 8, "data_dir": DATA_DIR, "out_dir": train.ROOT / "results",
         "width": 1.0, "batch_norm": True, "augment": False, "epochs": 10, "lr": 0.1, "weight_decay": 0.0,
@@ -250,7 +250,7 @@ def test_test_split_is_locked(tmp_path):
     csv_text = "Image file,Medium,Subset\na.jpg,Oil on canvas,train\nb.jpg,Woven fabric ,test\n"
     (tmp_path / "MAMe_dataset.csv").write_text(csv_text)
     unlock = tmp_path / "TEST_UNLOCKED"
-    with pytest.raises(PermissionError, match="invariant 2"):
+    with pytest.raises(PermissionError, match="locked until the final models are fixed"):
         split_rows("test", data_dir=tmp_path, unlock_file=unlock)
     assert split_rows("train", data_dir=tmp_path, unlock_file=unlock) == [(tmp_path / "data_256" / "a.jpg", 0)]
     unlock.touch()
@@ -735,9 +735,9 @@ def test_make_loader_refuses_a_locked_test_split(tmp_path, monkeypatch):
     for name in ("MAMe_dataset.csv", "MAMe_toy_dataset.csv"):  # so a broken lock fails fast, not on 15,657 images
         (tmp_path / name).write_text(csv_text)
     locked = functools.partial(data.split_rows, unlock_file=tmp_path / "TEST_UNLOCKED")  # missing, so locked
-    monkeypatch.setattr(data, "split_rows", locked)  # TEST_UNLOCKED of the repository exists since gate G5
+    monkeypatch.setattr(data, "split_rows", locked)  # TEST_UNLOCKED of the repository exists
     for toy in (False, True):
-        with pytest.raises(PermissionError, match="invariant 2"):
+        with pytest.raises(PermissionError, match="locked until the final models are fixed"):
             make_loader("test", 128, data_dir=tmp_path, toy=toy)
 
 
@@ -973,7 +973,7 @@ def test_a_locked_test_split_is_refused_without_a_claim(tmp_path, monkeypatch):
     write_record(tmp_path / "S5-s0")
     (tmp_path / "MAMe_dataset.csv").write_text("Image file,Medium,Subset\nb.jpg,Woven fabric ,test\n")
     locked = functools.partial(data.split_rows, unlock_file=tmp_path / "TEST_UNLOCKED")  # missing, so locked
-    monkeypatch.setattr(data, "split_rows", locked)  # TEST_UNLOCKED of the repository exists since gate G5
+    monkeypatch.setattr(data, "split_rows", locked)  # TEST_UNLOCKED of the repository exists
     with pytest.raises(PermissionError):
         evaluate.evaluate_run(tmp_path / "S5-s0", "test", data_dir=tmp_path)  # a broken lock fails fast here
     assert not (tmp_path / "S5-s0" / "eval_test.json").exists()
@@ -1142,7 +1142,7 @@ def test_ablation_table(tmp_path, figures):
                                 tmp_path / "f")
     assert markdown.splitlines()[2:] == [
         "| Final | 2 | 71.0 ± 1.4 | 12.0 ± 2.8 |  |",  # sd of (70, 72) is sqrt(2), of (10, 14) is 2 sqrt(2)
-        "| No augmentation | 3 | 66.0 ± 1.0 | 30.0 ± 0.0 | -5.00 |",  # D-006 states its margins to 0.01
+        "| No augmentation | 3 | 66.0 ± 1.0 | 30.0 ± 0.0 | -5.00 |",  # the margins of the selection rules to 0.01
     ]
     assert r"71.0 $\pm$ 1.4" in (tmp_path / "f" / "ablation.tex").read_text()
 
@@ -1265,7 +1265,7 @@ def test_index_has_one_row_per_run_and_shows_diverged(tmp_path, figures):
 
 def test_index_marks_a_run_whose_last_training_loss_is_at_chance_level_as_collapsed(tmp_path, figures):
     chance = math.log(29)  # the cross-entropy of a uniform guess over the 29 classes
-    write_run(tmp_path, "S3-t1", train_loss=(3.46, chance))  # as S1-w0.03125-drop0.5 in M3
+    write_run(tmp_path, "S3-t1", train_loss=(3.46, chance))  # as S1-w0.03125-drop0.5
     write_run(tmp_path, "S3-t2", train_loss=(chance, 0.95 * chance))  # on the threshold
     write_run(tmp_path, "S3-t3", train_loss=(chance, 0.95 * chance - 0.001))  # just below: it began to learn
     write_run(tmp_path, "S3-t4", val_acc=(), diverged=True)  # no finished epoch, nothing to judge
@@ -1339,7 +1339,7 @@ def test_summed_confusion_top_confusions_and_class_groups(tmp_path, figures):
     assert top[2:5] == ["| Etching | Engraving | 5 | 17.2 |", "| Etching | Gold | 4 | 13.8 |",
                         "| Gold | Bronze | 1 | 4.8 |"]
     assert top[0].startswith("| True class (plain) |")  # the variant is named
-    # ten rows, the last seven of them zeros, in the order of class_names, true class first (D-007)
+    # ten rows, the last seven of them zeros, in the order of class_names, true class first
     assert len(top) == 2 + 10 and top[5] == "| Albumen photograph | Bronze | 0 | 0.0 |"
     groups = (tmp_path / "f" / "c-groups.md").read_text()
     # prints: recall 20/29 for Etching and 1 for the other 7; of its 9 errors, 5 stay in the group
@@ -1426,9 +1426,10 @@ def test_report_makes_every_figure_table_and_value_from_synthetic_records(tmp_pa
 
 
 def test_report_follows_the_test_protocol_fixed_at_gate_g5(tmp_path, figures):
-    """D-006 and D-007: the finals in their headline variants (S5-w0.5 mirror, R5-k2 plain), the matched-size pairs
-    and H1 in plain, the error analysis on the summed confusion of the three seeds in the headline variant. In the
-    synthetic records mirror is plain + 1 point, so a Welch test on the wrong variant gives another mean."""
+    """The protocol fixed before the test evaluation: the finals in their headline variants (S5-w0.5 mirror, R5-k2
+    plain), the matched-size pairs and H1 in plain, the error analysis on the summed confusion of the three seeds in
+    the headline variant. In the synthetic records mirror is plain + 1 point, so a Welch test on the wrong variant
+    gives another mean."""
     seeds = {"S5-w1": 0.80, "S5-w0.5": 0.78, "R5-k2": 0.84, "R5-k1": 0.82}
     for model, accuracy in seeds.items():
         for seed in (1, 2, 3):
@@ -1522,7 +1523,7 @@ REPORT = Path(__file__).resolve().parent / "report" / "report.tex"
 
 @pytest.mark.skipif(shutil.which("latexmk") is None, reason="LaTeX (latexmk) is not installed")
 def test_report_builds_without_undefined_references_and_has_at_most_9_pages(tmp_path):
-    """REP-1: at most 9 pages, references and appendices included. It makes the figures, tables and values from the
+    """At most 9 pages, references and appendices included. It makes the figures, tables and values from the
     run records into tmp_path, as the README's build does into figures/, so it never reads a stale figures/."""
     root = REPORT.parent.parent
     made = subprocess.run([sys.executable, "figures.py", "--figures-dir", str(tmp_path / "figures"), "report"],
@@ -1542,18 +1543,17 @@ def test_report_builds_without_undefined_references_and_has_at_most_9_pages(tmp_
     # An undefined citation or reference prints as [?] or ?? in the PDF and is only a warning to LaTeX.
     assert "undefined" not in log, re.findall(r"LaTeX Warning: [^.]*undefined", log)
     assert "multiply defined" not in log, re.findall(r"LaTeX Warning: [^.]*multiply defined", log)
-    # The figure widths of CONTRACTS.md (\columnwidth, \textwidth) exist to avoid an overflow into the margin.
+    # The figure widths (\columnwidth, \textwidth) exist to avoid an overflow into the margin.
     assert "Overfull \\hbox" not in log, re.findall(r"Overfull \\hbox \([^)]*\)[^.]*", log)
     assert "Warning--" not in (tmp_path / "report" / "report.blg").read_text(), "BibTeX warns about references.bib"
     pages = int(re.search(r"Output written on .*?\((\d+) pages?,", log).group(1))
-    assert pages <= 9, f"the report has {pages} pages; at most 9 are allowed, references and appendices included (REP-1)"
+    assert pages <= 9, f"the report has {pages} pages; at most 9 are allowed, references and appendices included"
 
 
 def test_report_text_names_no_requirement_decision_or_work_package_id():
-    """The professor receives the report and the code, not docs/ (.gitattributes), so an ID such as METH-2, D-006
-    or WP-64 in the report text means nothing to him; LaTeX comments may keep them, and H1 to H5 are defined in the
-    report itself. The ID prefixes are those of docs/course/requirements.md, written here because the delivery has
-    no docs/ to read them from."""
+    """The professor receives the report and the code, not the project's planning documents (.gitattributes), so a
+    requirement, decision or work-package ID in the report text means nothing to him; H1 to H5 are defined in the
+    report itself. The ID prefixes are written here because the delivery does not contain the list of requirements."""
     identifier = re.compile(r"\b(?:(?:ADV|DATA|DEL|METH|MOD|REP)-\d+|D-\d{3}|WP-\d+)")
     for path in [REPORT, *sorted((REPORT.parent / "sections").glob("*.tex"))]:
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
