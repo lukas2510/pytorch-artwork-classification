@@ -209,6 +209,22 @@ python figures.py baselines baselines "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" --va
 python figures.py timing timing "Standard CNN=S5-w0.5-s*" "Residual CNN=R5-k2-s*"   # time per epoch and per run
 ```
 
+`report` also draws the learning curves of the steps whose figures the report shows or quotes; the other steps the report names are drawn by these commands:
+
+```sh
+python figures.py curves s0-learning-rate "lr 0.003=S0-lr0.003" "lr 0.01=S0-lr0.01" "lr 0.03=S0-lr0.03" "lr 0.1=S0-lr0.1"
+python figures.py curves r0-learning-rate "lr 0.003=R0-lr0.003" "lr 0.01=R0-lr0.01" "lr 0.03=R0-lr0.03" "lr 0.1=R0-lr0.1"
+python figures.py curves standard-w1-32 "S1-w0.03125, w = 1/32=S1-w0.03125" "S2, w = 1=S2"
+python figures.py curves standard-meth1-aug "S1-aug, w = 1/8, augmented=S1-aug" "S2, w = 1=S2"
+python figures.py curves standard-meth1-dropout "dropout 0.5=S1-w0.03125-drop0.5" \
+    "aug + dropout 0.5=S1-w0.03125-aug-drop0.5" "S2, w = 1=S2"
+python figures.py curves residual-meth1-aug "R1-aug, k = 1/8, augmented=R1-aug" "R2, k = 2=R2"
+python figures.py curves standard-search "S3-t8, chosen trial=S3-t8" "S2, no regularization=S2"
+python figures.py curves standard-capacity "S4, w = 0.5=S4" "S3-t8, w = 1=S3-t8"
+python figures.py curves standard-ablations-curves "S5-w0.5, final=S5-w0.5-s*" "No augmentation=S6-noaug-s*" \
+    "No dropout=S6-nodrop-s*" "No weight decay=S6-nowd-s*" "No batch normalization=S6-nobn-s*" --wide
+```
+
 `baselines` lists the seven ImageNet-pretrained baselines of the MAMe paper at 256x256 as published (`PAPER_BASELINES` in `figures.py`, the values of the [dataset card](docs/dataset-card.md#reference-results-from-the-paper)), then the mean per-class test accuracy of each group in the variant that `--variant` gives it, once per group.
 `timing` writes, as values only, the median time per epoch over all epochs of each group's runs (`history.csv`; the median, so that the cuDNN autotuning of the first epoch does not count) and the mean training time per run (`train_seconds`).
 

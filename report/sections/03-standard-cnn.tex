@@ -88,5 +88,5 @@ They keep the learning rate and weight decay tuned with all components, so they 
 As in the search, on convolutions followed by batch normalization weight decay mainly keeps the effective learning rate high~\cite{vanlaarhoven2017l2,zhang2019three}, while it still regularizes the linear layers of the head; that this explains the lower fit is not tested here.
 \item Without batch normalization the mean changes most, by \val{standard-ablations/no-batch-normalization/difference-to-first-row-points} points, with a gap close to the final's, so the network both fits the training set less and reaches a lower validation accuracy.
 \end{itemize}
-The records and learning curves of every run named here, the learning-rate runs and each ablation included, are in the delivered code (\texttt{figures.py} draws them).
+The records and learning curves of every run named here, the learning-rate runs and each ablation included, are in the delivered code, and its README gives the \texttt{figures.py} command that draws their curves.
 

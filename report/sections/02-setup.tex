@@ -37,7 +37,7 @@ A final uses it only if it raises its mean validation accuracy over three seeds;
 
 \emph{Methodology.}
 Overfitting is shown with the widest network ($w = 1$, $k = 2$) and no regularization, underfitting with a network at width factor 1/32, augmented in the standard CNN.
-Refinement adds augmentation and weight decay, with dropout in the standard and squeeze-and-excitation in the residual CNN, then searches learning rate and weight decay at random: eight trials of 100 epochs, drawn log-uniformly from $[0.01, 0.1]$ and $[5\times10^{-5}, 5\times10^{-3}]$, where trial tN draws the same pair for both models.
+Refinement adds augmentation and weight decay, with dropout in the standard and squeeze-and-excitation in the residual CNN, then searches learning rate and weight decay at random: eight trials of 100 epochs, drawn log-uniformly from $[0.01, 0.1]$ and $[5\times10^{-5}, 5\times10^{-3}]$, where trial $N$ (row tN of Table~\ref{tab:standard-search}) draws the same pair for both models.
 The learning-rate range holds the three best of four 20-epoch runs per model at rates from 0.003 to 0.1, and the weight-decay range is centred on the $5\times10^{-4}$ of WideResNet~\cite{zagoruyko2016wide}, as none of our runs had used weight decay yet; eight trials could not cover more hyperparameters.
 The trial with the highest validation accuracy wins, and a capacity check repeats it at a quarter of the parameters ($w = 0.5$, $k = 1$).
 
