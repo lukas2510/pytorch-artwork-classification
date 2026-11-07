@@ -1,4 +1,4 @@
-% Report of Practical Work 1 (MAMe), at most 9 pages including references and appendices (REP-1).
+% Report of Practical Work 1 (MAMe), at most 9 pages including references and appendices.
 % Build from the repository root: python figures.py report, then latexmk -pdf -cd report/report.tex
 % test_basics.py builds it and fails above 9 pages or on an undefined reference or citation.
 \documentclass[conference,a4paper]{IEEEtran}
@@ -9,8 +9,8 @@
 \usepackage{cite}          % sorts and compresses citations, [1]-[3], as IEEEtran.bst expects
 \usepackage{microtype}     % tighter line breaking, more text within the 9 pages
 
-% Numbers in the text (CONTRACTS.md): figures.py writes figures/values.tex, one \setval{<key>}{<text>} per value,
-% and the text writes \val{<key>}; an unknown key stops the build, so no number is typed by hand (invariant 3).
+% Numbers in the text: figures.py writes figures/values.tex, one \setval{<key>}{<text>} per value,
+% and the text writes \val{<key>}; an unknown key stops the build, so no number is typed by hand.
 \newcommand{\setval}[2]{\expandafter\def\csname val@#1\endcsname{#2}}
 \newcommand{\val}[1]{\ifcsname val@#1\endcsname\csname val@#1\endcsname\else\errmessage{unknown value #1: run python figures.py report}\fi}
 \input{../figures/values.tex}

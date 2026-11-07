@@ -1,20 +1,20 @@
 % Shared setup. Budget: 0.75 pages.
-% Covers: every detail of training and test (REP-4): input at 256x256, training-set normalization and augmentation (D-004),
+% Covers: every detail of training and test: input at 256x256, training-set normalization and augmentation,
 %   cross-entropy, SGD with Nesterov momentum, batch size, warmup and cosine schedule, He initialization, mixed precision,
-%   100 epochs (D-005); mirror averaging and when it is used (D-006, REP-4); the methodology shared by both models:
-%   underfit, overfit, refine (METH-1 to METH-3), the random search, the size rule, 3 seeds, the ablations, the
-%   validation noise of 1.3 points, the Welch t-test (D-006); hardware and time per epoch (ADV-1); the justification of each (REP-2, REP-5).
+%   100 epochs; mirror averaging and when it is used; the methodology shared by both models:
+%   underfit, overfit, refine, the random search, the size rule, 3 seeds, the ablations, the
+%   validation noise of 1.3 points, the Welch t-test; hardware and time per epoch; the justification of each.
 %   The model chapters refer to this one by Section~\ref{sec:setup} and only apply it.
-% Draws on: docs/decisions.md D-004 to D-007, README.md (Training, Evaluation and figures), train.py, data.py, models.py, evaluate.py.
+% Draws on: README.md (Training, Evaluation and figures), train.py, data.py, models.py, evaluate.py.
 % Sources: Sutskever et al. 2013 (Nesterov momentum), Goyal et al. 2017 (warmup), Loshchilov and Hutter 2017 (cosine),
 %   He et al. 2015 (initialization), Zagoruyko and Komodakis 2016 (flips and random crops after a reflection
 %   padding of 4 px on 32x32 CIFAR images, page 6 of arXiv v4; weight decay 5e-4, page 12), Welch 1947, PyTorch, the course slides
 %   (page 71: SGD, augmentation, initialization heuristics, averaging of test predictions; page 119: momentum 0.9, He initialization,
 %   learning rate divided on a validation plateau; page 133: the WideResNet recipe, Nesterov, batch 128, reflection padding).
-%   The 16 px padding of D-004 is not from WideResNet (it pads by 4 px); only the method is: 16 px is a moderate shift that was not tuned.
-% Typed numbers are design inputs equal to their source in the code or docs/decisions.md: the split and image sizes, 23% (1 - (224/256)^2),
+%   The 16 px padding is not from WideResNet (it pads by 4 px); only the method is: 16 px is a moderate shift that was not tuned.
+% Typed numbers are design inputs, not results, and equal to their source in the code: the split and image sizes, 23% (1 - (224/256)^2),
 %   the jitter factors, momentum, batch size, 5 warmup epochs, 100 epochs, the search ranges and 8 trials, the learning-rate grid of the
-%   20-epoch runs, the seeds, the 1.3-point threshold (the standard error of one validation accuracy, at most sqrt(0.25 / 1450) = 0.0131, fixed in D-006 before the first run), alpha. Measured times are \val (figures.py timing: the finals and the benchmark S0-bench, R0-bench).
+%   20-epoch runs, the seeds, the 1.3-point threshold (the standard error of one validation accuracy, at most sqrt(0.25 / 1450) = 0.0131, fixed before the first run), alpha. Measured times are \val (figures.py timing: the finals and the benchmark S0-bench, R0-bench).
 \section{Shared setup}
 \label{sec:setup}
 \emph{Input.}
