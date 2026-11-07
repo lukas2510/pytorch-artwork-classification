@@ -5,7 +5,7 @@
 #SBATCH --qos=acc_training
 #SBATCH --time=2-00:00:00
 #SBATCH --gres=gpu:1
-# One GPU is a quarter of a node; 20 cores are its share (docs/course/lab-and-cluster.md).
+# One GPU is a quarter of a node; 20 cores are its share (4 GPUs per node, BSC documentation).
 #SBATCH --cpus-per-task=20
 
 # No "module purge": it broke the activation of the environment on the cluster.

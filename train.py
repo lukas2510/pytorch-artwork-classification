@@ -1,8 +1,8 @@
-"""Train one run of the study and write its run record to results/<run id>/ (invariant 3).
+"""Train one run of the study and write its run record to results/<run id>/, so that it can be reproduced.
 
 Example: python train.py --run-id S1 --model standard --width 0.125 --epochs 30 --lr 0.05
 The flags and their defaults are the contract of experiments.sh; test_defaults_are_frozen keeps the defaults fixed.
-The recipe is D-005: cross-entropy, SGD with Nesterov momentum, linear warmup then cosine decay, bfloat16 on CUDA.
+The recipe: cross-entropy, SGD with Nesterov momentum, linear warmup then cosine decay, bfloat16 on CUDA.
 """
 
 import argparse
@@ -231,7 +231,7 @@ def save_checkpoint(model, path):
 
 
 def learning_rate(step, steps_per_epoch, args):
-    """Learning rate of iteration `step`, counted from 0 over the run: linear warmup, then cosine decay to 0 (D-005)."""
+    """Learning rate of iteration `step`, counted from 0 over the run: linear warmup, then cosine decay to 0."""
     warmup = args.warmup_epochs * steps_per_epoch
     if step < warmup:
         return args.lr * (step + 1) / warmup  # step + 1, so that the first iteration does not have a learning rate of 0
@@ -298,7 +298,7 @@ def main():
         args.model, args.width, dropout=args.dropout, se=args.se, shortcuts=args.shortcuts, batch_norm=args.batch_norm
     ).to(device)
     n_params = models.count_parameters(model)
-    # Weight decay on all parameters, batch norm and biases included: the plain PyTorch way (D-005).
+    # Weight decay on all parameters, batch norm and biases included: the plain PyTorch way.
     optimizer = torch.optim.SGD(
         model.parameters(), lr=args.lr, momentum=args.momentum, nesterov=True, weight_decay=args.weight_decay
     )
@@ -318,7 +318,7 @@ def main():
             diverged = True
             print(f"epoch {epoch}: training loss {train_loss}, val loss {val_loss}, the run diverged", flush=True)
             break
-        if best is None or val_acc > best["val_acc"]:  # strictly higher: on a tie the earlier epoch stays (D-007)
+        if best is None or val_acc > best["val_acc"]:  # strictly higher: on a tie the earlier epoch stays
             best = dict(epoch=epoch, train_acc=train_acc, val_loss=val_loss, val_acc=val_acc)
             save_checkpoint(model, run_dir / "best.pt")
         seconds = round(time.perf_counter() - epoch_start, 1)
@@ -346,7 +346,7 @@ def main():
         "train_seconds": round(time.perf_counter() - start, 1),
         "diverged": diverged,
     })
-    # Every run evaluates its best checkpoint on the validation split, plain and mirror-averaged (D-006, D-007).
+    # Every run evaluates its best checkpoint on the validation split, plain and mirror-averaged.
     if (run_dir / "best.pt").exists():  # a run that diverged in its first epoch has none
         evaluate_run(run_dir, data_dir=args.data_dir, loader=val_loader, device=device)
 

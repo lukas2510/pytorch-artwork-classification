@@ -10,9 +10,9 @@ from torchvision.transforms import v2 as T
 from torchvision.transforms.v2 import functional as F
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
-# Committed only after gate G5, when the final models are fixed (invariant 2: the test set decides nothing).
+# Committed only once the final models were fixed, so that the test split decides nothing.
 UNLOCK_FILE = Path(__file__).resolve().parent / "TEST_UNLOCKED"
-# Per-channel mean and standard deviation of the 20,300 training images on the [0, 1] scale (D-004), from
+# Per-channel mean and standard deviation of the 20,300 training images on the [0, 1] scale, from
 # channel_stats; used for every split. test_basics.py recomputes them where the images are.
 MEAN = (0.619121, 0.586811, 0.541191)
 STD = (0.263803, 0.262615, 0.264140)
@@ -35,11 +35,11 @@ def read_metadata(data_dir=DATA_DIR, toy=False):
 
 
 def split_rows(split, data_dir=DATA_DIR, unlock_file=UNLOCK_FILE, toy=False):
-    """Return (image path, class index) for every image of one official split; the test split only after gate G5."""
+    """Return (image path, class index) for every image of one official split; the test split needs TEST_UNLOCKED."""
     if split not in ("train", "val", "test"):
         raise ValueError(f"unknown split {split!r}")
     if split == "test" and not Path(unlock_file).is_file():
-        raise PermissionError("The test split is locked until gate G5 (invariant 2); see the README.")
+        raise PermissionError("The test split stays locked until the final models are fixed (README, Test-split lock).")
     rows, class_names = read_metadata(data_dir, toy)
     index = {name: i for i, name in enumerate(class_names)}
     return [(path, index[name]) for path, name, subset in rows if subset == split]
@@ -67,7 +67,7 @@ def decoded_batches(paths, workers):
 def load_images(paths, workers=8):
     """Decode every image of a split once into memory (the training split is 4.0 GB of uint8).
 
-    Measured on ACC nodes (docs/course/lab-and-cluster.md): reading and decoding the files of the training split
+    Measured on the ACC nodes of MareNostrum 5: reading and decoding the files of the training split
     took 4 s (5,500 files/s) in one job and 21 s in another (48516723) with 20 cores, once per job; the loader then
     only augments and normalizes, and no epoch reads files again.
     """
@@ -95,7 +95,7 @@ def channel_stats(paths, workers=8):
     return tuple((mean / 255).tolist()), tuple((std / 255).tolist())
 
 
-# D-004 training augmentation of a float image in [0, 1], before normalizing; no hue change.
+# Training augmentation of a float image in [0, 1], before normalizing; no hue change.
 AUGMENT = T.Compose([
     T.RandomHorizontalFlip(),
     T.RandomCrop(256, padding=16, padding_mode="reflect"),

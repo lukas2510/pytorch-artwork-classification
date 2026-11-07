@@ -1,4 +1,4 @@
-"""Figures and tables of the report, made from the run records in results/ alone: no images, no GPU (REP-6).
+"""Figures and tables of the report, made from the run records in results/ alone: no images, no GPU.
 
 Examples:
   python figures.py report
@@ -46,7 +46,7 @@ INK, SECONDARY, GRID = "#0b0b0b", "#52514e", "#e1e0d9"
 # included at its own size, so the 8 pt text in the file is 8 pt on paper, the size of the captions.
 COLUMN_WIDTH, FULL_WIDTH = 252 / 72.27, 516 / 72.27
 # The class groups of the error analysis, a partition of the 29 classes by their names alone, fixed before the
-# test evaluation (D-007); the confusion matrix lists the classes in this order.
+# test evaluation; the confusion matrix lists the classes in this order.
 CLASS_GROUPS = {
     "prints": ["Engraving", "Etching", "Hand-colored engraving", "Hand-colored etching", "Lithograph",
                "Wood engraving", "Woodblock", "Woodcut"],
@@ -60,8 +60,7 @@ CLASS_GROUPS = {
 }
 # The ImageNet-pretrained baselines of the MAMe paper at 256x256, mean per-class test accuracy (%) as published:
 # Parés et al., arXiv:2007.13693 v3, Table 4, page 11, row R65k, column FS (fixed shape). One number per model, the
-# checkpoint of lowest validation loss; the paper gives no spread. In the order of the dataset card, which quotes them
-# (a test keeps the two equal).
+# checkpoint of lowest validation loss; the paper gives no spread. Highest first; test_basics.py checks the values.
 PAPER_BASELINES = {"EfficientNet-B3": 85.11, "ResNet50": 84.29, "EfficientNet-B0": 83.73, "ResNet18": 83.33,
                    "VGG11": 81.35, "VGG16": 81.20, "DenseNet121": 73.14}
 # Unit, scale and decimals of the metrics that are fractions; any other metric is shown as it is, with 3 decimals.
@@ -372,9 +371,10 @@ def fitted_legend(fig, handles):
 
 def ablation(name, groups, results=RESULTS, out=FIGURES):
     """Ablation table: best validation accuracy and train-validation gap at the best epoch, mean ± SD over seeds,
-    and the difference of the mean validation accuracy to the first group, to two decimals, as D-006 states the
-    margins of its rules. The first group is the reference: the final configuration of an ablation, the larger model
-    of a size rule (which may be the one the rule rejects), so the header names the first row, not the final."""
+    and the difference of the mean validation accuracy to the first group, to two decimals, so that its margin to
+    the 1.3-point threshold of the selection rules can be read. The first group is the reference: the final
+    configuration of an ablation, the larger model of a size rule (which may be the one the rule rejects), so the
+    header names the first row, not the final."""
     header = ["Configuration", "Runs", "Val. accuracy (%)", "Gap at best (points)", "Difference to first row (points)"]
     rows, means = [], []
     for label, runs in read_groups(groups, results):
@@ -391,7 +391,7 @@ def trials(name, groups, results=RESULTS, out=FIGURES):
     learning rate and weight decay in every model (train.py seeds it with random.Random(N)), so there is one row per
     trial number with lr and wd from config.json, which must agree across the models, their product, and the best
     validation accuracy of each model. Each model's chosen trial, the highest best validation accuracy among the
-    trials that trained (D-006), is marked with *; the value of that cell in values.tex is the number alone. A trial
+    trials that trained, is marked with *; the value of that cell in values.tex is the number alone. A trial
     that diverged or collapsed shows "did not train"."""
     groups = read_groups(groups, results)
     header = ["Trial", "lr", "wd", "lr × wd", *[f"{label} (%)" for label, _ in groups]]
@@ -438,7 +438,7 @@ def power(value):
 def welch(name, groups, metric_names=("best_val_acc",), results=RESULTS, out=FIGURES):
     """Welch's t-test (unequal variances, two-sided) between two groups of runs, as a table; returns t, df, p.
     metric_names holds one metric for both groups, or one per group, such as test.mirror.mean_class_accuracy
-    against test.plain.mean_class_accuracy: each final model in the variant chosen on validation (D-006)."""
+    against test.plain.mean_class_accuracy: each final model in the variant chosen on validation."""
     if len(groups) != 2:
         raise ValueError("the Welch t-test compares exactly two groups")
     if len(metric_names) not in (1, 2):
@@ -477,7 +477,7 @@ def welch(name, groups, metric_names=("best_val_acc",), results=RESULTS, out=FIG
 
 def results_table(name, groups, split="val", results=RESULTS, out=FIGURES):
     """Accuracy, mean per-class accuracy and macro-F1 of eval_<split>.json, mean ± SD over the runs of each group,
-    one row per group and variant (plain, and mirror for the mirror-image averaging of D-006); the number of runs
+    one row per group and variant (plain, and mirror for the mirror-image test-time averaging); the number of runs
     goes into the caption, so that the table fits one column."""
     header = ["Model", "Accuracy (%)", "Mean class acc. (%)", "Macro-F1 (%)"]
     rows = []
@@ -492,7 +492,7 @@ def results_table(name, groups, split="val", results=RESULTS, out=FIGURES):
 def baselines(name, groups, variants, results=RESULTS, out=FIGURES):
     """The pretrained baselines of the MAMe paper as published, then our groups trained from scratch: the mean
     per-class test accuracy, mean ± SD over the runs of each group in its variant (one per group, the headline
-    variant of each final, D-007), named in the row. A description, not a test: the paper gives one number per model."""
+    variant of each final), named in the row. A description, not a test: the paper gives one number per model."""
     if len(variants) != len(groups):
         raise ValueError(f"give one --variant per group: {len(groups)} groups, {len(variants)} variants")
     header = ["Model", "Training", "Mean class acc. (%)"]
@@ -505,8 +505,8 @@ def baselines(name, groups, variants, results=RESULTS, out=FIGURES):
 
 
 def timing(name, groups, results=RESULTS):
-    """The compute of each group on the hardware it ran on, as values <name>/<group>/<quantity> for the report
-    (ADV-1): the median epoch time over all epochs of its runs (history.csv; the median, so that the cuDNN autotuning
+    """The compute of each group on the hardware it ran on, as values <name>/<group>/<quantity> for the report:
+    the median epoch time over all epochs of its runs (history.csv; the median, so that the cuDNN autotuning
     of epoch 1 does not count) and the mean training time per run (train_seconds of metrics.json).
     Returns {label: (seconds per epoch, seconds per run)}."""
     times = {}
@@ -545,7 +545,7 @@ def confusion(name, patterns, split="val", variant="plain", results=RESULTS, out
     per-class recall. The colour scale is the square root of the fraction, so that confusions of a few percent stay
     visible. Also writes the tables <name>-top, the 10 largest off-diagonal counts, <name>-groups, per class
     group the mean recall of its classes and the share of its errors predicted inside the group, and <name>-recall,
-    the recall of each class (the diagonal) with its group (D-007).
+    the recall of each class (the diagonal) with its group.
     Returns the class names in that order and the fractions."""
     runs = [read_run(run_id, results) for run_id in expand(patterns, results)]
     names, counts = summed_confusion(runs, split, variant)
@@ -577,11 +577,11 @@ def confusion(name, patterns, split="val", variant="plain", results=RESULTS, out
     fig.colorbar(image, ax=ax, shrink=0.8, label="Fraction of the true class (square-root scale)")
     save(fig, name, out)
 
-    # ties broken by the order of class_names in the records, true class first (D-007)
+    # ties broken by the order of class_names in the records, true class first
     cells = sorted((-counts[i][j], order[i], order[j], i, j) for i in range(len(names)) for j in range(len(names))
                    if i != j)
     top = [[names[i], names[j], str(-count), f"{100 * -count / images[i]:.1f}"] for count, _, _, i, j in cells[:10]]
-    # the variant in the first header, as every table that shows a final in plain or both variants (D-007)
+    # the variant in the first header, as every table that shows a final in plain or both variants
     header = [f"True class ({variant})", "Predicted class", "Images", "Share (%)"]
     write_table(f"{name}-top", header, top, out, align="llrr",
                 keys=[str(rank) for rank in range(1, len(top) + 1)])  # rows named by rank: a class can occur twice
@@ -617,7 +617,7 @@ def cell(value, digits=4):
 
 
 def index(results=RESULTS):
-    """One Markdown row per run record, finished or not, with its main settings and results (wp13-design.md)."""
+    """One Markdown row per run record, finished or not, with its main settings and results ."""
     header = ["run", "model", "width", "aug", "dropout", "se", "shortcuts", "bn", "epochs", "lr", "wd", "best epoch",
               "best val", "gap", "last val", "val mirror", "params", "diverged", "collapsed", "state"]
     rows = []
@@ -638,16 +638,16 @@ def index(results=RESULTS):
     return "\n".join(lines + ["| " + " | ".join(row) + " |" for row in rows]) + "\n"
 
 
-# What `python figures.py report` makes for the report, one command line per entry, written as on the shell (the
-# analysis notes give the reason for each); add or remove entries here. Each entry makes a figure or table the report
-# includes or values it quotes with \val; a curves entry whose figure the report leaves out is there for its values
-# (parameters, epochs, accuracies of the text). Test numbers only after gate G5 (D-006).
+# What `python figures.py report` makes for the report, one command line per entry, written as on the shell; add or
+# remove entries here. Each entry makes a figure or table the report includes or values it quotes with \val; a curves
+# entry whose figure the report leaves out is there for its values (parameters, epochs, accuracies of the text).
+# Test numbers only once the final models were fixed.
 REPORT = [
-    # Underfitting and overfitting (METH-1, METH-2)
+    # Underfitting and overfitting
     ["curves", "standard-memorizes", "S1, w = 1/8=S1", "S2, w = 1=S2"],
     ["curves", "residual-memorizes", "R1, k = 1/8=R1", "R2, k = 2=R2"],
     ["curves", "residual-meth1", "R1-k0.03125, k = 1/32=R1-k0.03125", "R2, k = 2=R2"],
-    # Refinement: search, capacity check, the candidates and their size rule (METH-3)
+    # Refinement: search, capacity check, the candidates and their size rule
     ["curves", "residual-search", "R3-t6, chosen trial=R3-t6", "R2, no regularization=R2"],
     ["curves", "residual-capacity", "R4, k = 1=R4", "R3-t6, k = 2=R3-t6"],
     ["curves", "standard-candidates", "S5-w1, w = 1=S5-w1-s*", "S5-w0.5, w = 0.5=S5-w0.5-s*"],
@@ -658,7 +658,7 @@ REPORT = [
      "Residual=R3-t1,R3-t2,R3-t3,R3-t4,R3-t5,R3-t6,R3-t7,R3-t8"],
     ["curves", "standard-steps", "Underfitting, S1-w0.03125-aug=S1-w0.03125-aug", "Overfitting, S2=S2",
      "Search, S3-t8=S3-t8", "Final, S5-w0.5=S5-w0.5-s*", "--wide"],
-    # Ablations (REP-5)
+    # Ablations
     ["ablation", "standard-ablations", "S5-w0.5, final=S5-w0.5-s*", "No augmentation=S6-noaug-s*",
      "No dropout=S6-nodrop-s*", "No weight decay=S6-nowd-s*", "No batch normalization=S6-nobn-s*"],
     ["ablation", "residual-ablations", "R5-k2, final=R5-k2-s*", "No augmentation=R6-noaug-s*",
@@ -669,13 +669,13 @@ REPORT = [
     ["curves", "residual-ablations-architecture", "R5-k2, final=R5-k2-s*", "No squeeze-and-excitation=R6-nose-s*",
      "No shortcuts=R6-noshort-s*", "No batch normalization=R6-nobn-s*", "--wide"],
     ["curves", "residual-h3", "R5-k2, with shortcuts=R5-k2-s*", "R6-noshort, without shortcuts=R6-noshort-s*"],
-    # H4 on validation: the per-class recall of the final and of its ablation without squeeze-and-excitation (D-006)
+    # H4 on validation: the per-class recall of the final and of its ablation without squeeze-and-excitation
     ["confusion", "val-confusion-r5-k2", "R5-k2-s*", "--split", "val", "--variant", "plain"],
     ["confusion", "val-confusion-r6-nose", "R6-nose-s*", "--split", "val", "--variant", "plain"],
-    # Validation results of the four candidates, where the headline variant of each final was chosen (D-006)
+    # Validation results of the four candidates, where the headline variant of each final was chosen
     ["results", "val-results", "S5-w1=S5-w1-s*", "S5-w0.5=S5-w0.5-s*", "R5-k2=R5-k2-s*", "R5-k1=R5-k1-s*",
      "--split", "val"],
-    # Test results of the four candidates, seeds 1 to 3, and the Welch tests fixed at gate G5 (D-006, D-007)
+    # Test results of the four candidates, seeds 1 to 3, and the Welch tests fixed before the test evaluation
     ["results", "test-results", "S5-w1=S5-w1-s*", "S5-w0.5=S5-w0.5-s*", "R5-k2=R5-k2-s*", "R5-k1=R5-k1-s*",
      "--split", "test"],
     ["welch", "welch-finals", "S5-w0.5, mirror=S5-w0.5-s*", "R5-k2, plain=R5-k2-s*",
@@ -685,12 +685,12 @@ REPORT = [
     ["welch", "welch-2.8m", "S5-w0.5, plain=S5-w0.5-s*", "R5-k1, plain=R5-k1-s*",
      "--metric", "test.plain.mean_class_accuracy"],
     ["welch", "welch-h1", "R5-k1, plain=R5-k1-s*", "S5-w1, plain=S5-w1-s*", "--metric", "test.plain.mean_class_accuracy"],
-    # The finals in their headline variants next to the pretrained baselines of the MAMe paper (D-003, D-007)
+    # The finals in their headline variants next to the pretrained baselines of the MAMe paper
     ["baselines", "baselines", "S5-w0.5=S5-w0.5-s*", "R5-k2=R5-k2-s*", "--variant", "mirror", "--variant", "plain"],
-    # Time per epoch and per run of the finals on the GPU of their runs, for the setup chapter (ADV-1)
+    # Time per epoch and per run of the finals on the GPU of their runs, for the setup chapter
     ["timing", "timing", "Standard CNN=S5-w0.5-s*", "Residual CNN=R5-k2-s*"],
     ["timing", "bench", "Standard CNN=S0-bench", "Residual CNN=R0-bench"],  # the epoch timed before the study
-    # Error analysis of the finals in their headline variants, the sum over their three seeds (D-007)
+    # Error analysis of the finals in their headline variants, the sum over their three seeds
     ["confusion", "confusion-standard", "S5-w0.5-s*", "--split", "test", "--variant", "mirror"],
     ["confusion", "confusion-residual", "R5-k2-s*", "--split", "test", "--variant", "plain"],
 ]

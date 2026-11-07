@@ -7,7 +7,7 @@
 # Run it on the login node (ssh mn5) from ~/project1, a clean copy of origin/main (README, "Cluster").
 # Nothing is submitted unless every check passes, so a refused call costs no GPU time.
 
-# At most this many of our jobs wait or run on acc_training at a time (decided by Lukas and Moritz at gate G2): the QoS has
+# At most this many of our jobs wait or run on acc_training at a time (decided by Lukas and Moritz): the QoS has
 # no per-user limit, but all course users share its 16 nodes with 64 GPUs, and 8 is an eighth of that.
 # acc_debug needs no check of ours: SLURM allows one job per user there and denies the rest.
 MAX_TRAINING_JOBS=8
@@ -19,7 +19,7 @@ S0-toy                   acc_debug     00:10:00  --model standard --width 0.125 
 S0-toy-v2                acc_debug     00:10:00  --model standard --width 0.125 --toy --epochs 2 --warmup-epochs 1 --lr 0.05
 S0-bench                 acc_debug     00:30:00  --model standard --width 1 --epochs 3 --warmup-epochs 0 --lr 0.05 --augment
 R0-bench                 acc_debug     00:30:00  --model residual --width 2 --epochs 3 --warmup-epochs 0 --lr 0.05 --se --augment
-# Working learning rate (D-006, step 1): one grid for both models, 20 epochs in the overfitting configuration
+# Working learning rate: one grid for both models, 20 epochs in the overfitting configuration
 # (no augmentation, dropout, weight decay or SE, the defaults of train.py); the highest best_val_acc wins.
 S0-lr0.003               acc_training  00:40:00  --model standard --width 1 --epochs 20 --lr 0.003
 S0-lr0.01                acc_training  00:40:00  --model standard --width 1 --epochs 20 --lr 0.01
@@ -29,26 +29,26 @@ R0-lr0.003               acc_training  00:40:00  --model residual --width 2 --ep
 R0-lr0.01                acc_training  00:40:00  --model residual --width 2 --epochs 20 --lr 0.01
 R0-lr0.03                acc_training  00:40:00  --model residual --width 2 --epochs 20 --lr 0.03
 R0-lr0.1                 acc_training  00:40:00  --model residual --width 2 --epochs 20 --lr 0.1
-# Underfitting and overfitting by capacity (D-006, step 1, METH-1 and METH-2): S1 and R1 differ from S2 and R2 only in
-# the width; 100 epochs, the learning rate chosen from the runs above (docs/analysis), no regularization (the defaults).
+# Underfitting and overfitting by capacity: S1 and R1 differ from S2 and R2 only in
+# the width; 100 epochs, the learning rate chosen from the runs above, no regularization (the defaults).
 S1                       acc_training  01:30:00  --model standard --width 0.125 --epochs 100 --lr 0.03
 S2                       acc_training  01:30:00  --model standard --width 1 --epochs 100 --lr 0.03
 R1                       acc_training  01:30:00  --model residual --width 0.125 --epochs 100 --lr 0.03
 R2                       acc_training  01:30:00  --model residual --width 2 --epochs 100 --lr 0.03
-# S1 and R1 memorized the training set (99.99% and 97.2% training accuracy), so they do not underfit (METH-1, D-006):
+# S1 and R1 memorized the training set (99.99% and 97.2% training accuracy), so they do not underfit; instead:
 # a narrower network (w or k = 1/32, only the width differs from S2 and R2) and the w or k = 1/8 network with augmentation.
 S1-w0.03125              acc_training  01:30:00  --model standard --width 0.03125 --epochs 100 --lr 0.03
 R1-k0.03125              acc_training  01:30:00  --model residual --width 0.03125 --epochs 100 --lr 0.03
 S1-aug                   acc_training  01:30:00  --model standard --width 0.125 --augment --epochs 100 --lr 0.03
 R1-aug                   acc_training  01:30:00  --model residual --width 0.125 --augment --epochs 100 --lr 0.03
 # S1-w0.03125 still overfit (79% of its parameters sit in the fully connected head), so three more runs at w = 1/32
-# (METH-1, D-006): --dropout acts after the two hidden layers of the head (models.py), augmentation on the input.
+# with dropout, augmentation or both: --dropout acts after the two hidden layers of the head (models.py).
 S1-w0.03125-drop0.5      acc_training  01:00:00  --model standard --width 0.03125 --dropout 0.5 --epochs 100 --lr 0.03
 S1-w0.03125-aug          acc_training  01:00:00  --model standard --width 0.03125 --augment --epochs 100 --lr 0.03
 S1-w0.03125-aug-drop0.5  acc_training  01:00:00  --model standard --width 0.03125 --augment --dropout 0.5 --epochs 100 --lr 0.03
-# Refinement (D-006, step 2, METH-3): the overfitting models S2 and R2 with augmentation and weight decay, plus dropout 0.5
-# in the head of the standard CNN and squeeze-and-excitation in the residual CNN; a random search of 8 trials, where trial N
-# draws the learning rate and weight decay log-uniformly from the ranges of G3, the same values for both models (train.py).
+# Refinement: the overfitting models S2 and R2 with augmentation and weight decay, plus dropout 0.5 in the head of the
+# standard CNN and squeeze-and-excitation in the residual CNN; a random search of 8 trials, where trial N draws the
+# learning rate and weight decay log-uniformly from --lr-range and --wd-range, the same for both models (train.py).
 S3-t1                    acc_training  01:30:00  --model standard --width 1 --augment --dropout 0.5 --epochs 100 --trial 1 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
 S3-t2                    acc_training  01:30:00  --model standard --width 1 --augment --dropout 0.5 --epochs 100 --trial 2 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
 S3-t3                    acc_training  01:30:00  --model standard --width 1 --augment --dropout 0.5 --epochs 100 --trial 3 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
@@ -65,13 +65,14 @@ R3-t5                    acc_training  01:30:00  --model residual --width 2 --au
 R3-t6                    acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --trial 6 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
 R3-t7                    acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --trial 7 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
 R3-t8                    acc_training  01:30:00  --model residual --width 2 --augment --se --epochs 100 --trial 8 --lr-range 0.01 0.1 --wd-range 5e-5 5e-3
-# Capacity checks (D-006, step 2, METH-3): the chosen search trial of each model (the highest best_val_acc among the
-# trials that trained, docs/analysis) at about 2.8 million parameters, a quarter of S3 and R3: w = 0.5 and k = 1.
+# Capacity checks: the chosen search trial of each model (the highest best_val_acc among the
+# trials that trained) at about 2.8 million parameters, a quarter of S3 and R3: w = 0.5 and k = 1.
 # --lr and --weight-decay are copied from results/S3-t8/config.json and results/R3-t6/config.json; S4 and R4 are no trials.
 S4                       acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817
 R4                       acc_training  01:30:00  --model residual --width 1 --augment --se --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889
-# Final candidates (D-006, step 3, METH-3): the chosen search trial and its capacity check of each model, 3 seeds each;
-# the size rule of D-006 on the 3-seed means of best_val_acc fixes the final configuration (docs/analysis).
+# Final candidates: the chosen search trial and its capacity check of each model, 3 seeds each;
+# the size rule on the 3-seed means of best_val_acc fixes the final configuration: the smaller network, unless its
+# mean is more than 1.3 points (the validation noise) below that of the larger one.
 # Fresh seeds 1 to 3: seed 0 is in S3-t8, S4, R3-t6 and R4, and S3-t8 and R3-t6 were each chosen as the best of
 # 8 trials, so their seed-0 values may be biased upward. --lr and --weight-decay as in S4 and R4.
 S5-w1-s1                 acc_training  01:30:00  --model standard --width 1 --augment --dropout 0.5 --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 1
@@ -80,8 +81,8 @@ S5-w1-s3                 acc_training  01:30:00  --model standard --width 1 --au
 S5-w0.5-s1               acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 1
 S5-w0.5-s2               acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 2
 S5-w0.5-s3               acc_training  01:30:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 3
-# Ablations of the standard CNN (D-006, step 4, REP-5): the final configuration S5-w0.5 (the size rule on the 3-seed
-# means, docs/analysis) with exactly one component switched off per variant, 3 seeds each, the seeds of S5-w0.5.
+# Ablations of the standard CNN: the final configuration S5-w0.5 (the size rule on the 3-seed
+# means) with exactly one component switched off per variant, 3 seeds each, the seeds of S5-w0.5.
 S6-noaug-s1              acc_training  01:30:00  --model standard --width 0.5 --no-augment --dropout 0.5 --batch-norm --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 1
 S6-noaug-s2              acc_training  01:30:00  --model standard --width 0.5 --no-augment --dropout 0.5 --batch-norm --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 2
 S6-noaug-s3              acc_training  01:30:00  --model standard --width 0.5 --no-augment --dropout 0.5 --batch-norm --epochs 100 --lr 0.016854111370741966 --weight-decay 0.004203006638945817 --seed 3
@@ -100,8 +101,8 @@ R5-k2-s3                 acc_training  01:30:00  --model residual --width 2 --au
 R5-k1-s1                 acc_training  01:30:00  --model residual --width 1 --augment --se --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 1
 R5-k1-s2                 acc_training  01:30:00  --model residual --width 1 --augment --se --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 2
 R5-k1-s3                 acc_training  01:30:00  --model residual --width 1 --augment --se --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 3
-# Ablations of the residual CNN (D-006, step 4, REP-5): the final configuration R5-k2 (the size rule on the 3-seed means,
-# docs/analysis) with exactly one component switched off per variant, 3 seeds each, the seeds of R5-k2.
+# Ablations of the residual CNN: the final configuration R5-k2 (the size rule on the 3-seed means) with exactly
+# one component switched off per variant, 3 seeds each, the seeds of R5-k2.
 R6-noaug-s1              acc_training  01:30:00  --model residual --width 2 --no-augment --se --shortcuts --batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 1
 R6-noaug-s2              acc_training  01:30:00  --model residual --width 2 --no-augment --se --shortcuts --batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 2
 R6-noaug-s3              acc_training  01:30:00  --model residual --width 2 --no-augment --se --shortcuts --batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 3
