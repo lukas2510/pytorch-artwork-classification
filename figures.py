@@ -617,7 +617,7 @@ def cell(value, digits=4):
 
 
 def index(results=RESULTS):
-    """One Markdown row per run record, finished or not, with its main settings and results ."""
+    """One Markdown row per run record, finished or not, with its main settings and results."""
     header = ["run", "model", "width", "aug", "dropout", "se", "shortcuts", "bn", "epochs", "lr", "wd", "best epoch",
               "best val", "gap", "last val", "val mirror", "params", "diverged", "collapsed", "state"]
     rows = []

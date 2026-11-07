@@ -81,9 +81,9 @@ def scores(log_probs, labels, class_names):
 def evaluate_run(run_dir, split="val", *, data_dir=None, workers=8, loader=None, device=None):
     """Evaluate best.pt of the run record in run_dir on one split and write eval_<split>.json.
 
-    The test split is evaluated once per final model, so that it decides nothing: it goes through data.split_rows,
-    which refuses it until TEST_UNLOCKED exists, and eval_test.json is claimed before the evaluation and never
-    overwritten.
+    The test split is evaluated once per final model, after the models are fixed, so that it decides nothing: it goes
+    through data.split_rows, which refuses it until TEST_UNLOCKED exists, and eval_test.json is claimed before the
+    evaluation and never overwritten.
     The data directory, the toy flag and the batch size come from config.json unless given.
     """
     run_dir = Path(run_dir)
