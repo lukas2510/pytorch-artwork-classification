@@ -44,7 +44,7 @@ Without batch normalization seed 3 diverged; the rule reads the two seeds that t
 \caption{Underfitting and overfitting of the residual CNN: R1-k0.03125 at $k = 1/32$ and R2 at $k = 2$, both without regularization, one seed each.}
 \label{fig:residual-meth}
 \end{figure}
-The overfitting run R2 is the network at $k = 2$ without augmentation, weight decay or SE, at the learning rate \val{residual-memorizes/r2-k-2/lr} that four 20-epoch runs chose, as for the standard CNN (Section~\ref{sec:standard}).
+The overfitting run R2 is the network at $k = 2$ without augmentation, weight decay or SE, at the learning rate \val{residual-memorizes/r2-k-2/lr} that four 20-epoch runs chose, as for the standard CNN (Section~\ref{sec:standard-fitting}).
 It overfits (Fig.~\ref{fig:residual-meth}): its training accuracy reaches \val{residual-meth1/r2-k-2/last-train-acc}\%, while its validation loss stops improving after epoch \val{residual-meth1/r2-k-2/lowest-val-loss-epoch} and its validation accuracy stays near its best of \val{residual-meth1/r2-k-2/best-val-acc}\%.
 
 The planned underfitting run at $k = 1/8$ still fitted \val{residual-memorizes/r1-k-1-8/last-train-acc}\% of the training set against \val{residual-memorizes/r1-k-1-8/last-val-acc}\% on validation, which is overfitting, not high bias.
