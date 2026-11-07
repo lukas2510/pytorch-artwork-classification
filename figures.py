@@ -675,6 +675,9 @@ REPORT = [
     ["curves", "residual-ablations-architecture", "R5-k2, final=R5-k2-s*", "No squeeze-and-excitation=R6-nose-s*",
      "No shortcuts=R6-noshort-s*", "No batch normalization=R6-nobn-s*", "--wide"],
     ["curves", "residual-h3", "R5-k2, with shortcuts=R5-k2-s*", "R6-noshort, without shortcuts=R6-noshort-s*"],
+    # H4 on validation: the per-class recall of the final and of its ablation without squeeze-and-excitation (D-006)
+    ["confusion", "val-confusion-r5-k2", "R5-k2-s*", "--split", "val", "--variant", "plain"],
+    ["confusion", "val-confusion-r6-nose", "R6-nose-s*", "--split", "val", "--variant", "plain"],
     # Validation results of the four candidates, where the headline variant of each final was chosen (D-006)
     ["results", "val-results", "S5-w1=S5-w1-s*", "S5-w0.5=S5-w0.5-s*", "R5-k2=R5-k2-s*", "R5-k1=R5-k1-s*",
      "--split", "val"],
