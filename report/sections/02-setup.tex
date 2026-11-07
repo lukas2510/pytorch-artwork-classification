@@ -14,7 +14,7 @@
 %   The 16 px padding of D-004 is not from WideResNet (it pads by 4 px); only the method is: 16 px is a moderate shift that was not tuned.
 % Typed numbers are design inputs equal to their source in the code or docs/decisions.md: the split and image sizes, 23% (1 - (224/256)^2),
 %   the jitter factors, momentum, batch size, 5 warmup epochs, 100 epochs, the search ranges and 8 trials, the learning-rate grid of the
-%   20-epoch runs, the seeds, the 1.3-point threshold (the standard error of a difference of two accuracies near 0.85: sqrt(2 * 0.85 * 0.15 / 1450) = 0.0133, D-006), alpha. Measured times are \val (figures.py timing: the finals and the benchmark S0-bench, R0-bench).
+%   20-epoch runs, the seeds, the 1.3-point threshold (the standard error of one validation accuracy, at most sqrt(0.25 / 1450) = 0.0131, fixed in D-006 before the first run), alpha. Measured times are \val (figures.py timing: the finals and the benchmark S0-bench, R0-bench).
 \section{Shared setup}
 \label{sec:setup}
 \emph{Input.}
@@ -28,8 +28,8 @@ We change no aspect ratio, since the images are already squashed to the square, 
 We minimize the cross-entropy, without class weights as the training split is balanced, by SGD with Nesterov momentum 0.9~\cite{sutskever2013momentum} and batch size 128 as in WideResNet~\cite[p.~133]{romero2026slides}, from He initialization~\cite{he2015delving} as in ResNet~\cite[p.~119]{romero2026slides} and zero biases; momentum and batch size were not tuned.
 The learning rate rises linearly over 5 epochs, against the instability of a high rate on random weights~\cite{goyal2017accurate}, then decays to zero along a cosine~\cite{loshchilov2017sgdr}; unlike a division on a validation plateau~\cite[p.~119]{romero2026slides}, this needs no decision during training.
 Its peak and the weight decay, applied to all parameters, come from the search below.
-Every full run of both models trains for 100 epochs in bfloat16 mixed precision and keeps the checkpoint of its highest validation accuracy.
-Before the study, a benchmark of the widest networks took \val{bench/standard-cnn/seconds-per-epoch} and \val{bench/residual-cnn/seconds-per-epoch}\,s per epoch on an NVIDIA H100 GPU of MareNostrum~5 with PyTorch~\cite{paszke2019pytorch}, so compute did not limit this budget, and the unregularized runs levelled off well before half of it; a run of the finals took \val{timing/standard-cnn/minutes-per-run} and \val{timing/residual-cnn/minutes-per-run} minutes.
+Every full run trains for 100 epochs in bfloat16 mixed precision and keeps the checkpoint of its highest validation accuracy.
+Before the study, a benchmark of the widest networks took \val{bench/standard-cnn/seconds-per-epoch} and \val{bench/residual-cnn/seconds-per-epoch}\,s per epoch on an NVIDIA H100 of MareNostrum~5 with PyTorch~\cite{paszke2019pytorch}, so compute did not limit this budget, and unregularized runs levelled off by about a third of it; the finals took \val{timing/standard-cnn/minutes-per-run} and \val{timing/residual-cnn/minutes-per-run} minutes a run.
 
 \emph{Test-time averaging.}
 Evaluation uses the full image without augmentation, and mirror averaging averages the softmax outputs of an image and its horizontal mirror, a form of the averaging over views in the slides~\cite[p.~71]{romero2026slides} and in VGG~\cite{simonyan2015very}.
@@ -37,15 +37,15 @@ A final uses it only if it raises its mean validation accuracy over three seeds;
 
 \emph{Methodology.}
 Overfitting is shown with the widest network ($w = 1$, $k = 2$) and no regularization, underfitting with a network at 1/32 of that width, augmented in the standard CNN.
-Refinement adds augmentation and weight decay, with dropout in the standard and squeeze-and-excitation in the residual CNN, and then searches the learning rate and the weight decay at random: eight trials of 100 epochs, drawn log-uniformly from $[0.01, 0.1]$ and $[5\cdot10^{-5}, 5\cdot10^{-3}]$, where trial $N$ draws the same pair for both models.
+Refinement adds augmentation and weight decay, with dropout in the standard and squeeze-and-excitation in the residual CNN, then searches learning rate and weight decay at random: eight trials of 100 epochs, drawn log-uniformly from $[0.01, 0.1]$ and $[5\cdot10^{-5}, 5\cdot10^{-3}]$, where trial $N$ draws the same pair for both models.
 The learning-rate range holds the three best of four 20-epoch runs per model at rates from 0.003 to 0.1, and the weight-decay range is centred on the $5\cdot10^{-4}$ of WideResNet~\cite{zagoruyko2016wide}, as none of our runs had used weight decay yet; eight trials could not cover more hyperparameters.
 The trial with the highest validation accuracy wins, and a capacity check repeats it at a quarter of the parameters ($w = 0.5$, $k = 1$).
 
 \emph{Noise and rules.}
-Two accuracies near 0.85 on the 1,450 validation images differ by a standard error of $(2 \cdot 0.85 \cdot 0.15 / 1450)^{1/2}$, about 1.3 points; we read a smaller difference as an observation of these runs, not as an effect, and report three seeds as mean $\pm$ sample standard deviation.
+The standard error of one accuracy on the 1,450 validation images is at most $(0.25/1450)^{1/2}$, about 1.3 points, which we fixed before the first run as the threshold for a difference; we read a smaller difference as an observation, not an effect, and report three seeds as mean $\pm$ sample standard deviation.
 Every rule reads only runs that trained, never one that diverged or stayed at the chance-level loss of $\ln 29$.
-Two rules use this threshold, each fixed before the runs it reads: the size rule makes the smaller network final if its best validation accuracy is at most 1.3 points below that of the larger one, or above it; fixed before the single-seed capacity checks finished, it was applied to the means of seeds 1 to 3 of the four candidates.
-Seed 0 is left out, because on it the chosen trials, both larger networks, were the best of eight and may be biased upward.
+Two rules use it, each fixed before the runs it reads: the size rule makes the smaller network final if its best validation accuracy is at most 1.3 points below that of the larger one, or above it; fixed before the single-seed capacity checks finished, it was applied to the means of seeds 1 to 3 of the four candidates.
+Seed 0 is left out: on it the chosen trials, both larger networks, were the best of eight, and their upward bias would tilt the size rule toward the larger networks.
 The ablations remove each component a final has, one at a time (augmentation, weight decay, batch normalization, dropout, squeeze-and-excitation, shortcuts), with the same seeds and tuned hyperparameters; a removal raising the three-seed mean by over 1.3 points would have made that ablation final.
 
 \emph{Test protocol.}
