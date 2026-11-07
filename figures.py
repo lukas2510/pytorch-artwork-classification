@@ -5,6 +5,7 @@ Examples:
   python figures.py index
   python figures.py curves candidates "Standard CNN=S5-w0.5-s*" "Residual CNN=R5-k2-s*"
   python figures.py ablation standard-ablations "Final=S5-w0.5-s*" "No augmentation=S6-noaug-s*"
+  python figures.py trials search-trials "Standard=S3-t*" "Residual=R3-t*"
   python figures.py results test-results "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" --split test
   python figures.py confusion confusion-standard "S5-w0.5-s*" --split test --variant mirror
   python figures.py welch welch-finals "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" \\
@@ -239,8 +240,9 @@ def curves(name, groups, results=RESULTS, out=FIGURES, wide=False):
     one column wide, or the full text width if wide (for many groups or long labels).
 
     A group of several runs (seeds) is drawn as the mean per epoch with a band of ± one standard deviation;
-    its runs must have the same epochs. A run that diverged is not part of the mean: it is drawn on its own,
-    with a cross at its last finished epoch and "diverged" in its legend entry. A run without a finished epoch
+    its runs must have the same epochs. A run that did not train is not part of the mean: it is drawn on its own,
+    a diverged run with a cross at its last finished epoch and "diverged" in its legend entry, a collapsed one (at
+    chance level) with "collapsed" in its legend entry. A run without a finished epoch
     cannot be drawn and is refused. Returns the per-epoch means and standard deviations it drew.
     Records in VALUES, under <name>/<group>/<quantity>, what the text says about each group's runs that trained
     (curve_values), so that the report quotes the curves with \\val instead of reading numbers off them.
@@ -258,8 +260,8 @@ def curves(name, groups, results=RESULTS, out=FIGURES, wide=False):
     columns = (("loss", 1, axes[0]), ("acc", 100, axes[1]))
     sizes = set()  # the numbers of runs behind a mean ± SD band
     for (label, runs), colour in zip(groups, COLOURS):
-        diverged = [run for run in runs if run["metrics"]["diverged"]]
-        runs = [run for run in runs if not run["metrics"]["diverged"]]
+        alone = [run for run in runs if run["metrics"]["diverged"] or collapsed(run["history"])]
+        runs = [run for run in runs if run not in alone]
         if runs:
             epochs = [row["epoch"] for row in runs[0]["history"]]
             for run in runs:
@@ -281,18 +283,21 @@ def curves(name, groups, results=RESULTS, out=FIGURES, wide=False):
             handles.append(Line2D([], [], color=colour, label=label))
             if len(runs) > 1:
                 sizes.add(len(runs))
-            trained = [run for run in runs if not collapsed(run["history"])]  # a run at chance level did not train
-            if trained:  # else the group has no values, and a \val of it stops the build of the report
-                curve_values(name, label, trained)
-        for run in diverged:  # alone, since it has fewer epochs than the others
+            curve_values(name, label, runs)  # runs that trained; a group with none has no values
+        for run in alone:  # a diverged run has fewer epochs than the others, a collapsed one stays at chance level
             last = len(run["history"])
+            diverged = run["metrics"]["diverged"]
             for quantity, scale, ax in columns:
                 for phase, style in (("train", "--"), ("val", "-")):
                     values = [scale * row[f"{phase}_{quantity}"] for row in run["history"]]
                     ax.plot(range(1, last + 1), values, style, color=colour)
-                    ax.plot(last, values[-1], "X", color=colour, markersize=5)  # the last epoch before it diverged
-            handles.append(Line2D([], [], color=colour, marker="X", linestyle="", markersize=5,
-                                  label=f"{label}: {run['run_id']} diverged after epoch {last}"))
+                    if diverged:
+                        ax.plot(last, values[-1], "X", color=colour, markersize=5)  # the last epoch before it diverged
+            if diverged:
+                handles.append(Line2D([], [], color=colour, marker="X", linestyle="", markersize=5,
+                                      label=f"{label}: {run['run_id']} diverged after epoch {last}"))
+            else:
+                handles.append(Line2D([], [], color=colour, label=f"{label}: {run['run_id']} collapsed"))
     handles += [Line2D([], [], color=SECONDARY, linestyle="--", label="training"),
                 Line2D([], [], color=SECONDARY, label="validation")]
     if sizes:  # said once here, not in every label
@@ -331,7 +336,7 @@ def curve_values(name, label, runs):
     values = {
         "params": shared([run["metrics"]["n_params"] for run in runs], lambda n: f"{n:,}"),
         "lr": shared([run["config"]["lr"] for run in runs], lambda lr: f"{lr:.3g}"),
-        "weight-decay": shared([run["config"]["weight_decay"] for run in runs], lambda wd: f"{wd:.2g}"),
+        "weight-decay": shared([run["config"]["weight_decay"] for run in runs], power),
         "best-val-acc": mean_cell(*mean_std([run["metrics"]["best_val_acc"] for run in runs])),
         "best-epoch": epochs([run["metrics"]["best_epoch"] for run in runs]),
         "lowest-val-loss-epoch": epochs([int(min(run["history"], key=lambda row: row["val_loss"])["epoch"])
@@ -375,6 +380,54 @@ def ablation(name, groups, results=RESULTS, out=FIGURES):
         difference = "" if len(means) == 1 else f"{100 * (accuracy[0] - means[0]):+.2f}"
         rows.append([label, str(len(runs)), mean_cell(*accuracy), mean_cell(*gap), difference])
     return write_table(name, header, rows, out)
+
+
+def trials(name, groups, results=RESULTS, out=FIGURES):
+    """Joint table of the random searches of several models, one group of trials per model: trial N draws the same
+    learning rate and weight decay in every model (train.py seeds it with random.Random(N)), so there is one row per
+    trial number with lr and wd from config.json, which must agree across the models, their product, and the best
+    validation accuracy of each model. Each model's chosen trial, the highest best validation accuracy among the
+    trials that trained (D-006), is marked with *; the value of that cell in values.tex is the number alone. A trial
+    that diverged or collapsed shows "did not train"."""
+    groups = read_groups(groups, results)
+    header = ["Trial", "lr", "wd", "lr × wd", *[f"{label} (%)" for label, _ in groups]]
+    by_trial = {}  # "t8" (of S3-t8) -> {label: run}
+    for label, runs in groups:
+        for run in runs:
+            trial = run["run_id"].rsplit("-", 1)[1]
+            if label in by_trial.setdefault(trial, {}):
+                raise ValueError(f"{label!r} has two runs of trial {trial}")
+            by_trial[trial][label] = run
+    trained = {run["run_id"]: not run["metrics"]["diverged"] and not collapsed(run["history"])
+               for _, runs in groups for run in runs}
+    chosen = {max((run for run in runs if trained[run["run_id"]]), key=lambda run: metric(run, "best_val_acc"),
+                  default={"run_id": None})["run_id"] for _, runs in groups}
+    rows, numbers = [], {}
+    for trial in sorted(by_trial, key=lambda trial: int(re.sub(r"\D", "", trial) or 0)):
+        runs = [by_trial[trial].get(label) for label, _ in groups]
+        settings = {(run["config"]["lr"], run["config"]["weight_decay"]) for run in runs if run}
+        if None in runs or len(settings) > 1:
+            raise ValueError(f"trial {trial} needs one run per model with the same lr and wd, as random.Random(N) "
+                             f"draws them: {sorted(run['run_id'] for run in runs if run)} differ or are missing")
+        (lr, wd), = settings
+        row = [trial, f"{lr:#.3g}", power(wd), power(lr * wd)]
+        for run, column in zip(runs, header[4:]):
+            if not trained[run["run_id"]]:
+                row.append("did not train")
+                continue
+            number = mean_cell(metric(run, "best_val_acc"), None)
+            numbers[f"{name}/{slug(trial)}/{slug(column)}"] = number
+            row.append(number + ("*" if run["run_id"] in chosen else ""))
+        rows.append(row)
+    markdown = write_table(name, header, rows, out)
+    VALUES.update(numbers)  # the * marks the table cell, not the number the text quotes
+    return markdown
+
+
+def power(value):
+    """A small number as '4.2e-3', two significant digits; 0 as '0'."""
+    mantissa, exponent = f"{value:.1e}".split("e")
+    return "0" if value == 0 else f"{mantissa}e{int(exponent)}"
 
 
 def welch(name, groups, metric_names=("best_val_acc",), results=RESULTS, out=FIGURES):
@@ -628,7 +681,7 @@ def parse_args(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("index", help="print one row per run record")
     commands.add_parser("report", help="make everything in REPORT, and values.tex")
-    for command in ("curves", "ablation", "results", "welch", "baselines"):
+    for command in ("curves", "ablation", "results", "welch", "baselines", "trials"):
         sub = commands.add_parser(command)
         sub.add_argument("name", help="file name of the output, without extension")
         sub.add_argument("groups", type=parse_group, nargs="+", metavar="LABEL=PATTERN[,PATTERN...]")
@@ -674,6 +727,10 @@ def run(args, echo=True):
             markdown = results_table(args.name, args.groups, args.split, args.out_dir, args.figures_dir)
         else:
             markdown = baselines(args.name, args.groups, args.variant, args.out_dir, args.figures_dir)
+        if echo:
+            print(markdown, end="")
+    elif args.command == "trials":
+        markdown = trials(args.name, args.groups, args.out_dir, args.figures_dir)
         if echo:
             print(markdown, end="")
     elif args.command == "welch":

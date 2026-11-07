@@ -200,6 +200,7 @@ python figures.py report                                                  # ever
 python figures.py index                                                   # one row per run record
 python figures.py curves finals "Standard CNN=S5-w0.5-s*" "Residual CNN=R5-k2-s*"  # learning curves
 python figures.py ablation standard-ablations "Final=S5-w0.5-s*" "No augmentation=S6-noaug-s*"
+python figures.py trials search-trials "Standard=S3-t*" "Residual=R3-t*"  # both searches, by trial
 python figures.py results test-results "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" --split test
 python figures.py confusion confusion-standard "S5-w0.5-s*" --split test --variant mirror
 python figures.py welch welch-finals "S5-w0.5, mirror=S5-w0.5-s*" "R5-k2, plain=R5-k2-s*" \

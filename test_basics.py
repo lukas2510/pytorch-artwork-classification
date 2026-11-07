@@ -1070,26 +1070,30 @@ def test_curves_record_the_values_of_each_group_over_its_runs_that_trained(tmp_p
     assert "final/mixed/lr" not in values and "final/mixed/weight-decay" not in values
     assert values["final/mixed/params"] == "1,000" and values["final/mixed/best-val-acc"] == "35.0 $\\pm$ 21.2"
     figures.curves("alone", [("R5", ["R5-s0"])], tmp_path, tmp_path / "f")
-    assert figures.VALUES["alone/r5/lr"] == "0.0621" and figures.VALUES["alone/r5/weight-decay"] == "0.0022"
+    assert figures.VALUES["alone/r5/lr"] == "0.0621" and figures.VALUES["alone/r5/weight-decay"] == "2.2e-3"
     assert figures.VALUES["alone/r5/best-val-acc"] == "50.0"  # a single run: no ± of nothing
     with pytest.raises(ValueError, match="the value final/s5-w-1-2/params is written twice"):
         figures.curves("final", [("S5, w = 1/2", ["S5-s*"])], tmp_path, tmp_path / "f")
 
 
-def test_a_run_without_a_finished_epoch_is_refused_and_a_diverged_run_is_drawn(tmp_path, monkeypatch, figures):
+def test_a_run_without_a_finished_epoch_is_refused_and_runs_that_did_not_train_are_drawn_alone(tmp_path, monkeypatch,
+                                                                                               figures):
     write_run(tmp_path, "S5-s0", val_acc=(0.1, 0.2))
     write_run(tmp_path, "S5-s1", val_acc=(0.3, 0.6))
+    write_run(tmp_path, "S5-s2", val_acc=(0.9, 0.9), train_loss=(3.4, 3.4))  # collapsed: not in the mean of its group
     write_run(tmp_path, "S3-t1", val_acc=(0.1,), diverged=True)
     write_run(tmp_path, "S3-t2", val_acc=(), diverged=True)
     with pytest.raises(ValueError, match="S3-t2 has no finished epoch"):
         figures.curves("x", [("Search", ["S3-t2"])], tmp_path, tmp_path / "f")
     saved = []
     monkeypatch.setattr(figures, "save", lambda fig, name, out: saved.append(fig))  # keep the figure to look at it
-    figures.curves("x", [("Final", ["S5-s*"]), ("Search", ["S3-t1"])], tmp_path, tmp_path)
+    drawn = figures.curves("x", [("Final", ["S5-s*"]), ("Search", ["S3-t1"])], tmp_path, tmp_path)
+    assert drawn[("Final", "val_acc")] == pytest.approx([(0.2, 0.2 / math.sqrt(2)), (0.4, 0.4 / math.sqrt(2))])
     fig, = saved
     legend, = fig.legends
     assert [text.get_text() for text in legend.get_texts()] == [
-        "Final", "Search: S3-t1 diverged after epoch 1", "training", "validation", "mean ± 1 SD of 2 runs"]
+        "Final", "Final: S5-s2 collapsed", "Search: S3-t1 diverged after epoch 1", "training", "validation",
+        "mean ± 1 SD of 2 runs"]
     crosses = [line for ax in fig.axes for line in ax.lines if line.get_marker() == "X"]
     assert len(crosses) == 4  # the last finished epoch of the diverged run, in each curve of both panels
     figures.plt.close(fig)
@@ -1123,6 +1127,34 @@ def test_ablation_table(tmp_path, figures):
         "| No augmentation | 3 | 66.0 ± 1.0 | 30.0 ± 0.0 | -5.00 |",  # D-006 states its margins to 0.01
     ]
     assert r"71.0 $\pm$ 1.4" in (tmp_path / "f" / "ablation.tex").read_text()
+
+
+def test_trials_table_joins_the_searches_by_trial_and_marks_each_chosen_trial(tmp_path, figures):
+    chance = math.log(29)
+    settings = {"t1": (0.042, 0.0015), "t2": (0.0904, 8.04e-5), "t10": (0.05, 0.001)}
+    runs = {"S3-t1": {"best_val_acc": 0.80}, "S3-t2": {"best_val_acc": 0.83},
+            "S3-t10": {"best_val_acc": 0.95, "train_loss": (chance, chance)},  # collapsed: never chosen, though highest
+            "R3-t1": {"best_val_acc": 0.85}, "R3-t2": {"best_val_acc": 0.84}, "R3-t10": {"diverged": True}}
+    for run_id, record in runs.items():
+        write_run(tmp_path, run_id, **record)
+        lr, wd = settings[run_id.split("-")[1]]
+        config = json.loads((tmp_path / run_id / "config.json").read_text())
+        (tmp_path / run_id / "config.json").write_text(json.dumps({**config, "lr": lr, "weight_decay": wd}))
+    groups = [("Standard", ["S3-t*"]), ("Residual", ["R3-t*"])]
+    markdown = figures.trials("trials", groups, tmp_path, tmp_path / "f")
+    assert markdown.splitlines() == [
+        "| Trial | lr | wd | lr × wd | Standard (%) | Residual (%) |",
+        "|---|---:|---:|---:|---:|---:|",
+        "| t1 | 0.0420 | 1.5e-3 | 6.3e-5 | 80.0 | 85.0* |",  # lr and wd from the configs, trailing zero kept
+        "| t2 | 0.0904 | 8.0e-5 | 7.3e-6 | 83.0* | 84.0 |",
+        "| t10 | 0.0500 | 1.0e-3 | 5.0e-5 | did not train | did not train |",  # by trial number, after t2
+    ]
+    assert figures.VALUES["trials/t2/standard"] == "83.0"  # the number alone, without the marker of the table
+    assert figures.VALUES["trials/t1/lr-wd"] == "6.3e-5"
+    config = json.loads((tmp_path / "R3-t2" / "config.json").read_text())
+    (tmp_path / "R3-t2" / "config.json").write_text(json.dumps({**config, "lr": 0.0905}))
+    with pytest.raises(ValueError, match="trial t2 needs one run per model with the same lr and wd"):
+        figures.trials("trials-2", groups, tmp_path, tmp_path / "f")
 
 
 def test_welch_t_test_matches_a_hand_computation(tmp_path, figures):
