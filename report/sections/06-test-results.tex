@@ -42,7 +42,7 @@ All four $p$ are below 0.05 despite the low power of three seeds, because the se
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Class groups of the finals on the test split, seeds 1 to 3 summed: mean recall of the classes and share of the group's errors predicted as another class of the group (in-group), in percent.}
+\caption{Class groups of the finals on the test split, seeds 1 to 3 summed: mean recall of the classes and share of the errors that stay in the group (in-group), in percent.}
 \label{tab:test-groups}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
@@ -67,5 +67,5 @@ Each final is read in its headline variant on the confusion counts summed over i
 Fig.~\ref{fig:test-confusion} shows R5-k2; the ten largest cells of S5-w0.5 are the same but one, Glass predicted as Faience in place of Marble predicted as Limestone.
 The largest is Oil on canvas predicted as Polychromed wood in both, \val{confusion-residual-top/1/share}\% of the Oil on canvas images in R5-k2, and the reverse is among the largest too; the MAMe paper puts the two into one group, Paintings~\cite[sec.~5.2]{pares2020mame}, while our groups, fixed by name, separate them.
 Next come Woven fabric predicted as Silk and metal thread (\val{confusion-residual-top/2/share}\%), Engraving and Etching both ways (\val{confusion-residual-top/3/share}\% each) and Limestone predicted as Marble (\val{confusion-residual-top/6/share}\%).
-So most errors of the prints and the textiles stay inside their group, about half of those of stone and the metals, and few of those of wood and of drawing and painting; why these pairs are confused is not tested here, and the remainder ``other'' is not read.
+So most errors of the prints and the textiles stay inside their group, about half of those of stone and the metals, and few of those of wood and of drawing and painting; the share of the remainder ``other'' is not read.
 R5-k2 has the higher mean recall in all eight groups and the higher recall in every class but Steel (equal) and Wood, with similar in-group shares; as the finals differ in architecture and in size at once, this is no evidence of an architecture effect.
