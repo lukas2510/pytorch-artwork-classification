@@ -3,20 +3,38 @@
 Deep Learning course (DL), UPC, Fall 2026-27.
 A study of deep convolutional neural networks of different complexity for classifying museum artworks into 29 mediums (MAMe dataset, 256x256 version): a standard architecture of our own design and a non-standard architecture, both trained from scratch, each taken from underfitting through overfitting to a refined model.
 
-## Where to start
+The report is `report/report.pdf`.
 
-| | |
-|---|---|
-| The assignment | [docs/course/project-statement.md](docs/course/project-statement.md) (original PDF in [docs/course/sources/](docs/course/sources/)) |
-| Requirements with IDs | [docs/course/requirements.md](docs/course/requirements.md) |
-| Dataset | [docs/dataset-card.md](docs/dataset-card.md) |
-| Plan and progress | [docs/roadmap.md](docs/roadmap.md) |
-| Decisions | [docs/decisions.md](docs/decisions.md) |
-| Instructions for AI agents | [AGENTS.md](AGENTS.md) |
+```text
+README.md          installation, data, how every number of the report is produced
+requirements.txt   the Python packages
+data.py            dataset, official split, augmentation
+models.py          standard CNN and residual CNN
+train.py           training loop; writes the run record
+evaluate.py        validation, mirror averaging, the single test evaluation behind the lock
+figures.py         learning curves, tables, confusion matrix, Welch t-test, and every number of the report
+experiments.sh     every training run of the report, one line each with its ID
+train.sbatch       SLURM script for MareNostrum 5
+results/           the run records behind every table, figure and number (without the weights)
+report/            the LaTeX sources of the report and report.pdf
+test_basics.py     the tests
+```
+
+## Reproducing the report
+
+No number in the report is typed by hand: every one comes from the run records in `results/` through `figures.py`.
+From the records, on a laptop and without the images, the installation below and two commands rebuild every table, figure and number and the PDF (see Report):
+
+```sh
+python figures.py report
+latexmk -pdf -cd report/report.tex
+```
+
+From scratch, the records come from the runs themselves: the data (see Data), every training run of `experiments.sh` on one GPU of MareNostrum 5 (see Cluster), the single test evaluation of the final models (see Evaluation and figures), and then the two commands above.
 
 ## Installation
 
-Python 3.12 with the packages of `requirements.txt`, which match the `deepLearning` environment on MareNostrum 5: PyTorch 2.9.0, torchvision 0.24.0, and pytest for `test_basics.py` (the cluster environment has no pytest; see [docs/course/lab-and-cluster.md](docs/course/lab-and-cluster.md)).
+Python 3.12 with the packages of `requirements.txt`, which match the `deepLearning` environment on MareNostrum 5: PyTorch 2.9.0, torchvision 0.24.0, and pytest for `test_basics.py` (the cluster environment has no pytest).
 `figures.py` also needs matplotlib and scipy; it runs on the laptop, so the cluster environment needs neither.
 
 On a machine without a GPU, install the CPU build of PyTorch first, then the rest:
@@ -58,14 +76,14 @@ data/MAMe_toy_dataset.csv       3,480 images for smoke tests
 data/MAMe_data_256.zip, data/MAMe_metadata.zip
 ```
 
-`test_basics.py` checks the counts of the [dataset card](docs/dataset-card.md) (it skips when `data/` is missing).
+`test_basics.py` checks these files: the 37,407 images, the official split of 20,300 training, 1,450 validation and 15,657 test images, and the 29 classes (it skips those tests when `data/` is missing).
 `data.py` decodes each split into memory when its loader is made: 4.0 GB for the training split, 0.3 GB for the validation split, 0.4 GB for the toy training and validation splits together.
 The images go to shared memory (`/dev/shm`), which the loader workers map instead of copying, so `/dev/shm` must have room for them (7.7 GB on a 15 GB laptop, 252 GB on an ACC node).
 Alternative source: the Kaggle dataset `ferranpares/mame-dataset` (account needed), which has a different layout and no `MAMe_labels.csv`; the code expects the layout above.
 
 ## Training
 
-`train.py` trains one run with the recipe of [D-005](docs/decisions.md#d-005---training-recipe): cross-entropy, SGD with Nesterov momentum and weight decay on all parameters, a linear warmup over `--warmup-epochs` to the peak `--lr` and a cosine decay to 0 at the end of the last epoch, both per iteration, and bfloat16 mixed precision on CUDA (`--amp` has no effect on the CPU).
+`train.py` trains one run with the recipe of the report: cross-entropy, SGD with Nesterov momentum and weight decay on all parameters, a linear warmup over `--warmup-epochs` to the peak `--lr` and a cosine decay to 0 at the end of the last epoch, both per iteration, and bfloat16 mixed precision on CUDA (`--amp` has no effect on the CPU).
 It runs on the GPU when there is one, otherwise on the CPU.
 A two-epoch smoke test on the toy set, on a laptop; it writes its record to a temporary folder, not to `results/`, where the committed record `S0-toy` would make `train.py` refuse the run ID:
 
@@ -76,7 +94,7 @@ python train.py --run-id S0-toy --model standard --width 0.125 --epochs 2 --warm
 
 Each epoch prints one line and adds one row to `history.csv`; its `lr` is the learning rate of the epoch's last iteration.
 The training loss and accuracy are measured during the training pass itself, with augmentation and dropout; the validation pass has neither.
-`best.pt` holds the weights of the epoch with the highest validation accuracy, the earlier one on a tie ([D-007](docs/decisions.md#d-007---metrics)), and the `best_*`, `train_acc_at_best` and `gap_at_best` (training minus validation accuracy) keys of `metrics.json` describe that epoch.
+`best.pt` holds the weights of the epoch with the highest validation accuracy, the earlier one on a tie, and the `best_*`, `train_acc_at_best` and `gap_at_best` (training minus validation accuracy) keys of `metrics.json` describe that epoch.
 A run whose training or validation loss becomes infinite or NaN stops at the end of that epoch and writes `metrics.json` with `"diverged": true`; that epoch is not in `history.csv` and never becomes the best one.
 
 ## Run records
@@ -86,30 +104,37 @@ A run whose training or validation loss becomes infinite or NaN stops at the end
 ```text
 config.json      every argument after parsing, including the drawn learning rate and weight decay of a search trial;
                  paths inside the repository are stored relative to it
-meta.json        git commit, whether the code had uncommitted changes, command line, versions of Python,
+meta.json        git commit, whether the code had uncommitted changes (dirty), command line, versions of Python,
                  PyTorch, torchvision, CUDA and cuDNN, GPU, host, SLURM job ID, start time
 history.csv      one row per epoch: epoch, lr, train_loss, train_acc, val_loss, val_acc, seconds
 metrics.json     written last, so it exists only for a finished run, including a diverged one ("diverged": true)
 slurm-<job>.out  output of the cluster job (written by SLURM), one line per epoch
 best.pt          weights of the best validation epoch, not committed
 eval_val.json    validation metrics of best.pt, written by train.py at the end of the run (evaluate.py)
-eval_test.json, test_predictions.csv   the single test evaluation of a final model, after gate G5
+eval_test.json, test_predictions.csv   the single test evaluation of a final model, after the models were fixed
 ```
 
 Uncommitted changes means that `git status --porcelain -- . ':!results'` prints anything; the run records themselves do not count.
-`train.py` stops if it cannot read the commit, so every record points to the code that produced it.
+A copy without `.git`, such as this delivery, made with `git archive`, records the commit it was exported from, which `git archive` wrote into `train.py` (`EXPORTED_COMMIT`), and `dirty` is `null`, because whether its files were changed since is unknown.
+`train.py` stops if it can read the commit from neither, so every record points to the code that produced it.
 Every file is written to `<name>.tmp` and then renamed, so a stopped run never leaves a half-written file.
 A record is never overwritten: a run ID that already has a `config.json` is refused, and a repeated run gets a new ID such as `S2-v2`.
 Accuracies are fractions and losses are means over the samples.
 A repeated seed reproduces a run statistically, not bit for bit, because some GPU operations are nondeterministic.
-Runs on the cluster start only from a commit on `origin/main` with no uncommitted changes; `experiments.sh` checks both before it submits a job (see Cluster).
+Every run of the study started on the cluster from a commit on `origin/main` of the group's repository with no uncommitted changes; `experiments.sh` checks both before it submits a job (see Cluster).
 
 ## Cluster
 
 Every run of the study is one line of `experiments.sh` (ID, queue, time limit, arguments of `train.py`), which submits it as one SLURM job through `train.sbatch` (account `nct_397`, one GPU, 20 CPUs).
-Details of MareNostrum 5 are in [docs/course/lab-and-cluster.md](docs/course/lab-and-cluster.md).
 
-Code up, from a fresh clone of GitHub's `main` made at its top level, not from your working checkout (it would upload ignored files such as `.claude/`, `__pycache__/` and virtual environments, and a local `main` may lag behind) and not from a worktree (its `.git` is a file).
+The study's runs were submitted from a clone of the group's repository, because `experiments.sh` checks its commit with git.
+The delivered copy has no `.git`, so `experiments.sh` refuses to submit from it; there, each line is one job, submitted from the folder on the login node, with an empty `results/` or a new run ID, as a record is never overwritten:
+
+```sh
+mkdir -p results/<ID> && sbatch -q <queue> -t <time limit> -J <ID> -o 'results/<ID>/slurm-%j.out' train.sbatch --run-id <ID> <arguments>
+```
+
+Code up from the repository, from a fresh clone of GitHub's `main` made at its top level, not from your working checkout (it would upload ignored files such as `.claude/`, `__pycache__/` and virtual environments, and a local `main` may lag behind) and not from a worktree (its `.git` is a file).
 The `.git` of the clone travels along, so the cluster can check the commit offline; `data/` and `results/` stay where they are:
 
 ```sh
@@ -128,7 +153,7 @@ Submit, on the login node (`ssh mn5`, then `cd ~/project1`):
 ```
 
 Before anything reaches `sbatch`, the script refuses uncommitted changes, a commit that is not on `origin/main`, a run ID that appears twice, is unknown or already has a record (`results/<ID>/`), and a time limit above the queue's maximum.
-It also holds our jobs on `acc_training` at 8 at a time (decided at gate G2): it counts the ones that wait or run, and refuses the whole call if the new ones would not fit.
+It also holds our jobs on `acc_training` at 8 at a time: it counts the ones that wait or run, and refuses the whole call if the new ones would not fit.
 The log of a job is `results/<ID>/slurm-<job>.out`; watch jobs with `squeue`, cancel with `scancel`.
 
 Records down, on the laptop (never `--delete`; the checkpoints stay on the cluster):
@@ -154,26 +179,26 @@ A run ID is `<model><step>[-variant][-s<seed>|-t<trial>]`, for example `S1`, `S3
 
 The test split decides nothing: architectures, hyperparameters, epochs and model selection use only the training and validation splits.
 `data.split_rows("test")` raises a `PermissionError` unless the file `TEST_UNLOCKED` exists in the repository.
-That file was committed once, after gate G5 had fixed the final models, so the date of its commit records when the test split was opened (`git log --diff-filter=A -- TEST_UNLOCKED`).
+That file was committed once, after the final models were fixed, so in the repository the date of its commit records when the test split was opened (`git log --diff-filter=A -- TEST_UNLOCKED`).
 `test_basics.py` checks the lock against a missing file of its own, so the check still runs after the opening.
 
 ## Evaluation and figures
 
 Every training run evaluates itself: after the last epoch, `train.py` loads `best.pt` and writes `eval_val.json` (a run that diverged in its first epoch has no checkpoint and gets none).
 `python evaluate.py --run-id <ID>` does the same from the record alone, rebuilding the network from `config.json`.
-`eval_<split>.json` holds the metrics of [D-007](docs/decisions.md#d-007---metrics) twice: under `plain`, and under `mirror` for the softmax probabilities of each image and its mirror image averaged, so the decision on test-time averaging of [D-006](docs/decisions.md#d-006---methodology) reads from one file.
+`eval_<split>.json` holds the metrics of the report twice: under `plain`, and under `mirror` for the softmax probabilities of each image and its mirror image averaged, so the choice of mirror averaging for each final model reads from one file.
 Each has the overall `accuracy`, the `mean_class_accuracy` (the mean of the per-class recalls, the metric of the MAMe paper), the `macro_f1`, the mean cross-entropy `loss`, the `recall` of every class, and the 29 x 29 `confusion` counts, one row per true class and one column per predicted class in the order of `class_names`.
 The evaluation runs in the precision of the validation pass of training, so `plain.accuracy` of `eval_val.json` matches the `best_val_acc` of `metrics.json` up to GPU nondeterminism: the two passes are not bit-identical on the GPU (on one run the loss differed in the fifth digit, 3.10978 against 3.10961, while the accuracy was the same).
 
-After gate G5, `python evaluate.py --run-id <ID> --split test` evaluates a final model on the test split once.
+After the final models were fixed, `python evaluate.py --run-id <ID> --split test` evaluates a final model on the test split once.
 It writes `eval_test.json` and `test_predictions.csv` (one row per test image: file name, true class, predicted class without and with mirror averaging).
 It refuses while the test split is locked, and it refuses a run that already has its test evaluation: it creates `eval_test.json` exclusively before it starts, so of two jobs started at once only one evaluates, and an evaluation that fails with an exception removes it again.
 A job killed by a signal (`scancel`, a time limit) cannot clean up and leaves `eval_test.json` empty: a rerun is refused with the message that an evaluation is running or was killed, and `figures.py` names the file it cannot read.
 Delete the empty `eval_test.json` and any `test_predictions.csv` only when no job is running.
 
-The 12 test evaluations of gate G5 run as one job on `acc_debug`, submitted on the login node from `~/project1`, synced as above from main after the commit that added `TEST_UNLOCKED`.
+The 12 test evaluations of the report ran as one job on `acc_debug`, submitted on the login node from `~/project1`, synced as above from main after the commit that added `TEST_UNLOCKED`.
 sbatch reads the job script from the here-document; the log records the commit.
-The job refuses code of `data.py`, `evaluate.py` and `models.py` that differs from the tag `g5-freeze` and a node without a GPU, skips a run that already has its test evaluation, so it can be submitted again after a partial run, and stops at the first failure:
+The job refuses code of `data.py`, `evaluate.py` and `models.py` that differs from the tag `g5-freeze`, the code with which the final models were fixed, and a node without a GPU, skips a run that already has its test evaluation, so it can be submitted again after a partial run, and stops at the first failure:
 
 ```sh
 sbatch -A nct_397 -q acc_debug -t 00:30:00 --gres=gpu:1 -c 20 -J test-eval -o 'results/test-eval-%j.out' <<'EOF'
@@ -182,7 +207,7 @@ module load miniforge
 source activate deepLearning
 export PYTHONUNBUFFERED=1
 git log -1 --format='commit %H %cI' && git status --short --untracked-files=no
-git diff --quiet g5-freeze -- data.py evaluate.py models.py || exit 1  # the code of gate G5
+git diff --quiet g5-freeze -- data.py evaluate.py models.py || exit 1  # the code of the final models
 python -c 'import torch; assert torch.cuda.is_available()' || exit 1  # never fall back to the CPU
 for run in S5-w1-s1 S5-w1-s2 S5-w1-s3 S5-w0.5-s1 S5-w0.5-s2 S5-w0.5-s3 \
            R5-k2-s1 R5-k2-s2 R5-k2-s3 R5-k1-s1 R5-k1-s2 R5-k1-s3; do
@@ -209,7 +234,7 @@ python figures.py baselines baselines "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" --va
 python figures.py timing timing "Standard CNN=S5-w0.5-s*" "Residual CNN=R5-k2-s*"   # time per epoch and per run
 ```
 
-`baselines` lists the seven ImageNet-pretrained baselines of the MAMe paper at 256x256 as published (`PAPER_BASELINES` in `figures.py`, the values of the [dataset card](docs/dataset-card.md#reference-results-from-the-paper)), then the mean per-class test accuracy of each group in the variant that `--variant` gives it, once per group.
+`baselines` lists the seven ImageNet-pretrained baselines of the MAMe paper at 256x256 as published (`PAPER_BASELINES` in `figures.py`, from Table 4 of Parés et al., arXiv:2007.13693), then the mean per-class test accuracy of each group in the variant that `--variant` gives it, once per group.
 `timing` writes, as values only, the median time per epoch over all epochs of each group's runs (`history.csv`; the median, so that the cuDNN autotuning of the first epoch does not count) and the mean training time per run (`train_seconds`).
 
 `report` runs every command of the list `REPORT` in `figures.py`, written there as on the command line, and writes `figures/values.tex`; the chapters add or remove entries there.
@@ -222,12 +247,12 @@ Early in training the column can read `True` for a run that is still learning (m
 A group is `LABEL=PATTERN[,PATTERN...]`, where a pattern is a run ID or a glob; a pattern without a finished run stops the script; a label may contain "=", only the last "=" splits the label from the patterns.
 Learning curves show loss and accuracy per epoch, training dashed and validation solid; a group of seeds is drawn as the mean with a band of one standard deviation (n - 1 in the denominator) on each side.
 A run that diverged is drawn on its own, with a cross at its last finished epoch and "diverged" in its legend entry; a run without a finished epoch is refused.
-Ablation tables give the best validation accuracy and the train-validation gap at the best epoch as mean ± standard deviation over the seeds, and the difference of the mean validation accuracy to the first row (the final configuration in an ablation, the larger network in a size rule), to two decimals, as D-006 states the margins of its rules.
+Ablation tables give the best validation accuracy and the train-validation gap at the best epoch as mean ± standard deviation over the seeds, and the difference of the mean validation accuracy to the first row (the final configuration in an ablation, the larger network in a size rule), to two decimals, as the selection rules of the report state their margins.
 `results` gives the accuracy, the mean per-class accuracy and the macro-F1 of `eval_<split>.json` as mean ± standard deviation over the seeds, one row per group and variant (plain and mirror).
-`confusion` sums the confusion counts of its runs (one run, or the three seeds of a model) and orders the classes by the class groups of [D-007](docs/decisions.md#d-007---metrics) (`CLASS_GROUPS`), with a line between two groups.
+`confusion` sums the confusion counts of its runs (one run, or the three seeds of a model) and orders the classes by the class groups of the report (`CLASS_GROUPS`), with a line between two groups.
 It divides each row by the images of its class, because the test split is unbalanced, and its colours follow the square root of that fraction, so confusions of a few percent stay visible.
 It also writes `<name>-top`, the 10 largest off-diagonal counts with their share of the true class (ties in the order of `class_names`, true class first), `<name>-groups`, per group the mean recall of its classes and the share of its misclassified images predicted as another class of the same group, and `<name>-recall`, the recall of every class with its group.
-`welch` runs Welch's t-test (`scipy.stats.ttest_ind` with `equal_var=False`, two-sided) between two groups and gives t, the degrees of freedom and p; `--metric` names one metric for both groups or, given twice, one per group, such as a final in its mirror variant against the other in plain (D-006).
+`welch` runs Welch's t-test (`scipy.stats.ttest_ind` with `equal_var=False`, two-sided) between two groups and gives t, the degrees of freedom and p; `--metric` names one metric for both groups or, given twice, one per group, such as a final in its mirror variant against the other in plain.
 It refuses groups of fewer than two runs, groups that share runs, two different quantities, and groups without any variance.
 Figures are vector PDFs with 8 pt text, one column (252 pt) or, for the confusion matrices and `curves --wide`, the full text width (516 pt) of the IEEEtran a4paper page, so they are included at their own size.
 Tables are written as Markdown and as a bare booktabs `tabular`; at `\footnotesize` the confusion, test and Welch tables fit one column, the ablation tables the full width (`table*`).
