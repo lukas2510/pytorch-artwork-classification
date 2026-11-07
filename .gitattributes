@@ -2,3 +2,5 @@ docs/ export-ignore
 AGENTS.md export-ignore
 CLAUDE.md export-ignore
 .gitattributes export-ignore
+# git archive writes the exported commit into train.py, which records it in a copy without .git
+train.py export-subst

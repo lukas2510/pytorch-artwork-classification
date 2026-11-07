@@ -183,7 +183,8 @@ def test_run_record(tmp_path):
         "commit", "dirty", "argv", "python", "torch", "torchvision", "cuda", "cudnn", "gpu", "host", "slurm_job_id",
         "start_time",
     }
-    assert re.fullmatch("[0-9a-f]{40}", meta["commit"]) and isinstance(meta["dirty"], bool)
+    assert re.fullmatch("[0-9a-f]{40}", meta["commit"])
+    assert {key: meta[key] for key in ("commit", "dirty")} == train.git_info()  # dirty is None in a git archive copy
     assert meta["argv"] == argv
     with pytest.raises(SystemExit):  # an existing record is never overwritten
         train.start_run(args, argv)
@@ -206,7 +207,8 @@ def test_run_record(tmp_path):
     assert files == ["config.json", "history.csv", "meta.json", "metrics.json"]  # no .tmp file is left
 
 
-def test_git_info(tmp_path):
+def test_git_info(tmp_path, monkeypatch):
+    monkeypatch.setattr(train, "EXPORTED_COMMIT", "$Format:%H$")  # as in a checkout, also when run in the delivery
     with pytest.raises(RuntimeError, match="git checkout"):  # never a record without its commit
         train.git_info(tmp_path)
 
@@ -227,6 +229,21 @@ def test_git_info(tmp_path):
     assert train.git_info(tmp_path)["dirty"] is True
     with pytest.raises(RuntimeError, match="top directory"):
         train.git_info(tmp_path / "results")
+    # In a checkout, git decides even when the line is filled in.
+    monkeypatch.setattr(train, "EXPORTED_COMMIT", "a" * 40)
+    assert train.git_info(tmp_path)["commit"] != "a" * 40
+
+
+def test_git_info_of_a_copy_made_by_git_archive(tmp_path, monkeypatch):
+    """The delivery is made with git archive and has no .git; it records the commit git archive wrote into train.py."""
+    if train.EXPORTED_COMMIT.startswith("$"):  # a checkout: .gitattributes must ask git archive to fill in the line
+        attribute = subprocess.run(["git", "check-attr", "export-subst", "--", "train.py"], cwd=train.ROOT,
+                                   capture_output=True, text=True, check=True).stdout
+        assert attribute == "train.py: export-subst: set\n"
+    else:  # the delivery: git archive has filled it in
+        assert re.fullmatch("[0-9a-f]{40}", train.EXPORTED_COMMIT)
+    monkeypatch.setattr(train, "EXPORTED_COMMIT", "a" * 40)
+    assert train.git_info(tmp_path) == {"commit": "a" * 40, "dirty": None}  # whether it was changed is unknown
 
 
 def test_test_split_is_locked(tmp_path):
@@ -1449,12 +1466,17 @@ def test_report_follows_the_test_protocol_fixed_at_gate_g5(tmp_path, figures):
                                                "vgg16", "densenet121", "s5-w0.5-mirror", "r5-k2-plain")]
 
 
-def test_paper_baselines_are_the_values_of_the_dataset_card(figures):
-    """The published baselines are written once in figures.py and once in the dataset card; they must not drift."""
-    card = (Path(figures.ROOT) / "docs" / "dataset-card.md").read_text(encoding="utf-8")
-    section = card.split("## Reference results from the paper\n")[1].split("\n## ")[0]
-    table = re.findall(r"^\| ([^|]+?) \| (\d+\.\d\d)% \|$", section, re.MULTILINE)
-    assert table == [(model, f"{accuracy:.2f}") for model, accuracy in figures.PAPER_BASELINES.items()]
+def test_paper_baselines_are_the_published_values(figures):
+    """Parés et al., arXiv:2007.13693 v3, Table 4, row R65k, column FS, written here because the delivery has no
+    docs/; in the repository, the dataset card quotes them too, and the two must not drift."""
+    published = [("EfficientNet-B3", "85.11"), ("ResNet50", "84.29"), ("EfficientNet-B0", "83.73"),
+                 ("ResNet18", "83.33"), ("VGG11", "81.35"), ("VGG16", "81.20"), ("DenseNet121", "73.14")]
+    assert [(model, f"{accuracy:.2f}") for model, accuracy in figures.PAPER_BASELINES.items()] == published
+    docs = Path(figures.ROOT) / "docs"
+    if docs.is_dir():  # the repository: a missing or moved card fails here instead of leaving out the check
+        card = (docs / "dataset-card.md").read_text(encoding="utf-8")
+        section = card.split("## Reference results from the paper\n")[1].split("\n## ")[0]
+        assert re.findall(r"^\| ([^|]+?) \| (\d+\.\d\d)% \|$", section, re.MULTILINE) == published
 
 
 def test_baselines_table_lists_the_paper_as_published_and_each_group_in_its_variant(tmp_path, figures):

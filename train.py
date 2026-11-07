@@ -30,6 +30,8 @@ import models
 from evaluate import evaluate_run  # train.evaluate below is the validation pass of one epoch
 
 ROOT = Path(__file__).resolve().parent
+# git archive writes the commit it exports into this line (export-subst in .gitattributes); a checkout keeps it as is.
+EXPORTED_COMMIT = "$Format:%H$"
 # S standard CNN, R residual CNN, T transfer learning; then the step and optional variant, seed or trial (README).
 RUN_ID = re.compile(r"[SRT][0-9](-[a-z0-9.]+)*")
 # Settings that exist for one model only, with their defaults; for the other model they are stored as null.
@@ -146,7 +148,13 @@ def write_atomic(path, text):
 
 
 def git_info(repo=ROOT):
-    """Commit of the code and whether it has changes outside results/ that are not committed."""
+    """Commit of the code and whether it has changes outside results/ that are not committed.
+
+    A copy made by git archive has no .git: it records the commit it was exported from, and dirty is None, because
+    whether its files were changed since is unknown."""
+    if not (Path(repo) / ".git").exists() and not EXPORTED_COMMIT.startswith("$"):
+        return {"commit": EXPORTED_COMMIT, "dirty": None}
+
     def git(*args):
         try:
             return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=True).stdout
