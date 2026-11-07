@@ -178,7 +178,10 @@ TEX_ESCAPES = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "#
 
 
 def tex(text):
-    """A cell as LaTeX text mode: special characters escaped, ± and a leading minus sign set as math."""
+    """A cell as LaTeX text mode: special characters escaped, ± and a leading minus sign set as math, and a number
+    of power() as a power of ten (4.2e-3 as 4.2 × 10^-3), which a reader of the PDF should not have to decode."""
+    if number := re.fullmatch(r"(\d(?:\.\d+)?)e(-?\d+)", text):
+        return rf"${number[1]}\times10^{{{number[2]}}}$"
     text = re.sub(r"[\\&%$#_{}~^<>]", lambda match: TEX_ESCAPES[match[0]], text).replace("±", r"$\pm$")
     return re.sub(r"^-(?=\d)", "$-$", text)  # -0.46 with a minus sign, not a hyphen
 
@@ -426,7 +429,8 @@ def trials(name, groups, results=RESULTS, out=FIGURES):
 
 
 def power(value):
-    """A small number as '4.2e-3', two significant digits; 0 as '0'."""
+    """A small number as '4.2e-3', two significant digits, for the Markdown tables (tex() sets it as a power of ten);
+    0 as '0'."""
     mantissa, exponent = f"{value:.1e}".split("e")
     return "0" if value == 0 else f"{mantissa}e{int(exponent)}"
 
@@ -635,31 +639,21 @@ def index(results=RESULTS):
 
 
 # What `python figures.py report` makes for the report, one command line per entry, written as on the shell (the
-# analysis notes give the reason for each); add or remove entries here. Test numbers only after gate G5 (D-006).
+# analysis notes give the reason for each); add or remove entries here. Each entry makes a figure or table the report
+# includes or values it quotes with \val; a curves entry whose figure the report leaves out is there for its values
+# (parameters, epochs, accuracies of the text). Test numbers only after gate G5 (D-006).
 REPORT = [
-    # Working learning rate (D-005)
-    ["curves", "s0-learning-rate", "lr 0.003=S0-lr0.003", "lr 0.01=S0-lr0.01", "lr 0.03=S0-lr0.03", "lr 0.1=S0-lr0.1"],
-    ["curves", "r0-learning-rate", "lr 0.003=R0-lr0.003", "lr 0.01=R0-lr0.01", "lr 0.03=R0-lr0.03", "lr 0.1=R0-lr0.1"],
     # Underfitting and overfitting (METH-1, METH-2)
     ["curves", "standard-memorizes", "S1, w = 1/8=S1", "S2, w = 1=S2"],
-    ["curves", "standard-w1-32", "S1-w0.03125, w = 1/32=S1-w0.03125", "S2, w = 1=S2"],
-    ["curves", "standard-meth1-aug", "S1-aug, w = 1/8, augmented=S1-aug", "S2, w = 1=S2"],
-    ["curves", "standard-meth1", "S1-w0.03125-aug, w = 1/32, augmented=S1-w0.03125-aug", "S2, w = 1=S2"],
-    ["curves", "standard-meth1-dropout", "dropout 0.5=S1-w0.03125-drop0.5",
-     "aug + dropout 0.5=S1-w0.03125-aug-drop0.5", "S2, w = 1=S2"],
     ["curves", "residual-memorizes", "R1, k = 1/8=R1", "R2, k = 2=R2"],
     ["curves", "residual-meth1", "R1-k0.03125, k = 1/32=R1-k0.03125", "R2, k = 2=R2"],
-    ["curves", "residual-meth1-aug", "R1-aug, k = 1/8, augmented=R1-aug", "R2, k = 2=R2"],
     # Refinement: search, capacity check, the candidates and their size rule (METH-3)
-    ["curves", "standard-search", "S3-t8, chosen trial=S3-t8", "S2, no regularization=S2"],
     ["curves", "residual-search", "R3-t6, chosen trial=R3-t6", "R2, no regularization=R2"],
-    ["curves", "standard-capacity", "S4, w = 0.5=S4", "S3-t8, w = 1=S3-t8"],
     ["curves", "residual-capacity", "R4, k = 1=R4", "R3-t6, k = 2=R3-t6"],
     ["curves", "standard-candidates", "S5-w1, w = 1=S5-w1-s*", "S5-w0.5, w = 0.5=S5-w0.5-s*"],
     ["curves", "residual-candidates", "R5-k2, k = 2=R5-k2-s*", "R5-k1, k = 1=R5-k1-s*"],
     ["ablation", "standard-rule", "S5-w1, w = 1=S5-w1-s*", "S5-w0.5, w = 0.5=S5-w0.5-s*"],
     ["ablation", "residual-rule", "R5-k2, k = 2=R5-k2-s*", "R5-k1, k = 1=R5-k1-s*"],
-    ["curves", "finals", "Standard CNN, S5-w0.5=S5-w0.5-s*", "Residual CNN, R5-k2=R5-k2-s*"],
     ["trials", "search-trials", "Standard=S3-t1,S3-t2,S3-t3,S3-t4,S3-t5,S3-t6,S3-t7,S3-t8",
      "Residual=R3-t1,R3-t2,R3-t3,R3-t4,R3-t5,R3-t6,R3-t7,R3-t8"],
     ["curves", "standard-steps", "Underfitting, S1-w0.03125-aug=S1-w0.03125-aug", "Overfitting, S2=S2",
@@ -670,8 +664,6 @@ REPORT = [
     ["ablation", "residual-ablations", "R5-k2, final=R5-k2-s*", "No augmentation=R6-noaug-s*",
      "No weight decay=R6-nowd-s*", "No squeeze-and-excitation=R6-nose-s*", "No shortcuts=R6-noshort-s*",
      "No batch normalization, 3 seeds=R6-nobn-s*", "No batch normalization, seeds 1 and 2=R6-nobn-s1,R6-nobn-s2"],
-    ["curves", "standard-ablations", "S5-w0.5, final=S5-w0.5-s*", "No augmentation=S6-noaug-s*",
-     "No dropout=S6-nodrop-s*", "No weight decay=S6-nowd-s*", "No batch normalization=S6-nobn-s*", "--wide"],
     ["curves", "residual-ablations-regularization", "R5-k2, final=R5-k2-s*", "No augmentation=R6-noaug-s*",
      "No weight decay=R6-nowd-s*"],
     ["curves", "residual-ablations-architecture", "R5-k2, final=R5-k2-s*", "No squeeze-and-excitation=R6-nose-s*",

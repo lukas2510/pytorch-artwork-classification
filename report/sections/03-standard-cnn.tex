@@ -5,7 +5,7 @@
 % Draws on: docs/analysis/standard-cnn.md (S0 to S6), docs/decisions.md D-001, D-004, D-005 and D-006.
 % A mean $\pm$ SD value sits in \mbox, so that it never breaks across lines.
 % Every number is a \val of figures/values.tex (python figures.py report); the recipe, the input pipeline and the shared
-%   methodology are in the setup chapter and not repeated here. Validation only: the test numbers are in chapter 06.
+%   methodology are in the setup chapter and not repeated here. Validation only: the test numbers are in chapter 05.
 \section{Standard CNN}
 \label{sec:standard}
 
@@ -38,7 +38,7 @@ In Fig.~\ref{fig:standard-steps} the validation loss is lowest at epoch \val{sta
 Underfitting was harder to show, because this network overfits even when narrow.
 The two planned runs at $w = 1/8$ overfitted: without regularization it fitted the training set almost completely, and with augmentation its gap still grew; so did the run at $w = 1/32$ without regularization.
 We therefore added three runs at $w = 1/32$, with dropout, with augmentation and with both, and fixed beforehand that the first of them in this order that underfits is used.
-With dropout alone the network never started to learn (its training loss stayed at chance level), which is failed training, not high bias, so the group took the next run.
+With dropout alone the network never started to learn (its training loss stayed at chance level), which is failed training, not high bias, so we took the next run.
 That run, S1-w0.03125-aug, underfits as the requirement defines it: training and validation accuracy stay low and close together (\val{standard-steps/underfitting-s1-w0.03125-aug/last-train-acc}\% and \val{standard-steps/underfitting-s1-w0.03125-aug/last-val-acc}\% at the last epoch, Fig.~\ref{fig:standard-steps}), and the training loss still falls slowly.
 At $w = 1/32$ the first block has a single channel, so all later layers see one learned mix of the colour channels: the price of one width factor for all layers.
 
@@ -46,7 +46,7 @@ At $w = 1/32$ the first block has a single channel, so all later layers see one 
 \label{sec:standard-refinement}
 The refinement applies the methodology of Section~\ref{sec:setup} from S2 on.
 \emph{Regularization:} augmentation, weight decay and dropout 0.5 after the two hidden layers of the head~\cite{srivastava2014dropout}, where the general scheme of the slides puts it~\cite[pp.~71--73]{romero2026slides} and where most of the parameters sit.
-\emph{Random search:} eight trials over learning rate and weight decay at $w = 1$ (Table~\ref{tab:standard-search}).
+\emph{Random search:} eight trials S3-t1 to S3-t8 over learning rate and weight decay at $w = 1$; trial S3-tN is row tN of Table~\ref{tab:standard-search}.
 The choice rule takes S3-t8, with the highest validation accuracy, \val{search-trials/t8/standard}\% at a learning rate of \val{search-trials/t8/lr} and a weight decay of \val{search-trials/t8/wd}; S3-t5 and S3-t6 (\val{search-trials/t5/standard}\% and \val{search-trials/t6/standard}\%) lie within the validation noise of it, so the data do not separate the best trials.
 In these eight single-seed trials, the three lowest accuracies belong to the two smallest products of learning rate and weight decay (S3-t4, S3-t7) and to the largest (S3-t2), and the best trials lie in between; the search space spans one decade of learning rate but two of weight decay.
 A possible mechanism, not tested here: batch normalization makes a convolution independent of the scale of its weights, weight decay shrinks that scale, and the effective learning rate at equilibrium grows with the square root of the product~\cite{vanlaarhoven2017l2,wan2021spherical}.
@@ -55,10 +55,19 @@ Against S2, S3-t8 gains on validation and its validation loss hardly rises (Fig.
 \begin{table}[t]
 \centering
 \footnotesize
-\caption{Random searches of the standard CNN ($w = 1$) and the residual CNN ($k = 2$), seed 0: trial tN of both models draws the same learning rate (lr) and weight decay (wd); their product (lr $\times$ wd) and the best validation accuracy of each model; * marks the trial the choice rule takes.}
+\caption{Random searches of the standard CNN ($w = 1$) and the residual CNN ($k = 2$), seed 0: trial tN of both models (S3-tN, R3-tN) draws the same learning rate (lr) and weight decay (wd); their product (lr $\times$ wd) and the best validation accuracy of each model; * marks the trial the choice rule takes.}
 \label{tab:standard-search}
+\setlength{\tabcolsep}{4.5pt}  % the powers of ten of lr and wd need the room within one column
 \input{../figures/search-trials.tex}
 \end{table}
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\caption{Ablations of the final standard CNN (S5-w0.5, $w = 0.5$): best validation accuracy and gap at the best epoch, mean $\pm$ standard deviation over seeds 1 to 3, and the difference of the mean accuracy to the final.}
+\label{tab:standard-ablations}
+\input{../figures/standard-ablations.tex}
+\end{table*}
 
 \emph{Capacity check:} we therefore ran the chosen trial at $w = 0.5$, a quarter of the parameters (S4), under the size rule of Section~\ref{sec:setup}, which was decided before this run finished.
 A single seed could not settle so close a comparison, so both sizes were repeated with seeds 1 to 3 and the rule was applied to the means.
@@ -79,12 +88,5 @@ They keep the learning rate and weight decay tuned with all components, so they 
 As in the search, on convolutions followed by batch normalization weight decay mainly keeps the effective learning rate high~\cite{vanlaarhoven2017l2,zhang2019three}, while it still regularizes the linear layers of the head; that this explains the lower fit is not tested here.
 \item Without batch normalization the mean changes most, by \val{standard-ablations/no-batch-normalization/difference-to-first-row-points} points, with a gap close to the final's, so the network both fits the training set less and reaches a lower validation accuracy.
 \end{itemize}
-The records and learning curves of every run named here, the learning-rate runs and each ablation included, are in the delivered code (\texttt{figures.py} draws them).
+The records and learning curves of every run named here, the learning-rate runs and each ablation included, are in the delivered code, and its README gives the \texttt{figures.py} command that draws their curves.
 
-\begin{table*}[t]
-\centering
-\footnotesize
-\caption{Ablations of the final standard CNN (S5-w0.5, $w = 0.5$): best validation accuracy and gap at the best epoch, mean $\pm$ standard deviation over seeds 1 to 3, and the difference of the mean accuracy to the final.}
-\label{tab:standard-ablations}
-\input{../figures/standard-ablations.tex}
-\end{table*}
