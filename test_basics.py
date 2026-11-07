@@ -1472,9 +1472,10 @@ def test_paper_baselines_are_the_published_values(figures):
     published = [("EfficientNet-B3", "85.11"), ("ResNet50", "84.29"), ("EfficientNet-B0", "83.73"),
                  ("ResNet18", "83.33"), ("VGG11", "81.35"), ("VGG16", "81.20"), ("DenseNet121", "73.14")]
     assert [(model, f"{accuracy:.2f}") for model, accuracy in figures.PAPER_BASELINES.items()] == published
-    card = Path(figures.ROOT) / "docs" / "dataset-card.md"
-    if card.is_file():
-        section = card.read_text(encoding="utf-8").split("## Reference results from the paper\n")[1].split("\n## ")[0]
+    docs = Path(figures.ROOT) / "docs"
+    if docs.is_dir():  # the repository: a missing or moved card fails here instead of leaving out the check
+        card = (docs / "dataset-card.md").read_text(encoding="utf-8")
+        section = card.split("## Reference results from the paper\n")[1].split("\n## ")[0]
         assert re.findall(r"^\| ([^|]+?) \| (\d+\.\d\d)% \|$", section, re.MULTILINE) == published
 
 

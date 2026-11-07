@@ -16,6 +16,7 @@ figures.py         learning curves, tables, confusion matrix, Welch t-test, and 
 experiments.sh     every training run of the report, one line each with its ID
 train.sbatch       SLURM script for MareNostrum 5
 results/           the run records behind every table, figure and number (without the weights)
+TEST_UNLOCKED      opens the test split, which data.py refuses without it (see Test-split lock)
 report/            the LaTeX sources of the report and report.pdf
 test_basics.py     the tests
 ```
@@ -134,6 +135,14 @@ The delivered copy has no `.git`, so `experiments.sh` refuses to submit from it;
 mkdir -p results/<ID> && sbatch -q <queue> -t <time limit> -J <ID> -o 'results/<ID>/slurm-%j.out' train.sbatch --run-id <ID> <arguments>
 ```
 
+Code up from the delivered copy, from its top folder on the laptop; the data is downloaded on the cluster as in Data, and `results/` stays behind, so that the new runs write fresh records there:
+
+```sh
+rsync -a --exclude /data --exclude /results --exclude /.venv --exclude /figures ./ mn5:project1/
+```
+
+The two ways below, code up from a clone and the test-evaluation job in Evaluation and figures, are how the study ran: they need the group's repository, its `.git` and its tag `g5-freeze`, which the delivered copy does not have.
+
 Code up from the repository, from a fresh clone of GitHub's `main` made at its top level, not from your working checkout (it would upload ignored files such as `.claude/`, `__pycache__/` and virtual environments, and a local `main` may lag behind) and not from a worktree (its `.git` is a file).
 The `.git` of the clone travels along, so the cluster can check the commit offline; `data/` and `results/` stay where they are:
 
@@ -179,7 +188,7 @@ A run ID is `<model><step>[-variant][-s<seed>|-t<trial>]`, for example `S1`, `S3
 
 The test split decides nothing: architectures, hyperparameters, epochs and model selection use only the training and validation splits.
 `data.split_rows("test")` raises a `PermissionError` unless the file `TEST_UNLOCKED` exists in the repository.
-That file was committed once, after the final models were fixed, so in the repository the date of its commit records when the test split was opened (`git log --diff-filter=A -- TEST_UNLOCKED`).
+That file was committed once, after the final models were fixed (the tag `g5-freeze`, the commit that froze them before the test evaluation), so in the repository the date of its commit records when the test split was opened (`git log --diff-filter=A -- TEST_UNLOCKED`).
 `test_basics.py` checks the lock against a missing file of its own, so the check still runs after the opening.
 
 ## Evaluation and figures
@@ -196,9 +205,9 @@ It refuses while the test split is locked, and it refuses a run that already has
 A job killed by a signal (`scancel`, a time limit) cannot clean up and leaves `eval_test.json` empty: a rerun is refused with the message that an evaluation is running or was killed, and `figures.py` names the file it cannot read.
 Delete the empty `eval_test.json` and any `test_predictions.csv` only when no job is running.
 
-The 12 test evaluations of the report ran as one job on `acc_debug`, submitted on the login node from `~/project1`, synced as above from main after the commit that added `TEST_UNLOCKED`.
+The 12 test evaluations of the report ran as one job on `acc_debug`, submitted on the login node from `~/project1`, a clone of the group's repository synced as above from main after the commit that added `TEST_UNLOCKED`.
 sbatch reads the job script from the here-document; the log records the commit.
-The job refuses code of `data.py`, `evaluate.py` and `models.py` that differs from the tag `g5-freeze`, the code with which the final models were fixed, and a node without a GPU, skips a run that already has its test evaluation, so it can be submitted again after a partial run, and stops at the first failure:
+The job refuses code of `data.py`, `evaluate.py` and `models.py` that differs from the tag `g5-freeze`, the commit that froze the final models before the test evaluation, and a node without a GPU, skips a run that already has its test evaluation, so it can be submitted again after a partial run, and stops at the first failure:
 
 ```sh
 sbatch -A nct_397 -q acc_debug -t 00:30:00 --gres=gpu:1 -c 20 -J test-eval -o 'results/test-eval-%j.out' <<'EOF'
