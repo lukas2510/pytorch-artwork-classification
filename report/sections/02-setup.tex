@@ -1,11 +1,3 @@
-% Shared setup. Budget: 0.75 pages.
-% Covers: every detail of training and test: input at 256x256, training-set normalization and augmentation,
-%   cross-entropy, SGD with Nesterov momentum, batch size, warmup and cosine schedule, He initialization, mixed precision,
-%   100 epochs; mirror averaging and when it is used; the methodology shared by both models:
-%   underfit, overfit, refine, the random search, the size rule, 3 seeds, the ablations, the
-%   validation noise of 1.3 points, the Welch t-test; hardware and time per epoch; the justification of each.
-%   The model chapters refer to this one by Section~\ref{sec:setup} and only apply it.
-% Draws on: README.md (Training, Evaluation and figures), train.py, data.py, models.py, evaluate.py.
 % Sources: Sutskever et al. 2013 (Nesterov momentum), Goyal et al. 2017 (warmup), Loshchilov and Hutter 2017 (cosine),
 %   He et al. 2015 (initialization), Zagoruyko and Komodakis 2016 (flips and random crops after a reflection
 %   padding of 4 px on 32x32 CIFAR images, page 6 of arXiv v4; weight decay 5e-4, page 12), Welch 1947, PyTorch, the course slides
@@ -36,13 +28,14 @@ Evaluation uses the full image without augmentation, and mirror averaging averag
 A final uses it only if it raises its mean validation accuracy over three seeds; no crops or seeds are averaged.
 
 \emph{Methodology.}
+A run is named by its model (S standard, R residual), its step (1 underfitting, 2 overfitting, 3 search, 4 capacity check, 5 candidates over three seeds, 6 ablations) and, where needed, its width factor (w0.5, k0.03125 for 1/32), trial (tN), variant (aug, noshort) and seed (sN): R5-k2-s1 is the residual CNN at $k = 2$ with seed 1.
 Overfitting is shown with the widest network ($w = 1$, $k = 2$) and no regularization, underfitting with a network at width factor 1/32, augmented in the standard CNN.
 Refinement adds augmentation and weight decay, with dropout in the standard and squeeze-and-excitation in the residual CNN, then searches learning rate and weight decay at random: eight trials of 100 epochs, drawn log-uniformly from $[0.01, 0.1]$ and $[5\times10^{-5}, 5\times10^{-3}]$, where trial $N$ (row tN of Table~\ref{tab:standard-search}) draws the same pair for both models.
 The learning-rate range holds the three best of four 20-epoch runs per model at rates from 0.003 to 0.1, and the weight-decay range is centred on the $5\times10^{-4}$ of WideResNet~\cite{zagoruyko2016wide}, as none of our runs had used weight decay yet; eight trials could not cover more hyperparameters.
 The trial with the highest validation accuracy wins, and a capacity check repeats it at a quarter of the parameters ($w = 0.5$, $k = 1$).
 
 \emph{Noise and rules.}
-The standard error of one accuracy on the 1,450 validation images is at most $(0.25/1450)^{1/2}$, about 1.3 points, which we fixed before the first run as the threshold for a difference; we read a smaller difference as an observation, not an effect, and report three seeds as mean $\pm$ sample standard deviation.
+The standard error of one accuracy on the 1,450 validation images is at most $(0.25/1450)^{1/2}$, about 1.3 points, which we fixed before the first run as the threshold for a difference; we read a smaller difference as an observation, not an effect, and report three seeds, which separate effects from this noise, as mean $\pm$ sample standard deviation.
 Every rule reads only runs that trained, never one that diverged or stayed at the chance-level loss of $\ln 29$.
 Two rules use it, each fixed before the runs it reads: the size rule makes the smaller network final if its best validation accuracy is at most 1.3 points below that of the larger one, or above it; fixed before the single-seed capacity checks finished, it was applied to the means of seeds 1 to 3 of the four candidates.
 Seed 0 is left out: on it the chosen trials, both larger networks, were the best of eight, and their upward bias would tilt the size rule toward the larger networks.
