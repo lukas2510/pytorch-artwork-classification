@@ -10,8 +10,6 @@
 %   is 403 pt high, two do not fit the budget; docs/analysis/error-analysis.md, "For chapter 05").
 \section{Test results and error analysis}
 \label{sec:test}
-The test split was evaluated once, for the four candidates with seeds 1 to 3, plain and with mirror averaging, by the protocol of Section~\ref{sec:setup}; it and the rules below were fixed beforehand, and no test number changed a model, a variant or a rule.
-
 \begin{figure*}[t]
 \centering
 \includegraphics{confusion-residual}
@@ -27,7 +25,7 @@ The test split was evaluated once, for the four candidates with seeds 1 to 3, pl
 \input{../figures/test-results.tex}
 \end{table}
 
-\emph{Test accuracy.}
+The test split was evaluated once, for the four candidates with seeds 1 to 3, plain and with mirror averaging, by the protocol of Section~\ref{sec:setup}; it and the rules below were fixed beforehand, and no test number changed a model, a variant or a rule.
 In the variants chosen on validation (Table~\ref{tab:test-results}), the standard final S5-w0.5 with mirror averaging reaches a mean per-class accuracy of \mbox{\val{test-results/s5-w0.5-mirror/mean-class-acc}}\%, the residual final R5-k2 without it \mbox{\val{test-results/r5-k2-plain/mean-class-acc}}\%.
 All three metrics rank the candidates alike, R5-k2 ahead of R5-k1, S5-w1 and S5-w0.5, and in plain mean per-class accuracy so does every seed.
 
