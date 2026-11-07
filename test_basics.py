@@ -1087,7 +1087,8 @@ def test_curves_record_the_values_of_each_group_over_its_runs_that_trained(tmp_p
     assert "final/mixed/lr" not in values and "final/mixed/weight-decay" not in values
     assert values["final/mixed/params"] == "1,000" and values["final/mixed/best-val-acc"] == "35.0 $\\pm$ 21.2"
     figures.curves("alone", [("R5", ["R5-s0"])], tmp_path, tmp_path / "f")
-    assert figures.VALUES["alone/r5/lr"] == "0.0621" and figures.VALUES["alone/r5/weight-decay"] == "2.2e-3"
+    assert figures.VALUES["alone/r5/lr"] == "0.0621"
+    assert figures.VALUES["alone/r5/weight-decay"] == r"$2.2\times10^{-3}$"  # a power of ten in the PDF
     assert figures.VALUES["alone/r5/best-val-acc"] == "50.0"  # a single run: no ± of nothing
     with pytest.raises(ValueError, match="the value final/s5-w-1-2/params is written twice"):
         figures.curves("final", [("S5, w = 1/2", ["S5-s*"])], tmp_path, tmp_path / "f")
@@ -1167,7 +1168,8 @@ def test_trials_table_joins_the_searches_by_trial_and_marks_each_chosen_trial(tm
         "| t10 | 0.0500 | 1.0e-3 | 5.0e-5 | did not train | did not train |",  # by trial number, after t2
     ]
     assert figures.VALUES["trials/t2/standard"] == "83.0"  # the number alone, without the marker of the table
-    assert figures.VALUES["trials/t1/lr-wd"] == "6.3e-5"
+    assert figures.VALUES["trials/t1/lr-wd"] == r"$6.3\times10^{-5}$"  # the Markdown above keeps 6.3e-5
+    assert r"$1.5\times10^{-3}$ & $6.3\times10^{-5}$" in (tmp_path / "f" / "trials.tex").read_text()
     config = json.loads((tmp_path / "R3-t2" / "config.json").read_text())
     (tmp_path / "R3-t2" / "config.json").write_text(json.dumps({**config, "lr": 0.0905}))
     with pytest.raises(ValueError, match="trial t2 needs one run per model with the same lr and wd"):
@@ -1399,7 +1401,8 @@ def test_report_makes_every_figure_table_and_value_from_synthetic_records(tmp_pa
     for command in figures.REPORT:
         args = figures.parse_args(command)
         patterns = args.patterns if args.command == "confusion" else [p for _, ps in args.groups for p in ps]
-        for pattern in patterns:  # a glob such as S5-w1-s* stands for the seeds 1 to 3
+        # a glob such as S5-w1-s* stands for the seeds 1 to 3 only, so REPORT writes out other lists (S3-t1,...,S3-t8)
+        for pattern in patterns:
             run_ids |= {pattern.replace("*", str(seed)) for seed in (1, 2, 3)} if "*" in pattern else {pattern}
     for number, run_id in enumerate(sorted(run_ids)):
         write_run(tmp_path, run_id, best_val_acc=0.5 + number / 1000)
@@ -1407,7 +1410,7 @@ def test_report_makes_every_figure_table_and_value_from_synthetic_records(tmp_pa
         write_eval(tmp_path, run_id, "val", 0.5 + number / 1000)
     figures.main(["--out-dir", str(tmp_path), "--figures-dir", str(tmp_path / "f"), "report"])
     written = {path.name for path in (tmp_path / "f").iterdir()}
-    assert {"finals.pdf", "test-results.tex", "welch-finals.tex", "welch-h1.md", "confusion-standard.pdf",
+    assert {"standard-steps.pdf", "test-results.tex", "welch-finals.tex", "welch-h1.md", "confusion-standard.pdf",
             "confusion-residual-top.tex", "confusion-residual-groups.tex", "standard-ablations.tex"} <= written
     values = (tmp_path / "f" / "values.tex").read_text().splitlines()
     keys = [re.fullmatch(r"\\setval\{([a-z0-9./-]+)\}\{.+\}", line)[1] for line in values]
@@ -1518,15 +1521,16 @@ REPORT = Path(__file__).resolve().parent / "report" / "report.tex"
 
 @pytest.mark.skipif(shutil.which("latexmk") is None, reason="LaTeX (latexmk) is not installed")
 def test_report_builds_without_undefined_references_and_has_at_most_9_pages(tmp_path):
-    """REP-1: at most 9 pages, references and appendices included."""
-    figures_dir = REPORT.parent.parent / "figures"
-    if not (figures_dir / "values.tex").is_file():
-        pytest.skip("figures/ is missing: run python figures.py report")
+    """REP-1: at most 9 pages, references and appendices included. It makes the figures, tables and values from the
+    run records into tmp_path, as the README's build does into figures/, so it never reads a stale figures/."""
+    root = REPORT.parent.parent
+    made = subprocess.run([sys.executable, "figures.py", "--figures-dir", str(tmp_path / "figures"), "report"],
+                          cwd=root, capture_output=True, text=True)
+    assert made.returncode == 0, made.stderr
     # A fresh copy of the sources without the build outputs, so that an old .bbl left in report/ is not reused (latexmk
     # would then skip BibTeX); everything else, hand-made images or a .sty included, is copied.
     shutil.copytree(REPORT.parent, tmp_path / "report", ignore=shutil.ignore_patterns(
         "*.aux", "*.bbl", "*.blg", "*.log", "*.fls", "*.fdb_latexmk", "*.out", "report.pdf"))
-    (tmp_path / "figures").symlink_to(figures_dir)
     build = subprocess.run(
         ["latexmk", "-pdf", "-cd", "-interaction=nonstopmode", "-halt-on-error", str(tmp_path / "report" / "report.tex")],
         capture_output=True, text=True,
@@ -1547,13 +1551,9 @@ def test_report_builds_without_undefined_references_and_has_at_most_9_pages(tmp_
 def test_report_text_names_no_requirement_decision_or_work_package_id():
     """The professor receives the report and the code, not docs/ (.gitattributes), so an ID such as METH-2, D-006
     or WP-64 in the report text means nothing to him; LaTeX comments may keep them, and H1 to H5 are defined in the
-    report itself. The ID prefixes are those of docs/course/requirements.md."""
-    requirements = REPORT.parent.parent / "docs" / "course" / "requirements.md"
-    if not requirements.is_file():
-        pytest.skip("docs/ is not part of the delivery")
-    prefixes = sorted(set(re.findall(r"^\| ([A-Z]+)-\d+ \|", requirements.read_text(), re.MULTILINE)))
-    assert {"MOD", "METH", "REP"} <= set(prefixes)  # the table of requirements was read
-    identifier = re.compile(r"\b(?:(?:" + "|".join(prefixes) + r")-\d+|D-\d{3}|WP-\d+)")
+    report itself. The ID prefixes are those of docs/course/requirements.md, written here because the delivery has
+    no docs/ to read them from."""
+    identifier = re.compile(r"\b(?:(?:ADV|DATA|DEL|METH|MOD|REP)-\d+|D-\d{3}|WP-\d+)")
     for path in [REPORT, *sorted((REPORT.parent / "sections").glob("*.tex"))]:
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
             text = re.sub(r"(?<!\\)%.*", "", line)  # a LaTeX comment runs from an unescaped % to the end of the line

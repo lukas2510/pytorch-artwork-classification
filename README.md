@@ -234,11 +234,31 @@ python figures.py baselines baselines "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" --va
 python figures.py timing timing "Standard CNN=S5-w0.5-s*" "Residual CNN=R5-k2-s*"   # time per epoch and per run
 ```
 
+`report` also draws the learning curves of the steps whose figures the report shows or quotes; the other steps the report names are drawn by these commands:
+
+```sh
+python figures.py curves s0-learning-rate "lr 0.003=S0-lr0.003" "lr 0.01=S0-lr0.01" "lr 0.03=S0-lr0.03" "lr 0.1=S0-lr0.1"
+python figures.py curves r0-learning-rate "lr 0.003=R0-lr0.003" "lr 0.01=R0-lr0.01" "lr 0.03=R0-lr0.03" "lr 0.1=R0-lr0.1"
+python figures.py curves standard-w1-32 "S1-w0.03125, w = 1/32=S1-w0.03125" "S2, w = 1=S2"
+python figures.py curves standard-meth1-aug "S1-aug, w = 1/8, augmented=S1-aug" "S2, w = 1=S2"
+python figures.py curves standard-meth1-dropout "dropout 0.5=S1-w0.03125-drop0.5" \
+    "aug + dropout 0.5=S1-w0.03125-aug-drop0.5" "S2, w = 1=S2"
+python figures.py curves residual-meth1-aug "R1-aug, k = 1/8, augmented=R1-aug" "R2, k = 2=R2"
+python figures.py curves standard-search "S3-t8, chosen trial=S3-t8" "S2, no regularization=S2"
+python figures.py curves standard-capacity "S4, w = 0.5=S4" "S3-t8, w = 1=S3-t8"
+python figures.py curves standard-trials "t1=S3-t1" "t2=S3-t2" "t3=S3-t3" "t4=S3-t4" "t5=S3-t5" "t6=S3-t6" \
+    "t7=S3-t7" "t8=S3-t8"
+python figures.py curves residual-trials "t1=R3-t1" "t2=R3-t2" "t3=R3-t3" "t4=R3-t4" "t5=R3-t5" "t6=R3-t6" \
+    "t7=R3-t7" "t8=R3-t8"
+python figures.py curves standard-ablations-curves "S5-w0.5, final=S5-w0.5-s*" "No augmentation=S6-noaug-s*" \
+    "No dropout=S6-nodrop-s*" "No weight decay=S6-nowd-s*" "No batch normalization=S6-nobn-s*" --wide
+```
+
 `baselines` lists the seven ImageNet-pretrained baselines of the MAMe paper at 256x256 as published (`PAPER_BASELINES` in `figures.py`, from Table 4 of Parés et al., arXiv:2007.13693), then the mean per-class test accuracy of each group in the variant that `--variant` gives it, once per group.
 `timing` writes, as values only, the median time per epoch over all epochs of each group's runs (`history.csv`; the median, so that the cuDNN autotuning of the first epoch does not count) and the mean training time per run (`train_seconds`).
 
-`report` runs every command of the list `REPORT` in `figures.py`, written there as on the command line, and writes `figures/values.tex`; the chapters add or remove entries there.
-`values.tex` holds every cell of every table the run wrote as `\setval{<table>/<row>/<column>}{<text>}`, row and column as slugs of their labels (`\val{welch-finals/s5-w0.5-mirror/p}`), so that the report types no number by hand; the rows of a top-10 table are named by their rank, and the difference of the means of a Welch test, first group minus second, is `<name>/difference`.
+`report` runs every command of the list `REPORT` in `figures.py`, written there as on the command line, and writes `figures/values.tex`; it holds only what the report uses (a figure, a table or values in the text), and the chapters add or remove entries there.
+`values.tex` holds every cell of every table the run wrote as `\setval{<table>/<row>/<column>}{<text>}`, row and column as slugs of their labels (`\val{welch-finals/s5-w0.5-mirror/p}`), so that the report types no number by hand; a small number such as a weight decay is `4.2e-3` in the Markdown and `$4.2\times10^{-3}$` in TeX; the rows of a top-10 table are named by their rank, and the difference of the means of a Welch test, first group minus second, is `<name>/difference`.
 Each figure of learning curves adds, per group, `<figure>/<group>/<quantity>` over the group's runs that trained: `params`, `lr` and `weight-decay` (when its runs share them), `best-val-acc`, `best-epoch`, `lowest-val-loss-epoch` and `last-train-acc`, `last-val-acc`, `last-train-loss`, `last-val-loss` of the last epoch, numbers as mean ± SD, epochs as a range (`\val{residual-memorizes/r2-k-2/lowest-val-loss-epoch}`).
 `index` prints one Markdown row per run record, finished or not.
 Its `collapsed` column is `True` when the training loss of the last finished epoch is at least 0.95 · ln 29 = 3.20, within 5% of the loss of a uniform guess over the 29 classes: such a run ends at chance level, and no selection may choose it, even when its best validation accuracy happens to be the highest.
@@ -270,4 +290,5 @@ latexmk -pdf -cd report/report.tex      # writes report/report.pdf
 
 No number in the text is typed by hand: the text writes `\val{<key>}`, and `figures/values.tex` (written by `figures.py report`) defines every key; an unknown key stops the build with "unknown value".
 Figures are included at their natural size, so their 8 pt text stays 8 pt in the PDF.
-`pytest test_basics.py` builds the report in a temporary folder and fails if the build fails, a citation or reference is undefined, a label is multiply defined, a box is overfull, BibTeX warns about the bibliography, or the PDF has more than 9 pages (REP-1); it skips when `latexmk` or `figures/` is missing.
+`pytest test_basics.py` builds the report in a temporary folder and fails if the build fails, a citation or reference is undefined, a label is multiply defined, a box is overfull, BibTeX warns about the bibliography, or the PDF has more than the 9 pages the assignment allows.
+It runs `figures.py report` into that folder first, so it reads the run records and never a stale `figures/`, and skips only when `latexmk` is missing.

@@ -10,20 +10,21 @@
 % A mean $\pm$ SD value sits in \mbox, so that it never breaks across lines.
 \section{Comparison with pretrained baselines}
 \label{sec:baselines}
+
 The statement makes transfer learning optional, and we left it out: we spent the runs and the pages on the two required models, and the MAMe paper~\cite{pares2020mame} already gives pretrained references on the same $256\times256$ images and the same split.
 Table~\ref{tab:baselines} sets the headline test number of each final, in the variant chosen on validation, next to the seven baselines of the paper at this resolution, as published.
-
-\begin{table}[t]
-\centering
-\footnotesize
-\caption{Mean per-class test accuracy of the seven ImageNet-pretrained baselines of the MAMe paper at $256\times256$, quoted from its Table~4 (row R65k, column FS) and not from our records, one number per model; and of our two finals trained from scratch, mean $\pm$ standard deviation over seeds 1 to 3 in their headline variants.}
-\label{tab:baselines}
-\input{../figures/baselines.tex}
-\end{table}
 
 The residual final, at \mbox{\val{baselines/r5-k2-plain/mean-class-acc}}\%, lies above each of the seven published values, the highest of which is EfficientNet-B3 at \val{baselines/efficientnet-b3/mean-class-acc}\%, and so does each of its three seeds.
 The standard final, at \mbox{\val{baselines/s5-w0.5-mirror/mean-class-acc}}\%, lies between ResNet18 (\val{baselines/resnet18/mean-class-acc}\%) and VGG11 (\val{baselines/vgg11/mean-class-acc}\%), below four of the seven and above three.
 The paper gives no spread, so its run-to-run variation is unknown, and the distance of our finals to a single published number cannot be weighed against it.
+
+\begin{table}[!t]
+\centering
+\footnotesize
+\caption{Mean per-class test accuracy of the seven pretrained baselines of the MAMe paper at $256\times256$, quoted from its Table~4 (row R65k, column FS), not from our records, one number per model; and of our two finals, mean $\pm$ standard deviation over seeds 1 to 3 in their headline variants.}
+\label{tab:baselines}
+\input{../figures/baselines.tex}
+\end{table}
 
 The two sets of numbers are not like for like.
 The baselines are pretrained on ImageNet and fine-tuned on MAMe, while our networks start from random weights and see only the 20,300 training images.
