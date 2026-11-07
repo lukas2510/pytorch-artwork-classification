@@ -1031,7 +1031,7 @@ def write_run(results, run_id, val_acc=(0.1, 0.2), best_val_acc=0.2, gap=0.05, d
         metrics = {"best_epoch": None if diverged else 2, "best_val_acc": None if diverged else best_val_acc,
                    "best_val_loss": None if diverged else 2.5 - best_val_acc,
                    "gap_at_best": None if diverged else gap, "last_val_acc": None, "n_params": 1000,
-                   "diverged": diverged}
+                   "train_seconds": 10.0 * len(rows), "diverged": diverged}  # 10 s per epoch, as in history.csv
         (run_dir / "metrics.json").write_text(json.dumps(metrics))
 
 
@@ -1465,6 +1465,24 @@ def test_baselines_table_lists_the_paper_as_published_and_each_group_in_its_vari
     assert markdown.splitlines()[2:] == [*published, "| S, mirror | from scratch | 82.00 ± 1.41 |"]
     with pytest.raises(ValueError, match="one --variant per group"):
         figures.baselines("c", [("S", ["S5-s*"])], ["mirror", "plain"], tmp_path, tmp_path / "f")
+
+
+def test_timing_records_the_median_epoch_time_and_the_mean_time_per_run(tmp_path, figures):
+    for run_id, seconds, total in (("S5-s1", (40, 10, 11), 70.0), ("S5-s2", (30, 12, 13), 110.0), ("R5-s1", (9, 8), 60.0)):
+        write_run(tmp_path, run_id, val_acc=(0.1,) * len(seconds))
+        history = (tmp_path / run_id / "history.csv").read_text().splitlines()
+        rows = [line.rpartition(",")[0] + f",{second}" for line, second in zip(history[1:], seconds, strict=True)]
+        (tmp_path / run_id / "history.csv").write_text("\n".join([history[0], *rows]) + "\n")
+        metrics = json.loads((tmp_path / run_id / "metrics.json").read_text())
+        (tmp_path / run_id / "metrics.json").write_text(json.dumps({**metrics, "train_seconds": total}))
+    times = figures.timing("t", [("Standard CNN", ["S5-s*"]), ("Residual", ["R5-s1"])], tmp_path)
+    # the median over all six epochs of both runs (10, 11, 12, 13, 30, 40), so that a slow first epoch does not count
+    assert times == {"Standard CNN": (12.5, 90.0), "Residual": (8.5, 60.0)}
+    assert {key: text for key, text in figures.VALUES.items() if key.startswith("t/")} == {
+        "t/standard-cnn/seconds-per-epoch": "12.5", "t/standard-cnn/minutes-per-run": "1.5",
+        "t/residual/seconds-per-epoch": "8.5", "t/residual/minutes-per-run": "1.0"}
+    with pytest.raises(ValueError, match="the value t/residual/seconds-per-epoch is written twice"):
+        figures.timing("t", [("Residual", ["R5-s1"])], tmp_path)
 
 
 def test_report_names_only_recorded_runs(figures):
