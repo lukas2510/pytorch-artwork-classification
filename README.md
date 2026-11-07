@@ -121,7 +121,7 @@ Every file is written to `<name>.tmp` and then renamed, so a stopped run never l
 A record is never overwritten: a run ID that already has a `config.json` is refused, and a repeated run gets a new ID such as `S2-v2`.
 Accuracies are fractions and losses are means over the samples.
 A repeated seed reproduces a run statistically, not bit for bit, because some GPU operations are nondeterministic.
-Every run of the study started on the cluster from a commit on `origin/main` of the group's repository with no uncommitted changes; `experiments.sh` checks both before it submits a job (see Cluster).
+Runs on the cluster start only from a commit on `origin/main` with no uncommitted changes; `experiments.sh` checks both before it submits a job (see Cluster).
 
 ## Cluster
 
