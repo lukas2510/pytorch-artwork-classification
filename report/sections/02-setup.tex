@@ -21,7 +21,7 @@ We minimize the cross-entropy, without class weights as the training split is ba
 The learning rate rises linearly over 5 epochs, against the instability of a high rate on random weights~\cite{goyal2017accurate}, then decays to zero along a cosine~\cite{loshchilov2017sgdr}; unlike a division on a validation plateau~\cite[p.~119]{romero2026slides}, this needs no decision during training.
 Its peak and the weight decay, applied to all parameters, come from the search below.
 Every full run trains for 100 epochs in bfloat16 mixed precision and keeps the checkpoint of its highest validation accuracy.
-Before the study, a benchmark of the widest networks took \val{bench/standard-cnn/seconds-per-epoch} and \val{bench/residual-cnn/seconds-per-epoch}\,s per epoch on an NVIDIA H100 of MareNostrum~5 with PyTorch~\cite{paszke2019pytorch}, so compute did not limit this budget, and unregularized runs levelled off by about a third of it; the finals took \val{timing/standard-cnn/minutes-per-run} and \val{timing/residual-cnn/minutes-per-run} minutes a run.
+A benchmark of the widest networks before the study took \val{bench/standard-cnn/seconds-per-epoch} and \val{bench/residual-cnn/seconds-per-epoch}\,s per epoch on an NVIDIA H100 of MareNostrum~5 with PyTorch~\cite{paszke2019pytorch}, so compute did not limit this budget, and unregularized runs levelled off within a third of it; the finals took \val{timing/standard-cnn/minutes-per-run} and \val{timing/residual-cnn/minutes-per-run} minutes a run.
 
 \emph{Test-time averaging.}
 Evaluation uses the full image without augmentation, and mirror averaging averages the softmax outputs of an image and its horizontal mirror, a form of the averaging over views in the slides~\cite[p.~71]{romero2026slides} and in VGG~\cite{simonyan2015very}.
@@ -29,19 +29,19 @@ A final uses it only if it raises its mean validation accuracy over three seeds;
 
 \emph{Methodology.}
 A run is named by its model (S standard, R residual), its step (1 underfitting, 2 overfitting, 3 search, 4 capacity check, 5 candidates over three seeds, 6 ablations) and, where needed, its width factor (w0.5, k0.03125 for 1/32), trial (tN), variant (aug, noshort) and seed (sN): R5-k2-s1 is the residual CNN at $k = 2$ with seed 1.
-Overfitting is shown with the widest network ($w = 1$, $k = 2$) and no regularization, underfitting with a network at width factor 1/32, augmented in the standard CNN.
 Refinement adds augmentation and weight decay, with dropout in the standard and squeeze-and-excitation in the residual CNN, then searches learning rate and weight decay at random: eight trials of 100 epochs, drawn log-uniformly from $[0.01, 0.1]$ and $[5\times10^{-5}, 5\times10^{-3}]$, where trial $N$ (row tN of Table~\ref{tab:standard-search}) draws the same pair for both models.
 The learning-rate range holds the three best of four 20-epoch runs per model at rates from 0.003 to 0.1, and the weight-decay range is centred on the $5\times10^{-4}$ of WideResNet~\cite{zagoruyko2016wide}, as none of our runs had used weight decay yet; eight trials could not cover more hyperparameters.
 The trial with the highest validation accuracy wins, and a capacity check repeats it at a quarter of the parameters ($w = 0.5$, $k = 1$).
+The records of every run named in this report are in the delivered code, whose README gives the command that draws their curves.
 
 \emph{Noise and rules.}
-The standard error of one accuracy on the 1,450 validation images is at most $(0.25/1450)^{1/2}$, about 1.3 points, which we fixed before the first run as the threshold for a difference; we read a smaller difference as an observation, not an effect, and report three seeds, which separate effects from this noise, as mean $\pm$ sample standard deviation.
-Every rule reads only runs that trained, never one that diverged or stayed at the chance-level loss of $\ln 29$.
-Two rules use it, each fixed before the runs it reads: the size rule makes the smaller network final if its best validation accuracy is at most 1.3 points below that of the larger one, or above it; fixed before the single-seed capacity checks finished, it was applied to the means of seeds 1 to 3 of the four candidates.
-Seed 0 is left out: on it the chosen trials, both larger networks, were the best of eight, and their upward bias would tilt the size rule toward the larger networks.
-The ablations remove each component a final has, one at a time (augmentation, weight decay, batch normalization, dropout, squeeze-and-excitation, shortcuts), with the same seeds and tuned hyperparameters; a removal raising the three-seed mean by over 1.3 points would have made that ablation final.
+The standard error of one accuracy on the 1,450 validation images is at most $(0.25/1450)^{1/2}$, about 1.3 points.
+Before the first run we fixed this as the threshold for a difference: a smaller one is an observation, not an effect, and three seeds, reported as mean $\pm$ sample standard deviation, separate effects from this noise.
+Two rules use it, each fixed before the runs it reads and reading only runs that trained, never one that diverged or stayed at the chance-level loss of $\ln 29$.
+The size rule makes the smaller network final if its best validation accuracy is no more than 1.3 points below that of the larger one, on the means of seeds 1 to 3 of the four candidates; seed 0 is left out, as on it the chosen trials, both larger networks, were the best of eight, an upward bias toward the larger networks.
+The ablation rule removes each component of a final in turn (augmentation, weight decay, batch normalization, dropout, squeeze-and-excitation, shortcuts), with the same seeds and tuned hyperparameters, and makes a removal final if it raises the three-seed mean by over 1.3 points.
 
 \emph{Test protocol.}
 The test split was evaluated once, after every choice was fixed, for the four candidates with seeds 1 to 3.
-A two-sided Welch t-test~\cite{welch1947generalization} at $\alpha = 0.05$ on their per-seed mean per-class accuracy compares the two finals, each in its variant chosen on validation, and, without mirror averaging, the pairs of matched size and the pair of H1, which holds on the test split only if the residual CNN at $k = 1$ leads with $p < 0.05$.
+A two-sided Welch t-test~\cite{welch1947generalization} at $\alpha = 0.05$ on the per-seed mean per-class accuracy compares the two finals, each in its variant chosen on validation, and, without mirror averaging, the pairs of matched size and the pair of H1, which holds on test only if the residual CNN at $k = 1$ leads with $p < 0.05$.
 With three seeds per group a test has little power: $p \geq 0.05$ would say the runs show no difference, not that there is none.

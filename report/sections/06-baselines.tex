@@ -7,11 +7,11 @@
 \label{sec:baselines}
 
 The statement makes transfer learning optional, and we left it out: we spent the runs and the pages on the two required models, and the MAMe paper~\cite{pares2020mame} already gives pretrained references on the same $256\times256$ images and the same split.
-Table~\ref{tab:baselines} sets the headline test number of each final, in the variant chosen on validation, next to the seven baselines of the paper at this resolution, as published.
+Table~\ref{tab:baselines} sets the headline test number of each final next to the seven baselines the paper publishes at this resolution.
 
-The residual final, at \mbox{\val{baselines/r5-k2-plain/mean-class-acc}}\%, lies above each of the seven published values, the highest of which is EfficientNet-B3 at \val{baselines/efficientnet-b3/mean-class-acc}\%, and so does each of its three seeds.
-The standard final, at \mbox{\val{baselines/s5-w0.5-mirror/mean-class-acc}}\%, lies between ResNet18 (\val{baselines/resnet18/mean-class-acc}\%) and VGG11 (\val{baselines/vgg11/mean-class-acc}\%), below four of the seven and above three.
-The paper gives no spread, so its run-to-run variation is unknown, and the distance of our finals to a single published number cannot be weighed against it.
+The residual final, at \mbox{\val{baselines/r5-k2-plain/mean-class-acc}}\%, is level with the best baseline, EfficientNet-B3 at \val{baselines/efficientnet-b3/mean-class-acc}\%, not ahead of it: the difference of \val{baselines/r5-k2-plain/minus-efficientnet-b3} points is about the standard error of one mean per-class accuracy on this test split (\val{baselines/r5-k2-plain/standard-error} points, binomial in each class).
+The standard final, at \mbox{\val{baselines/s5-w0.5-mirror/mean-class-acc}}\%, is level with ResNet18 (\val{baselines/resnet18/mean-class-acc}\%, a difference of \val{baselines/s5-w0.5-mirror/minus-resnet18} points) and above VGG11 (\val{baselines/vgg11/mean-class-acc}\%), below four of the seven and above three.
+The paper gives no spread, so its run-to-run variation, which adds to this noise, is unknown.
 
 \begin{table}[!t]
 \centering
@@ -24,5 +24,6 @@ The paper gives no spread, so its run-to-run variation is unknown, and the dista
 The two sets of numbers are not like for like.
 The baselines are pretrained on ImageNet and fine-tuned on MAMe, while our networks start from random weights and see only the 20,300 training images.
 The paper evaluates the checkpoint with the lowest validation loss~\cite[sec.~4.3]{pares2020mame}, we the one with the highest validation accuracy (Section~\ref{sec:setup}).
-The training differs as well, though none of these differences was tested here: the paper trains with AMSGrad and a batch size and learning rate tuned per model, augments with rotations of up to 30 degrees and random crops of 0.875 of each side, and validates on a centre crop~\cite[sec.~4.2]{pares2020mame}, where we train with SGD on the full image and evaluate it whole.
+The training differs as well, though none of these differences was tested here: the paper trains with AMSGrad and a batch size and learning rate tuned per model, augments with rotations of up to 30 degrees and random crops of 0.875 of each side, and validates on a centre crop of that size~\cite[sec.~4.2]{pares2020mame}, where we train with SGD on the full image and evaluate it whole.
+The paper does not name its test crop; if it is the same, its networks see 23\% less of each image than ours (Section~\ref{sec:setup}), which may favour our numbers.
 So the table does not show that training from scratch beats or matches pretraining on MAMe; it only places our two finals among the published numbers.
