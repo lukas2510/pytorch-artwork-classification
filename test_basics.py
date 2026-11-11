@@ -1548,14 +1548,21 @@ def test_paper_baselines_are_the_published_values(figures):
 
 
 def test_baselines_table_lists_the_paper_as_published_and_each_group_in_its_variant(tmp_path, figures):
+    # every class has 4 test images and 3 of them right, a recall of 0.75
+    counts = [[3 if i == j else int(j == (i + 1) % 29) for j in range(29)] for i in range(29)]
     for seed, accuracy in ((1, 0.80), (2, 0.82)):
         write_run(tmp_path, f"S5-s{seed}")
-        write_eval(tmp_path, f"S5-s{seed}", "test", accuracy)
+        write_eval(tmp_path, f"S5-s{seed}", "test", accuracy, counts)
     markdown = figures.baselines("b", [("S", ["S5-s*"])], ["mirror"], tmp_path, tmp_path / "f")
     published = [f"| {model} | ImageNet-pretrained | {accuracy:.2f} |"
                  for model, accuracy in figures.PAPER_BASELINES.items()]
     # mirror is plain + 1 point in write_eval: 81 and 83, so 82.00 ± 1.41, to the 2 decimals of the paper
     assert markdown.splitlines()[2:] == [*published, "| S, mirror | from scratch | 82.00 ± 1.41 |"]
+    # the values for the text: the mean minus each published value, and the standard error of one mean per-class
+    # accuracy, (29 * 0.75 * 0.25 / 4) ** 0.5 / 29 = 4.02 points
+    assert figures.VALUES["b/s-mirror/minus-efficientnet-b3"] == "$-$3.11"
+    assert figures.VALUES["b/s-mirror/minus-vgg11"] == "+0.65"
+    assert figures.VALUES["b/s-mirror/standard-error"] == "4.02"
     with pytest.raises(ValueError, match="one --variant per group"):
         figures.baselines("c", [("S", ["S5-s*"])], ["mirror", "plain"], tmp_path, tmp_path / "f")
 
