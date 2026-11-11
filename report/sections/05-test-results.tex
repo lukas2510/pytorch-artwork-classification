@@ -1,48 +1,10 @@
 % Sources: Welch 1947; the MAMe paper for the fine-grained groups (section 5).
-% Every number is a \val of figures/values.tex. The group table is built here from \val cells, because figures.py
-%   writes one per final; the Welch tests are in the text, which costs fewer lines than a table; the matrix shown is that of R5-k2, the better final (one matrix
+% Every number is a \val of figures/values.tex. The group table is built from \val cells, because figures.py
+%   writes one per final (its figure and tables are placed at the end of 04-residual-cnn.tex, so that they float to the pages
+%   where this section starts); the Welch tests are in the text, which costs fewer lines than a table; the matrix shown is that of R5-k2, the better final (one matrix
 %   is 403 pt high, two do not fit the page limit).
 \section{Test results and error analysis}
 \label{sec:test}
-\begin{figure*}[t]
-\centering
-\includegraphics{confusion-residual}
-\caption{Confusion matrix of the residual final R5-k2 (plain) on the test split, summed over seeds 1 to 3, each row divided by the images of its true class, so the diagonal is the per-class recall; the classes are ordered by the groups of Table~\ref{tab:test-groups}.}
-\label{fig:test-confusion}
-\end{figure*}
-
-\begin{table}[t]
-\centering
-\footnotesize
-\caption{Test results of the four candidates, mean $\pm$ standard deviation over seeds 1 to 3, plain and with mirror averaging; the finals' headline rows are S5-w0.5, mirror and R5-k2, plain.}
-\label{tab:test-results}
-\input{../figures/test-results.tex}
-\end{table}
-
-\begin{table}[t]
-\centering
-\footnotesize
-\caption{Class groups of the finals on the test split, seeds 1 to 3 summed: mean recall of the classes, share of the errors that stay in the group (in-group), in percent.}
-\label{tab:test-groups}
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-& & \multicolumn{2}{c}{S5-w0.5, mirror} & \multicolumn{2}{c@{}}{R5-k2, plain} \\
-\cmidrule(lr){3-4}\cmidrule(l){5-6}
-& & Mean & & Mean & \\
-Group & Classes & recall & In-group & recall & In-group \\
-\midrule
-prints & \val{confusion-residual-groups/prints/classes} & \val{confusion-standard-groups/prints/mean-recall} & \val{confusion-standard-groups/prints/in-group-errors} & \val{confusion-residual-groups/prints/mean-recall} & \val{confusion-residual-groups/prints/in-group-errors} \\
-drawing and painting & \val{confusion-residual-groups/drawing-and-painting/classes} & \val{confusion-standard-groups/drawing-and-painting/mean-recall} & \val{confusion-standard-groups/drawing-and-painting/in-group-errors} & \val{confusion-residual-groups/drawing-and-painting/mean-recall} & \val{confusion-residual-groups/drawing-and-painting/in-group-errors} \\
-textiles & \val{confusion-residual-groups/textiles/classes} & \val{confusion-standard-groups/textiles/mean-recall} & \val{confusion-standard-groups/textiles/in-group-errors} & \val{confusion-residual-groups/textiles/mean-recall} & \val{confusion-residual-groups/textiles/in-group-errors} \\
-metals & \val{confusion-residual-groups/metals/classes} & \val{confusion-standard-groups/metals/mean-recall} & \val{confusion-standard-groups/metals/in-group-errors} & \val{confusion-residual-groups/metals/mean-recall} & \val{confusion-residual-groups/metals/in-group-errors} \\
-ceramics & \val{confusion-residual-groups/ceramics/classes} & \val{confusion-standard-groups/ceramics/mean-recall} & \val{confusion-standard-groups/ceramics/in-group-errors} & \val{confusion-residual-groups/ceramics/mean-recall} & \val{confusion-residual-groups/ceramics/in-group-errors} \\
-stone & \val{confusion-residual-groups/stone/classes} & \val{confusion-standard-groups/stone/mean-recall} & \val{confusion-standard-groups/stone/in-group-errors} & \val{confusion-residual-groups/stone/mean-recall} & \val{confusion-residual-groups/stone/in-group-errors} \\
-wood & \val{confusion-residual-groups/wood/classes} & \val{confusion-standard-groups/wood/mean-recall} & \val{confusion-standard-groups/wood/in-group-errors} & \val{confusion-residual-groups/wood/mean-recall} & \val{confusion-residual-groups/wood/in-group-errors} \\
-other & \val{confusion-residual-groups/other/classes} & \val{confusion-standard-groups/other/mean-recall} & \val{confusion-standard-groups/other/in-group-errors} & \val{confusion-residual-groups/other/mean-recall} & \val{confusion-residual-groups/other/in-group-errors} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
 The test split was evaluated once, for the four candidates with seeds 1 to 3 in both variants, by the protocol of Section~\ref{sec:setup}; it and the rules below were fixed beforehand, and no test number changed a model, a variant or a rule.
 In the variants chosen on validation (Table~\ref{tab:test-results}), the standard final S5-w0.5 with mirror averaging reaches a mean per-class accuracy of \mbox{\val{test-results/s5-w0.5-mirror/mean-class-acc}}\%, the residual final R5-k2 without it \mbox{\val{test-results/r5-k2-plain/mean-class-acc}}\%.
 All three metrics, and every seed in plain mean per-class accuracy, rank R5-k2 ahead of R5-k1, S5-w1 and S5-w0.5.

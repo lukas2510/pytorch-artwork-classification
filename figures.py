@@ -1,4 +1,5 @@
 """Figures and tables of the report, made from the run records in results/ alone: no images, no GPU.
+The architecture diagram is drawn from the networks that models.py builds, on the CPU.
 
 Examples:
   python figures.py report
@@ -12,6 +13,7 @@ Examples:
       --metric test.mirror.mean_class_accuracy --metric test.plain.mean_class_accuracy
   python figures.py baselines baselines "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" --variant mirror --variant plain
   python figures.py timing timing "Standard CNN=S5-w0.5-s*" "Residual CNN=R5-k2-s*"
+  python figures.py architecture architecture
 A group is LABEL=PATTERN[,PATTERN...], where a pattern is a run ID or a glob such as S6-noaug-s*;
 a pattern that matches no finished run stops the script, so a missing run never goes unnoticed.
 Figures are vector PDFs sized for the IEEEtran page; tables are written as Markdown and LaTeX. All go to figures/.
@@ -31,9 +33,13 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap, PowerNorm
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
+from matplotlib.patches import Circle, FancyBboxPatch, Patch
 from matplotlib.ticker import MaxNLocator
 from scipy import stats
+import torch
+from torch import nn
+
+import models
 
 ROOT = Path(__file__).resolve().parent
 RESULTS = ROOT / "results"
@@ -603,6 +609,154 @@ def confusion(name, patterns, split="val", variant="plain", results=RESULTS, out
     return names, fractions
 
 
+def layer_sizes(network):
+    """The side of the feature maps after each layer of a sequential network for one 256 x 256 image (None if flat)."""
+    x, sizes = torch.zeros(1, 3, 256, 256), []
+    with torch.no_grad():
+        for layer in network.eval():
+            x = layer(x)
+            sizes.append(x.shape[-1] if x.dim() == 4 else None)
+    return sizes
+
+
+def standard_rows(network):
+    """Of the standard CNN built at w = 1: a (label, feature-map size, downsampling below) row per block, the head."""
+    sizes, body, head, convs = layer_sizes(network), [], [], []
+    for i, layer in enumerate(network):
+        if isinstance(layer, nn.Conv2d):
+            convs.append(layer)
+        elif isinstance(layer, nn.MaxPool2d):  # a block ends with its pooling, at the size of its convolutions
+            kernel, channels = convs[-1].kernel_size[0], convs[-1].out_channels
+            body.append((f"{len(convs)}× conv {kernel}×{kernel}, {channels}w", sizes[i - 1], "max-pool"))
+            convs = []
+        elif isinstance(layer, nn.Flatten):
+            head.append(f"flatten, {sizes[i - 1]}×{sizes[i - 1]}×{channels}w")
+        elif isinstance(layer, nn.Linear):
+            hidden = any(isinstance(later, nn.Dropout) for later in network[i + 1:i + 3])
+            head.append(f"FC {layer.out_features}w, dropout" if hidden else f"FC {layer.out_features}")
+    return body, head
+
+
+def residual_rows(network):
+    """Of the residual CNN built at k = 1: a (label, feature-map size, downsampling below) row for the stem and for
+    each stage, the head. A stage starts after the stem and wherever a block changes the stride or the width."""
+    sizes, body, head = layer_sizes(network), [], []
+    for i, layer in enumerate(network):
+        if isinstance(layer, nn.Conv2d):
+            kernel = layer.kernel_size[0]
+            body.append({"label": f"conv {kernel}×{kernel}, {layer.out_channels}k", "size": sizes[i], "below": None})
+        elif isinstance(layer, nn.MaxPool2d):
+            body[-1]["below"] = "max-pool"
+        elif isinstance(layer, models.BasicBlock):
+            first = layer.branch[0]
+            stride = first.stride[0]
+            if "blocks" not in body[-1] or stride != 1 or first.in_channels != first.out_channels:
+                if stride != 1:
+                    body[-1]["below"] = f"stride {stride}"
+                body.append({"blocks": 0, "below": None})
+            body[-1]["blocks"] += 1
+            body[-1]["size"] = sizes[i]  # a stage runs at the size of its output
+            body[-1]["label"] = f"{body[-1]['blocks']} basic blocks, {first.out_channels}k"
+        elif isinstance(layer, nn.AdaptiveAvgPool2d):
+            head.append("global average pool")
+        elif isinstance(layer, nn.Linear):
+            head.append(f"FC {layer.out_features}")
+    return [(row["label"], row["size"], row["below"]) for row in body], head
+
+
+def architecture(name, out=FIGURES):
+    """The two networks side by side, one row per feature-map size, and the basic block of the residual CNN.
+
+    Everything is read from models.py: the networks are built at w = k = 1, where each channel count is its base
+    width (32w, 64k), and one 256 x 256 image passes through them to measure the size of the feature maps of each row;
+    the basic block is drawn from the layers of a BasicBlock with squeeze-and-excitation and a projection.
+    """
+    network = models.build_model("residual", 1, se=True)
+    standard, standard_head = standard_rows(models.build_model("standard", 1, dropout=0.5))
+    residual, residual_head = residual_rows(network)
+    if [row[1] for row in standard] != [row[1] for row in residual]:
+        raise ValueError("the rows of the two networks no longer have the same feature-map sizes; redraw the diagram")
+    # Coordinates in TeX points, y downwards; a row is a box of 12 pt and a gap of 11 pt for its arrow and its label.
+    width, pitch, box_height = 252, 23, 12
+    columns = {"standard": (28, 130), "residual": (144, 248)}
+    rows = 1 + len(standard) + len(standard_head)  # the input, the body, the head of the longer head
+    inset = 12 + pitch * (rows - 1) + box_height + 12  # top of the basic block
+    height = inset + 50
+    fig = plt.figure(figsize=(width / 72.27, height / 72.27))
+    ax = fig.add_axes((0, 0, 1, 1), xlim=(0, width), ylim=(height, 0))
+    ax.axis("off")
+    conv_style, plain_style, se_style = ("#dce8f8", COLOURS[0]), ("#f2f1ec", SECONDARY), ("#fbe3d8", COLOURS[1])
+
+    def box(left, right, top, label, style, box_h=box_height):
+        ax.add_patch(FancyBboxPatch((left, top), right - left, box_h, boxstyle="round,pad=0,rounding_size=2",
+                                    facecolor=style[0], edgecolor=style[1], linewidth=0.6))
+        ax.text((left + right) / 2, top + box_h / 2, label, ha="center", va="center", linespacing=1.0)
+
+    def arrow(start, end, label=None):
+        ax.annotate("", end, start, arrowprops={"arrowstyle": "-|>", "color": SECONDARY, "linewidth": 0.6,
+                                                "shrinkA": 0, "shrinkB": 0, "mutation_scale": 5})
+        if label:
+            ax.text(start[0] + 3, (start[1] + end[1]) / 2, label, va="center", color=SECONDARY)
+
+    def top(row):
+        return 12 + pitch * row
+
+    ax.text(sum(columns["standard"]) / 2, 5, "Standard CNN, width w", ha="center", va="center", weight="bold")
+    ax.text(sum(columns["residual"]) / 2, 5, "Residual CNN, width k", ha="center", va="center", weight="bold")
+    box(columns["standard"][0], columns["residual"][1], top(0), "input image, 3×256×256", plain_style)
+    for (left, right), body, head in ((columns["standard"], standard, standard_head),
+                                      (columns["residual"], residual, residual_head)):
+        centre = (left + right) / 2
+        arrow((centre, top(0) + box_height), (centre, top(1)))
+        for row, (label, _, below) in enumerate(body, start=1):
+            box(left, right, top(row), label, conv_style)
+            arrow((centre, top(row) + box_height), (centre, top(row + 1)), below)
+        # the head starts below the body and ends in the last row, so that both outputs line up
+        head_rows = list(range(len(body) + 1, len(body) + len(head))) + [rows - 1]
+        for row, label in zip(head_rows, head):
+            box(left, right, top(row), label, plain_style)
+        for upper, lower in zip(head_rows, head_rows[1:]):
+            arrow((centre, top(upper) + box_height), (centre, top(lower)))
+    for row, (_, size, _) in enumerate(standard, start=1):
+        ax.text(12, top(row) + box_height / 2, f"{size}²", ha="center", va="center", color=SECONDARY)
+
+    # The basic block: its branch, one box per convolution with its batch norm and ReLU, and SE; then the addition of
+    # the shortcut and the ReLU that BasicBlock.forward applies after it.
+    blocks = [layer for layer in network if isinstance(layer, models.BasicBlock)]
+    parts = []
+    for layer in blocks[0].branch:
+        if isinstance(layer, nn.Conv2d):
+            parts.append([f"conv {layer.kernel_size[0]}×{layer.kernel_size[0]}", []])
+        elif isinstance(layer, (nn.BatchNorm2d, nn.ReLU)):
+            parts[-1][1].append("BN" if isinstance(layer, nn.BatchNorm2d) else "ReLU")
+        elif isinstance(layer, models.SqueezeExcitation):
+            parts.append(["SE", None])
+    projection = next(block.projection for block in blocks if isinstance(block.projection, nn.Sequential))
+    kernel = projection[0].kernel_size[0]
+    projection_label = f"{kernel}×{kernel} conv" + (" and BN" if isinstance(projection[-1], nn.BatchNorm2d) else "")
+    ax.text(4, inset + 4, "Basic block of the residual CNN", va="center", weight="bold")
+    shortcut, line, split, left = inset + 20, inset + 38, 16, 24
+    ax.text(5, line, "x", ha="center", va="center", style="italic")
+    arrow((10, line), (left, line))
+    for label, details in parts:
+        right = left + (46 if details is not None else 22)
+        box(left, right, line - 10, label + ("\n" + ", ".join(details) if details else ""),
+            conv_style if details is not None else se_style, box_h=20)
+        left = right + 10
+        arrow((right, line), (left, line))
+    add = left + 5
+    ax.add_patch(Circle((add, line), 5, facecolor="white", edgecolor=SECONDARY, linewidth=0.6))
+    ax.text(add, line, "+", ha="center", va="center")
+    box(add + 15, add + 43, line - 6, "ReLU", plain_style)
+    arrow((add + 5, line), (add + 15, line))
+    arrow((add + 43, line), (add + 61, line))
+    ax.plot([split, split, add], [line, shortcut, shortcut], color=SECONDARY, linewidth=0.6)
+    arrow((add, shortcut), (add, line - 5))
+    ax.text((split + add) / 2, shortcut - 2, f"identity, or {projection_label}", ha="center", va="bottom",
+            color=SECONDARY)
+    save(fig, name, out)
+
+
 def save(fig, name, out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -643,6 +797,8 @@ def index(results=RESULTS):
 # entry whose figure the report leaves out is there for its values (parameters, epochs, accuracies of the text).
 # Test numbers only once the final models were fixed.
 REPORT = [
+    # The two networks, drawn from models.py
+    ["architecture", "architecture"],
     # Underfitting and overfitting
     ["curves", "standard-memorizes", "S1, w = 1/8=S1", "S2, w = 1=S2"],
     ["curves", "residual-memorizes", "R1, k = 1/8=R1", "R2, k = 2=R2"],
@@ -719,6 +875,8 @@ def parse_args(argv=None):
         if command == "baselines":
             sub.add_argument("--variant", action="append", choices=["plain", "mirror"], required=True,
                              help="the test variant of each group, once per group in their order")
+    sub = commands.add_parser("architecture", help="draw both networks from models.py")
+    sub.add_argument("name", help="file name of the output, without extension")
     sub = commands.add_parser("confusion")
     sub.add_argument("name", help="file name of the output, without extension")
     sub.add_argument("patterns", nargs="+", metavar="PATTERN", help="the runs whose counts are summed")
@@ -742,6 +900,8 @@ def run(args, echo=True):
                 raise type(error)(f"{command[0]} {command[1]}: {error}") from None
         write_values(args.figures_dir)
         print(f"{len(REPORT)} commands run and {len(VALUES)} values written to {args.figures_dir}")
+    elif args.command == "architecture":
+        architecture(args.name, args.figures_dir)
     elif args.command == "curves":
         curves(args.name, args.groups, args.out_dir, args.figures_dir, args.wide)
     elif args.command in ("ablation", "results", "baselines"):
