@@ -1058,7 +1058,7 @@ def test_curves_draw_the_mean_and_standard_deviation_over_seeds(tmp_path, figure
     write_run(tmp_path, "R5-s0", val_acc=(0.4, 0.5))
     drawn = figures.curves("final", [("Standard", ["S5-s*"]), ("Residual", ["R5-s0"])], tmp_path, tmp_path / "f")
     # sample standard deviation of two values: |a - b| / sqrt(2)
-    assert drawn[("Standard", "val_acc")] == pytest.approx([(0.2, 0.2 / math.sqrt(2)), (0.4, 0.4 / math.sqrt(2))])
+    assert [v for pair in drawn[("Standard", "val_acc")] for v in pair] == pytest.approx([0.2, 0.2 / math.sqrt(2), 0.4, 0.4 / math.sqrt(2)])  # flat: newer pytest rejects nested data
     assert drawn[("Residual", "val_acc")] == [(0.4, None), (0.5, None)]
     assert (tmp_path / "f" / "final.pdf").is_file()
 
@@ -1106,7 +1106,7 @@ def test_a_run_without_a_finished_epoch_is_refused_and_runs_that_did_not_train_a
     saved = []
     monkeypatch.setattr(figures, "save", lambda fig, name, out: saved.append(fig))  # keep the figure to look at it
     drawn = figures.curves("x", [("Final", ["S5-s*"]), ("Search", ["S3-t1"])], tmp_path, tmp_path)
-    assert drawn[("Final", "val_acc")] == pytest.approx([(0.2, 0.2 / math.sqrt(2)), (0.4, 0.4 / math.sqrt(2))])
+    assert [v for pair in drawn[("Final", "val_acc")] for v in pair] == pytest.approx([0.2, 0.2 / math.sqrt(2), 0.4, 0.4 / math.sqrt(2)])  # flat: newer pytest rejects nested data
     fig, = saved
     legend, = fig.legends
     assert [text.get_text() for text in legend.get_texts()] == [
