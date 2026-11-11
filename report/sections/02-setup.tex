@@ -21,7 +21,7 @@ We minimize the cross-entropy, without class weights as the training split is ba
 The learning rate rises linearly over 5 epochs, against the instability of a high rate on random weights~\cite{goyal2017accurate}, then decays to zero along a cosine~\cite{loshchilov2017sgdr}; unlike a division on a validation plateau~\cite[p.~119]{romero2026slides}, this needs no decision during training.
 Its peak and the weight decay, applied to all parameters, come from the search below.
 Every full run trains for 100 epochs in bfloat16 mixed precision and keeps the checkpoint of its highest validation accuracy.
-A benchmark of the widest networks before the study took \val{bench/standard-cnn/seconds-per-epoch} and \val{bench/residual-cnn/seconds-per-epoch}\,s per epoch on an NVIDIA H100 of MareNostrum~5 with PyTorch~\cite{paszke2019pytorch}, so compute did not limit this budget, and unregularized runs levelled off within a third of it; the finals took \val{timing/standard-cnn/minutes-per-run} and \val{timing/residual-cnn/minutes-per-run} minutes a run.
+A benchmark of the widest networks before the study took \val{bench/standard-cnn/seconds-per-epoch} and \val{bench/residual-cnn/seconds-per-epoch}\,s per epoch on an NVIDIA H100 of MareNostrum~5 with PyTorch~\cite{paszke2019pytorch}, so compute did not limit this budget, and the widest unregularized runs levelled off by about a third of it; the finals took \val{timing/standard-cnn/minutes-per-run} and \val{timing/residual-cnn/minutes-per-run} minutes a run.
 
 \emph{Test-time averaging.}
 Evaluation uses the full image without augmentation, and mirror averaging averages the softmax outputs of an image and its horizontal mirror, a form of the averaging over views in the slides~\cite[p.~71]{romero2026slides} and in VGG~\cite{simonyan2015very}.
@@ -32,14 +32,16 @@ A run is named by its model (S standard, R residual), its step (1 underfitting, 
 Refinement adds augmentation and weight decay, with dropout in the standard and squeeze-and-excitation in the residual CNN, then searches learning rate and weight decay at random: eight trials of 100 epochs, drawn log-uniformly from $[0.01, 0.1]$ and $[5\times10^{-5}, 5\times10^{-3}]$, where trial $N$ (row tN of Table~\ref{tab:standard-search}) draws the same pair for both models.
 The learning-rate range holds the three best of four 20-epoch runs per model at rates from 0.003 to 0.1, and the weight-decay range is centred on the $5\times10^{-4}$ of WideResNet~\cite{zagoruyko2016wide}, as none of our runs had used weight decay yet; eight trials could not cover more hyperparameters.
 The trial with the highest validation accuracy wins, and a capacity check repeats it at a quarter of the parameters ($w = 0.5$, $k = 1$).
-The records of every run named in this report are in the delivered code, whose README gives the command that draws their curves.
+The records of every run in this report, the 20-epoch learning-rate runs included, are in the delivered code, whose README gives the command that draws their curves.
 
 \emph{Noise and rules.}
 The standard error of one accuracy on the 1,450 validation images is at most $(0.25/1450)^{1/2}$, about 1.3 points.
-Before the first run we fixed this as the threshold for a difference: a smaller one is an observation, not an effect, and three seeds, reported as mean $\pm$ sample standard deviation, separate effects from this noise.
-Two rules use it, each fixed before the runs it reads and reading only runs that trained, never one that diverged or stayed at the chance-level loss of $\ln 29$.
-The size rule makes the smaller network final if its best validation accuracy is no more than 1.3 points below that of the larger one, on the means of seeds 1 to 3 of the four candidates; seed 0 is left out, as on it the chosen trials, both larger networks, were the best of eight, an upward bias toward the larger networks.
-The ablation rule removes each component of a final in turn (augmentation, weight decay, batch normalization, dropout, squeeze-and-excitation, shortcuts), with the same seeds and tuned hyperparameters, and makes a removal final if it raises the three-seed mean by over 1.3 points.
+Before the first run we fixed this as the threshold for a difference: a smaller one is an observation, not an effect.
+Three seeds, reported as mean $\pm$ sample standard deviation, separate effects from this noise.
+Two rules use the threshold, each fixed before the runs it reads and reading only runs that trained, never one that diverged or stayed at the chance-level loss of $\ln 29$.
+The size rule, fixed before the single-seed capacity checks finished, makes the smaller network final if its best validation accuracy is no more than 1.3 points below that of the larger one, on the means of seeds 1 to 3 of the four candidates.
+Seed 0 is left out: on it the chosen trials, both larger networks, were the best of eight, which biases it toward them.
+The ablation rule removes each component of a final in turn (augmentation, weight decay, batch normalization, dropout, squeeze-and-excitation, shortcuts), with the same seeds and hyperparameters, and makes the network without that component final if the removal raises the mean by over 1.3 points.
 
 \emph{Test protocol.}
 The test split was evaluated once, after every choice was fixed, for the four candidates with seeds 1 to 3.

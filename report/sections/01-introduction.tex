@@ -6,7 +6,7 @@
 This work studies deep convolutional networks trained from scratch to classify photographs of museum artworks by their medium, the material or technique of the object, on the MAMe dataset~\cite{pares2020mame}.
 We designed two models: a standard CNN of our own, a single chain of convolutional blocks with a fully connected head, and a non-standard residual CNN with squeeze-and-excitation.
 A width factor scales the channels of every layer, $w$ in the standard and $k$ in the residual CNN, and at $w = k$ the two have the same widths.
-For each model we show underfitting and overfitting, then refine it at two widths; these four candidates for the finals, both models at about 11 and 2.8 million parameters, also compare the two at matched size.
+For each model we show underfitting and overfitting, then refine it at two widths, as the statement asks for models of different complexity; these four candidates for the finals, both models at about 11 and 2.8 million parameters, also compare the two at matched size.
 
 \emph{Data.}
 MAMe has 37,407 images from the Metropolitan Museum of Art, the Los Angeles County Museum of Art and the Cleveland Museum of Art, each labelled with one of 29 media, the classes into which art experts grouped the media the museums record~\cite{pares2020mame}.

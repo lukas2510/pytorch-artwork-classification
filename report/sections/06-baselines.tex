@@ -9,8 +9,8 @@
 The statement makes transfer learning optional, and we left it out: we spent the runs and the pages on the two required models, and the MAMe paper~\cite{pares2020mame} already gives pretrained references on the same $256\times256$ images and the same split.
 Table~\ref{tab:baselines} sets the headline test number of each final next to the seven baselines the paper publishes at this resolution.
 
-The residual final, at \mbox{\val{baselines/r5-k2-plain/mean-class-acc}}\%, is level with the best baseline, EfficientNet-B3 at \val{baselines/efficientnet-b3/mean-class-acc}\%, not ahead of it: the difference of \val{baselines/r5-k2-plain/minus-efficientnet-b3} points is about the standard error of one mean per-class accuracy on this test split (\val{baselines/r5-k2-plain/standard-error} points, binomial in each class).
-The standard final, at \mbox{\val{baselines/s5-w0.5-mirror/mean-class-acc}}\%, is level with ResNet18 (\val{baselines/resnet18/mean-class-acc}\%, a difference of \val{baselines/s5-w0.5-mirror/minus-resnet18} points) and above VGG11 (\val{baselines/vgg11/mean-class-acc}\%), below four of the seven and above three.
+The residual final, at \mbox{\val{baselines/r5-k2-plain/mean-class-acc}}\%, is level with the best baseline, EfficientNet-B3 at \val{baselines/efficientnet-b3/mean-class-acc}\%, not measurably ahead of it: the difference of \val{baselines/r5-k2-plain/minus-efficientnet-b3} points is about one standard error of one mean per-class accuracy on this test split (\val{baselines/r5-k2-plain/standard-error} points, binomial in each class).
+The standard final, at \mbox{\val{baselines/s5-w0.5-mirror/mean-class-acc}}\%, is level with ResNet18 (\val{baselines/resnet18/mean-class-acc}\%, a difference of \val{baselines/s5-w0.5-mirror/minus-resnet18} points) and above VGG11 (\val{baselines/vgg11/mean-class-acc}\%), numerically below four of the seven and above three.
 The paper gives no spread, so its run-to-run variation, which adds to this noise, is unknown.
 
 \begin{table}[!t]
