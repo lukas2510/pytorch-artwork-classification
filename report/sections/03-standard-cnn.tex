@@ -13,7 +13,7 @@ Fig.~\ref{fig:architecture} shows it on the left: five blocks of two $3\times3$ 
 \includegraphics{architecture}
 \caption{The two networks as the code builds them; the width factor $w$ or $k$ scales every channel count and hidden layer.
 Each row of a network computes feature maps of the size on its left.
-Every convolution is followed by batch normalization (BN) and a ReLU, except the second of a basic block, whose ReLU follows the addition; the first block of each later stage has stride 2, and its shortcut is then a $1\times1$ convolution.
+Every convolution is followed by batch normalization (BN) and a ReLU, except the second of a basic block, whose ReLU follows the addition, and the $1\times1$ projection; the first block of each later stage has stride 2, and its shortcut is then a $1\times1$ convolution.
 SE weights each channel by a factor in $[0, 1]$ computed by two FC layers from the channel averages.
 The finals are the standard CNN at $w = 0.5$ (\val{standard-steps/final-s5-w0.5/params} parameters) and the residual CNN at $k = 2$ with SE (\val{residual-candidates/r5-k2-k-2/params}).}
 \label{fig:architecture}
@@ -36,6 +36,15 @@ A width factor $w$ scales every convolution and both hidden layers, and it sets 
 
 \subsection{Underfitting and overfitting}
 \label{sec:standard-fitting}
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Random searches of the standard CNN ($w = 1$) and the residual CNN ($k = 2$), seed 0: trial tN of both models (S3-tN, R3-tN) draws the same learning rate (lr) and weight decay (wd); their product (lr $\times$ wd) and the best validation accuracy of each model; * marks the trial the choice rule takes.}
+\label{tab:standard-search}
+\setlength{\tabcolsep}{4.5pt}  % the powers of ten of lr and wd need the room within one column
+\input{../figures/search-trials.tex}
+\end{table}
+
 \begin{table*}[t]
 \centering
 \footnotesize
@@ -63,15 +72,6 @@ The choice rule takes S3-t8, with the highest validation accuracy, \val{search-t
 In these eight single-seed trials, the three lowest accuracies belong to the two smallest products of learning rate and weight decay (S3-t4, S3-t7) and to the largest (S3-t2), and the best trials lie in between; the search space spans one decade of learning rate but two of weight decay.
 A possible mechanism, not tested here: batch normalization makes a convolution independent of the scale of its weights, weight decay shrinks that scale, and the effective learning rate at equilibrium grows with the square root of the product~\cite{vanlaarhoven2017l2,wan2021spherical}.
 Against S2, S3-t8 gains on validation and its validation loss hardly rises (Fig.~\ref{fig:standard-steps}), but it still fits the augmented training set to \val{standard-steps/search-s3-t8/last-train-acc}\%, so capacity does not limit it.
-
-\begin{table}[t]
-\centering
-\footnotesize
-\caption{Random searches of the standard CNN ($w = 1$) and the residual CNN ($k = 2$), seed 0: trial tN of both models (S3-tN, R3-tN) draws the same learning rate (lr) and weight decay (wd); their product (lr $\times$ wd) and the best validation accuracy of each model; * marks the trial the choice rule takes.}
-\label{tab:standard-search}
-\setlength{\tabcolsep}{4.5pt}  % the powers of ten of lr and wd need the room within one column
-\input{../figures/search-trials.tex}
-\end{table}
 
 \emph{Capacity check:} we therefore ran the chosen trial at $w = 0.5$, a quarter of the parameters (S4), under the size rule of Section~\ref{sec:setup}, which was decided before this run finished.
 A single seed could not settle so close a comparison, so both sizes were repeated with seeds 1 to 3 and the rule was applied to the means.

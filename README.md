@@ -23,7 +23,7 @@ test_basics.py     the tests
 
 ## Reproducing the report
 
-No number in the report is typed by hand: every one comes from the run records in `results/` through `figures.py`.
+No number in the report is typed by hand: every one comes from the run records in `results/` through `figures.py`, and the architecture figure is drawn from the networks of `models.py`.
 From the records, on a laptop and without the images, the installation below and two commands rebuild every table, figure and number and the PDF (see Report):
 
 ```sh
