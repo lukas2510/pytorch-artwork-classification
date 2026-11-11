@@ -1562,7 +1562,7 @@ def test_baselines_table_lists_the_paper_as_published_and_each_group_in_its_vari
     # mirror is plain + 1 point in write_eval: 81 and 83, so 82.00 ± 1.41, to the 2 decimals of the paper
     assert markdown.splitlines()[2:] == [*published, "| S, mirror | from scratch | 82.00 ± 1.41 |"]
     # the values for the text: the mean minus each published value, and the standard error of one mean per-class
-    # accuracy, (14 * 0.9 * 0.1 / 10 + 15 * 0.5 * 0.5 / 2) ** 0.5 / 29 = 4.88 points (the pooled recall 0.693 of the
+    # accuracy, (14 * 0.9 * 0.1 / 10 + 15 * 0.5 * 0.5 / 2) ** 0.5 / 29 = 4.88 points (the mean recall 0.693 over all
     # 170 images would give 3.54)
     assert figures.VALUES["b/s-mirror/minus-efficientnet-b3"] == "$-$3.11"
     assert figures.VALUES["b/s-mirror/minus-vgg11"] == "+0.65"
