@@ -667,11 +667,13 @@ def residual_rows(network):
 def architecture(name, out=FIGURES):
     """The two networks side by side, one row per feature-map size, and the basic block of the residual CNN.
 
-    The rows are read from models.py: the networks are built at w = k = 1, where each channel count is its base width
-    (32w, 64k), and one 256 x 256 image passes through them to measure the size of the feature maps of each row.
+    Everything is read from models.py: the networks are built at w = k = 1, where each channel count is its base
+    width (32w, 64k), and one 256 x 256 image passes through them to measure the size of the feature maps of each row;
+    the basic block is drawn from the layers of a BasicBlock with squeeze-and-excitation and a projection.
     """
+    network = models.build_model("residual", 1, se=True)
     standard, standard_head = standard_rows(models.build_model("standard", 1, dropout=0.5))
-    residual, residual_head = residual_rows(models.build_model("residual", 1, se=True))
+    residual, residual_head = residual_rows(network)
     if [row[1] for row in standard] != [row[1] for row in residual]:
         raise ValueError("the rows of the two networks no longer have the same feature-map sizes; redraw the diagram")
     # Coordinates in TeX points, y downwards; a row is a box of 12 pt and a gap of 11 pt for its arrow and its label.
@@ -718,24 +720,40 @@ def architecture(name, out=FIGURES):
     for row, (_, size, _) in enumerate(standard, start=1):
         ax.text(12, top(row) + box_height / 2, f"{size}²", ha="center", va="center", color=SECONDARY)
 
-    # The basic block as BasicBlock builds it: the branch, SE before the addition, the shortcut, the ReLU after it.
+    # The basic block: its branch, one box per convolution with its batch norm and ReLU, and SE; then the addition of
+    # the shortcut and the ReLU that BasicBlock.forward applies after it.
+    blocks = [layer for layer in network if isinstance(layer, models.BasicBlock)]
+    parts = []
+    for layer in blocks[0].branch:
+        if isinstance(layer, nn.Conv2d):
+            parts.append([f"conv {layer.kernel_size[0]}×{layer.kernel_size[0]}", []])
+        elif isinstance(layer, (nn.BatchNorm2d, nn.ReLU)):
+            parts[-1][1].append("BN" if isinstance(layer, nn.BatchNorm2d) else "ReLU")
+        elif isinstance(layer, models.SqueezeExcitation):
+            parts.append(["SE", None])
+    projection = next(block.projection for block in blocks if isinstance(block.projection, nn.Sequential))
+    kernel = projection[0].kernel_size[0]
+    projection_label = f"{kernel}×{kernel} conv" + (" and BN" if isinstance(projection[-1], nn.BatchNorm2d) else "")
     ax.text(4, inset + 4, "Basic block of the residual CNN", va="center", weight="bold")
-    shortcut, line, split, add = inset + 20, inset + 38, 16, 172
+    shortcut, line, split, left = inset + 20, inset + 38, 16, 24
     ax.text(5, line, "x", ha="center", va="center", style="italic")
-    parts = [(24, 72, "conv 3×3\nBN, ReLU", conv_style), (82, 124, "conv 3×3\nBN", conv_style),
-             (134, 156, "SE", se_style)]
-    arrow((10, line), (parts[0][0], line))
-    for (left, right, label, style), following in zip(parts, [*parts[1:], None]):
-        box(left, right, line - 10, label, style, box_h=20)
-        arrow((right, line), (following[0] if following else add - 5, line))
+    arrow((10, line), (left, line))
+    for label, details in parts:
+        right = left + (46 if details is not None else 22)
+        box(left, right, line - 10, label + ("\n" + ", ".join(details) if details else ""),
+            conv_style if details is not None else se_style, box_h=20)
+        left = right + 10
+        arrow((right, line), (left, line))
+    add = left + 5
     ax.add_patch(Circle((add, line), 5, facecolor="white", edgecolor=SECONDARY, linewidth=0.6))
     ax.text(add, line, "+", ha="center", va="center")
-    box(188, 216, line - 6, "ReLU", plain_style)
-    arrow((add + 5, line), (188, line))
-    arrow((216, line), (234, line))
+    box(add + 15, add + 43, line - 6, "ReLU", plain_style)
+    arrow((add + 5, line), (add + 15, line))
+    arrow((add + 43, line), (add + 61, line))
     ax.plot([split, split, add], [line, shortcut, shortcut], color=SECONDARY, linewidth=0.6)
     arrow((add, shortcut), (add, line - 5))
-    ax.text((split + add) / 2, shortcut - 2, "identity, or 1×1 conv and BN", ha="center", va="bottom", color=SECONDARY)
+    ax.text((split + add) / 2, shortcut - 2, f"identity, or {projection_label}", ha="center", va="bottom",
+            color=SECONDARY)
     save(fig, name, out)
 
 

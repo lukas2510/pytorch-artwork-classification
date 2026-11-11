@@ -1423,7 +1423,8 @@ def test_architecture_diagram_is_read_from_models_py(tmp_path, monkeypatch, figu
     fig = drawn_architecture(monkeypatch, figures, tmp_path)
     texts = {text.get_text() for text in fig.axes[0].texts}
     assert {"2× conv 3×3, 32w", "2× conv 3×3, 256w", "flatten, 8×8×256w", "FC 512w, dropout", "FC 29", "256²", "16²",
-            "conv 3×3, 32k", "2 basic blocks, 256k", "global average pool", "max-pool", "stride 2", "SE"} <= texts
+            "conv 3×3, 32k", "2 basic blocks, 256k", "global average pool", "max-pool", "stride 2",
+            "conv 3×3\nBN, ReLU", "conv 3×3\nBN", "SE", "identity, or 1×1 conv and BN"} <= texts
     figures.plt.close(fig)
     monkeypatch.setattr(models, "STANDARD_WIDTHS", [16, 24, 40, 48, 56])
     monkeypatch.setattr(models, "RESIDUAL_WIDTHS", [16, 24, 40, 48])

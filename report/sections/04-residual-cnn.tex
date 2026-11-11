@@ -11,6 +11,15 @@
 \label{fig:residual-steps}
 \end{figure*}
 
+\begin{table*}[t]
+\centering
+\footnotesize
+\caption{Ablations of the final residual CNN R5-k2 on validation, mean $\pm$ standard deviation over seeds 1 to 3.
+Without batch normalization seed 3 diverged; the rule reads the two seeds that trained.}
+\label{tab:residual-ablations}
+\input{../figures/residual-ablations.tex}
+\end{table*}
+
 Our non-standard model is a residual network of our own design (Fig.~\ref{fig:architecture}, right).
 A stem convolution and max-pooling halve the 256 px input; four stages of two basic blocks follow, each block two $3\times3$ convolutions with an identity shortcut or, where the stride or the width changes, a $1\times1$ projection, and the ReLU after the addition~\cite{he2016deep}.
 Stages two to four halve the resolution in their first block, down to 16 px, and global average pooling and one linear layer give the class scores: 18 weight layers, the depth of ResNet18.
@@ -24,15 +33,6 @@ The same factor spans the complexities we test, from \val{residual-steps/underfi
 
 Without batch normalization, each addition grows the activations under He initialization, and a prototype started far above the loss of a uniform guess.
 In that ablation the last convolution of every branch therefore starts at zero, so each block starts as its shortcut, as in Fixup~\cite{zhang2019fixup} and SkipInit~\cite{de2020batch}, and the ablation measures batch normalization, not a broken start.
-
-\begin{table*}[t]
-\centering
-\footnotesize
-\caption{Ablations of the final residual CNN R5-k2 on validation, mean $\pm$ standard deviation over seeds 1 to 3.
-Without batch normalization seed 3 diverged; the rule reads the two seeds that trained.}
-\label{tab:residual-ablations}
-\input{../figures/residual-ablations.tex}
-\end{table*}
 
 \subsection{Underfitting and overfitting}
 \label{sec:residual-fit}
@@ -77,6 +77,46 @@ The ablations of Section~\ref{sec:setup} switch one component of R5-k2 off each 
 Removing augmentation or weight decay costs more than the noise; without weight decay the validation loss is lowest at epochs \val{residual-ablations-regularization/no-weight-decay/lowest-val-loss-epoch} and then rises, so the network overfits early.
 Batch normalization matters most: one seed diverged at the peak learning rate, at the end of the warmup, and the two that trained differ from the final by \val{residual-ablations/no-batch-normalization-seeds-1-and-2/difference-to-first-row-points} points, their validation loss rising after epochs \val{residual-ablations-architecture/no-batch-normalization/lowest-val-loss-epoch}; whether a lower learning rate would have saved the third is not tested.
 Removing SE (\val{residual-ablations/no-squeeze-and-excitation/difference-to-first-row-points}) or the shortcuts (\val{residual-ablations/no-shortcuts/difference-to-first-row-points}) changes the mean within the noise.
+
+% The floats of Section V are placed here, so that they appear on the pages where that section starts.
+\begin{figure*}[t]
+\centering
+\includegraphics{confusion-residual}
+\caption{Confusion matrix of the residual final R5-k2 (plain) on the test split, summed over seeds 1 to 3, each row divided by the images of its true class, so the diagonal is the per-class recall; the classes are ordered by the groups of Table~\ref{tab:test-groups}.}
+\label{fig:test-confusion}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Test results of the four candidates, mean $\pm$ standard deviation over seeds 1 to 3, plain and with mirror averaging; the finals' headline rows are S5-w0.5, mirror and R5-k2, plain.}
+\label{tab:test-results}
+\input{../figures/test-results.tex}
+\end{table}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Class groups of the finals on the test split, seeds 1 to 3 summed: mean recall of the classes, share of the errors that stay in the group (in-group), in percent.}
+\label{tab:test-groups}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{S5-w0.5, mirror} & \multicolumn{2}{c@{}}{R5-k2, plain} \\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+& & Mean & & Mean & \\
+Group & Classes & recall & In-group & recall & In-group \\
+\midrule
+prints & \val{confusion-residual-groups/prints/classes} & \val{confusion-standard-groups/prints/mean-recall} & \val{confusion-standard-groups/prints/in-group-errors} & \val{confusion-residual-groups/prints/mean-recall} & \val{confusion-residual-groups/prints/in-group-errors} \\
+drawing and painting & \val{confusion-residual-groups/drawing-and-painting/classes} & \val{confusion-standard-groups/drawing-and-painting/mean-recall} & \val{confusion-standard-groups/drawing-and-painting/in-group-errors} & \val{confusion-residual-groups/drawing-and-painting/mean-recall} & \val{confusion-residual-groups/drawing-and-painting/in-group-errors} \\
+textiles & \val{confusion-residual-groups/textiles/classes} & \val{confusion-standard-groups/textiles/mean-recall} & \val{confusion-standard-groups/textiles/in-group-errors} & \val{confusion-residual-groups/textiles/mean-recall} & \val{confusion-residual-groups/textiles/in-group-errors} \\
+metals & \val{confusion-residual-groups/metals/classes} & \val{confusion-standard-groups/metals/mean-recall} & \val{confusion-standard-groups/metals/in-group-errors} & \val{confusion-residual-groups/metals/mean-recall} & \val{confusion-residual-groups/metals/in-group-errors} \\
+ceramics & \val{confusion-residual-groups/ceramics/classes} & \val{confusion-standard-groups/ceramics/mean-recall} & \val{confusion-standard-groups/ceramics/in-group-errors} & \val{confusion-residual-groups/ceramics/mean-recall} & \val{confusion-residual-groups/ceramics/in-group-errors} \\
+stone & \val{confusion-residual-groups/stone/classes} & \val{confusion-standard-groups/stone/mean-recall} & \val{confusion-standard-groups/stone/in-group-errors} & \val{confusion-residual-groups/stone/mean-recall} & \val{confusion-residual-groups/stone/in-group-errors} \\
+wood & \val{confusion-residual-groups/wood/classes} & \val{confusion-standard-groups/wood/mean-recall} & \val{confusion-standard-groups/wood/in-group-errors} & \val{confusion-residual-groups/wood/mean-recall} & \val{confusion-residual-groups/wood/in-group-errors} \\
+other & \val{confusion-residual-groups/other/classes} & \val{confusion-standard-groups/other/mean-recall} & \val{confusion-standard-groups/other/in-group-errors} & \val{confusion-residual-groups/other/mean-recall} & \val{confusion-residual-groups/other/in-group-errors} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 H3 expected the network without shortcuts to train more slowly and to end at a higher training loss~\cite[p.~120]{romero2026slides}.
 The first part holds: its training loss lies above that with shortcuts, outside the seed bands, for about the first three quarters of training (Fig.~\ref{fig:residual-h3}).

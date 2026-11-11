@@ -36,6 +36,14 @@ A width factor $w$ scales every convolution and both hidden layers, and it sets 
 
 \subsection{Underfitting and overfitting}
 \label{sec:standard-fitting}
+\begin{table*}[t]
+\centering
+\footnotesize
+\caption{Ablations of the final standard CNN (S5-w0.5, $w = 0.5$): best validation accuracy and gap at the best epoch, mean $\pm$ standard deviation over seeds 1 to 3, and the difference of the mean accuracy to the final.}
+\label{tab:standard-ablations}
+\input{../figures/standard-ablations.tex}
+\end{table*}
+
 The overfitting run S2 is the network at $w = 1$ without augmentation, dropout or weight decay, at the learning rate \val{standard-steps/overfitting-s2/lr}, the best of four 20-epoch runs of this configuration at rates from 0.003 to 0.1 and also the rate of the residual CNN.
 In Fig.~\ref{fig:standard-steps} the validation loss is lowest at epoch \val{standard-steps/overfitting-s2/lowest-val-loss-epoch} and rises from then on, while the training accuracy reaches \val{standard-steps/overfitting-s2/last-train-acc}\% against \val{standard-steps/overfitting-s2/last-val-acc}\% on validation.
 
@@ -64,14 +72,6 @@ Against S2, S3-t8 gains on validation and its validation loss hardly rises (Fig.
 \setlength{\tabcolsep}{4.5pt}  % the powers of ten of lr and wd need the room within one column
 \input{../figures/search-trials.tex}
 \end{table}
-
-\begin{table*}[t]
-\centering
-\footnotesize
-\caption{Ablations of the final standard CNN (S5-w0.5, $w = 0.5$): best validation accuracy and gap at the best epoch, mean $\pm$ standard deviation over seeds 1 to 3, and the difference of the mean accuracy to the final.}
-\label{tab:standard-ablations}
-\input{../figures/standard-ablations.tex}
-\end{table*}
 
 \emph{Capacity check:} we therefore ran the chosen trial at $w = 0.5$, a quarter of the parameters (S4), under the size rule of Section~\ref{sec:setup}, which was decided before this run finished.
 A single seed could not settle so close a comparison, so both sizes were repeated with seeds 1 to 3 and the rule was applied to the means.
