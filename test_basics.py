@@ -144,6 +144,21 @@ def test_every_line_of_the_experiments_table_parses(tmp_path):
         assert train.parse_args(["--run-id", run_id, *flags]).run_id == run_id
 
 
+def test_batch_size_check_differs_from_its_final_only_in_batch_size_and_scaled_learning_rate():
+    """S7 and R7 rerun the finals at other batch sizes; anything else that differed would confound the check."""
+    finals = {"S": "S5-w0.5", "R": "R5-k2"}
+    lines = [line for line in experiments_table() if line[0][1] == "7"]
+    assert sorted(line[0] for line in lines) == sorted(
+        f"{model}7-b{batch}-s{seed}" for model in "SR" for batch in (64, 256) for seed in (1, 2, 3))
+    varied = ("run_id", "batch_size", "lr")
+    for run_id, _queue, _limit, *flags in lines:
+        args = vars(train.parse_args(["--run-id", run_id, *flags]))
+        config = {key: train.portable(value) for key, value in args.items()}  # as config.json records it
+        final = json.loads((train.ROOT / "results" / f"{finals[run_id[0]]}-s{config['seed']}" / "config.json").read_text())
+        assert config["lr"] == final["lr"] * config["batch_size"] / final["batch_size"]  # the linear scaling rule
+        assert {key: config[key] for key in config if key not in varied} == {key: final[key] for key in final if key not in varied}
+
+
 def test_trial_draws_are_repeatable_and_inside_the_ranges():
     draws = set()
     for trial in range(1, 9):
