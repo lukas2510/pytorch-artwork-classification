@@ -5,7 +5,7 @@
 
 \subsection{Architecture}
 \label{sec:standard-architecture}
-The standard CNN is our own design after the general scheme of standard architectures in the slides~\cite[pp.~71--73]{romero2026slides}: a single chain of convolutional blocks, each followed by pooling, that halves the spatial size and widens the channels from block to block, and a fully connected classifier on top.
+The standard CNN is our own design after the general scheme of standard architectures in the slides~\cite[pp.~71--73]{romero2026slides}: a chain of convolutional blocks that halve the spatial size and widen the channels from block to block, and a fully connected classifier on top.
 Fig.~\ref{fig:architecture} shows it on the left: five blocks of two $3\times3$ convolutions, each block followed by $2\times2$ max-pooling, shrink the $256\times256$ input to $8\times8$, and the head flattens the last map into two hidden layers before the 29 outputs, with dropout after each hidden layer once the network is refined.
 
 \begin{figure}[t]
@@ -27,12 +27,12 @@ The finals are the standard CNN at $w = 0.5$ (\val{standard-steps/final-s5-w0.5/
 \end{figure*}
 
 Stacked $3\times3$ convolutions follow VGG~\cite{simonyan2015very}: two of them see a $5\times5$ field with fewer weights and one more non-linearity than a single $5\times5$ kernel~\cite[p.~57]{romero2026slides}.
-There is no large first stride as in AlexNet~\cite{krizhevsky2012imagenet}, whose $11\times11$ kernels at stride 4 ZFNet already reduced to $7\times7$ at stride 2~\cite{zeiler2014visualizing}, because the medium of an artwork sits in fine texture that an early stride discards, and the MAMe baselines gain accuracy from higher resolution~\cite{pares2020mame}.
+There is no large first stride as in AlexNet~\cite{krizhevsky2012imagenet}, whose $11\times11$ kernels at stride 4 ZFNet already reduced to $7\times7$ at stride 2~\cite{zeiler2014visualizing}, because the medium of an artwork likely shows in fine texture that an early stride discards, and the MAMe baselines gain accuracy from higher resolution~\cite{pares2020mame}.
 The widths are half of VGG's because MAMe has 20,300 training images, not the 1.28 million of ImageNet, and with the far smaller head the network is no VGG replica, which the statement excludes.
 The head flattens instead of averaging globally: global average pooling comes from Network in Network and GoogLeNet~\cite{lin2014network,szegedy2015going}, which the slides place beyond the standard architectures~\cite[pp.~82--84]{romero2026slides}.
 Batch normalization is part of the design from the start; it allows higher learning rates~\cite[sec.~3.3]{ioffe2015batch}, and the ablation in Section~\ref{sec:standard-ablations} measures what it adds here.
 
-A width factor $w$ scales every convolution and both hidden layers, and it sets the complexity of the model: $w = 1$ has \val{standard-steps/overfitting-s2/params} parameters, $w = 0.5$ has \mbox{\val{standard-steps/final-s5-w0.5/params}} and $w = 1/32$ has \val{standard-steps/underfitting-s1-w0.03125-aug/params}; most of them sit in the head, whose first layer connects to all $8\times8\times256w$ values of the last map.
+The width factor $w$ sets the complexity of the model: $w = 1$ has \val{standard-steps/overfitting-s2/params} parameters, $w = 0.5$ has \mbox{\val{standard-steps/final-s5-w0.5/params}} and $w = 1/32$ has \val{standard-steps/underfitting-s1-w0.03125-aug/params}; most of them sit in the head, whose first layer connects to all $8\times8\times256w$ values of the last map.
 
 \subsection{Underfitting and overfitting}
 \label{sec:standard-fitting}
@@ -53,44 +53,40 @@ A width factor $w$ scales every convolution and both hidden layers, and it sets 
 \input{../figures/standard-ablations.tex}
 \end{table*}
 
-The overfitting run S2 is the network at $w = 1$ without augmentation, dropout or weight decay, at the learning rate \val{standard-steps/overfitting-s2/lr}, the best of four 20-epoch runs of this configuration at rates from 0.003 to 0.1 and also the rate of the residual CNN.
+The overfitting run S2 is the network at $w = 1$ without augmentation, dropout or weight decay, at the learning rate \val{standard-steps/overfitting-s2/lr}, the best of its four 20-epoch runs (Section~\ref{sec:setup}) and also the rate of the residual CNN.
 In Fig.~\ref{fig:standard-steps} the validation loss is lowest at epoch \val{standard-steps/overfitting-s2/lowest-val-loss-epoch} and rises from then on, while the training accuracy reaches \val{standard-steps/overfitting-s2/last-train-acc}\% against \val{standard-steps/overfitting-s2/last-val-acc}\% on validation.
 
 Underfitting was harder to show, because this network overfits even when narrow.
 The two planned runs at $w = 1/8$ overfitted: without regularization it fitted the training set almost completely, and with augmentation its gap still grew; so did the run at $w = 1/32$ without regularization.
 We therefore added three runs at $w = 1/32$, with dropout, with augmentation and with both, and fixed beforehand that the first of them in this order that underfits is used.
-With dropout alone the network never started to learn (its training loss stayed at chance level), which is failed training, not high bias, so we took the next run.
-That run, S1-w0.03125-aug, underfits as the requirement defines it: training and validation accuracy stay low and close together (\val{standard-steps/underfitting-s1-w0.03125-aug/last-train-acc}\% and \val{standard-steps/underfitting-s1-w0.03125-aug/last-val-acc}\% at the last epoch, Fig.~\ref{fig:standard-steps}), and the training loss still falls slowly.
+With dropout alone the training loss stayed at chance level, which is failed training, not high bias, so we took the next run.
+That run, S1-w0.03125-aug, underfits: training and validation accuracy stay low and close together (\val{standard-steps/underfitting-s1-w0.03125-aug/last-train-acc}\% and \val{standard-steps/underfitting-s1-w0.03125-aug/last-val-acc}\% at the last epoch, Fig.~\ref{fig:standard-steps}), and the training loss still falls slowly.
 At $w = 1/32$ the first block has a single channel, so all later layers see one learned mix of the colour channels: the price of one width factor for all layers.
 
 \subsection{Refinement}
 \label{sec:standard-refinement}
 The refinement applies the methodology of Section~\ref{sec:setup} from S2 on.
-\emph{Regularization:} augmentation, weight decay and dropout 0.5 after the two hidden layers of the head~\cite{srivastava2014dropout}, where the general scheme of the slides puts it~\cite[pp.~71--73]{romero2026slides} and where most of the parameters sit.
-\emph{Random search:} eight trials S3-t1 to S3-t8 over learning rate and weight decay at $w = 1$; trial S3-tN is row tN of Table~\ref{tab:standard-search}.
-The choice rule takes S3-t8, with the highest validation accuracy, \val{search-trials/t8/standard}\% at a learning rate of \val{search-trials/t8/lr} and a weight decay of \val{search-trials/t8/wd}; S3-t5 and S3-t6 (\val{search-trials/t5/standard}\% and \val{search-trials/t6/standard}\%) lie within the validation noise of it, so the data do not separate the best trials.
-In these eight single-seed trials, the three lowest accuracies belong to the two smallest products of learning rate and weight decay (S3-t4, S3-t7) and to the largest (S3-t2), and the best trials lie in between; the search space spans one decade of learning rate but two of weight decay.
-A possible mechanism, not tested here: batch normalization makes a convolution independent of the scale of its weights, weight decay shrinks that scale, and the effective learning rate at equilibrium grows with the square root of the product~\cite{vanlaarhoven2017l2,wan2021spherical}.
+\emph{Regularization:} augmentation, weight decay and dropout 0.5 in the head~\cite{srivastava2014dropout}, where the general scheme of the slides puts it~\cite[pp.~71--73]{romero2026slides} and where most of the parameters sit.
+\emph{Random search} at $w = 1$ (Table~\ref{tab:standard-search}): the choice rule takes S3-t8, with the highest validation accuracy, \val{search-trials/t8/standard}\% at a learning rate of \val{search-trials/t8/lr} and a weight decay of \val{search-trials/t8/wd}; S3-t5 and S3-t6 (\val{search-trials/t5/standard}\% and \val{search-trials/t6/standard}\%) lie within the validation noise of it, so the data do not separate the best trials.
+In these single-seed trials the three lowest accuracies belong to the two smallest products of learning rate and weight decay (S3-t4, S3-t7) and the largest (S3-t2), with the best in between; the space spans one decade of learning rate but two of weight decay.
+A possible, untested mechanism: batch normalization makes a convolution independent of the scale of its weights, weight decay shrinks that scale, and the effective learning rate at equilibrium grows with the square root of the product~\cite{vanlaarhoven2017l2,wan2021spherical}.
 Against S2, S3-t8 gains on validation and its validation loss hardly rises (Fig.~\ref{fig:standard-steps}), but it still fits the augmented training set to \val{standard-steps/search-s3-t8/last-train-acc}\%, so capacity does not limit it.
 
-\emph{Capacity check:} we therefore ran the chosen trial at $w = 0.5$, a quarter of the parameters (S4), under the size rule of Section~\ref{sec:setup}, which was decided before this run finished.
-A single seed could not settle so close a comparison, so both sizes were repeated with seeds 1 to 3 and the rule was applied to the means.
-\emph{Seeds and size rule:} over the three seeds $w = 1$ reaches \mbox{\val{standard-rule/s5-w1-w-1/val-accuracy}}\% and $w = 0.5$ reaches \mbox{\val{standard-rule/s5-w0.5-w-0.5/val-accuracy}}\%, a difference of \mbox{\val{standard-rule/s5-w0.5-w-0.5/difference-to-first-row-points}} points, so the standard CNN is final at $w = 0.5$ (S5-w0.5).
-The margin to the threshold is thin, but the rule was fixed before these runs and is applied as it stands.
+\emph{Capacity check:} we therefore ran the chosen trial at $w = 0.5$, a quarter of the parameters (S4), under the size rule of Section~\ref{sec:setup}, fixed before this run finished.
+A single seed could not settle so close a comparison, so both sizes were repeated with seeds 1 to 3.
+On their means $w = 1$ reaches \mbox{\val{standard-rule/s5-w1-w-1/val-accuracy}}\% and $w = 0.5$ \mbox{\val{standard-rule/s5-w0.5-w-0.5/val-accuracy}}\%, a difference of \mbox{\val{standard-rule/s5-w0.5-w-0.5/difference-to-first-row-points}} points, so the rule makes the standard CNN final at $w = 0.5$ (S5-w0.5), by a thin margin to its threshold.
 The smaller network fits the training set less, with a gap at the best epoch of \mbox{\val{standard-rule/s5-w0.5-w-0.5/gap-at-best-points}} points against \mbox{\val{standard-rule/s5-w1-w-1/gap-at-best-points}}, and in Fig.~\ref{fig:standard-steps} its training accuracy stays at \mbox{\val{standard-steps/final-s5-w0.5/last-train-acc}}\%.
-Mirror averaging raises its validation accuracy from \mbox{\val{val-results/s5-w0.5-plain/accuracy}}\% to \mbox{\val{val-results/s5-w0.5-mirror/accuracy}}\%, so its test number uses it.
+Mirror averaging raises validation accuracy from \mbox{\val{val-results/s5-w0.5-plain/accuracy}}\% to \mbox{\val{val-results/s5-w0.5-mirror/accuracy}}\%, so the test uses it.
 
 \subsection{Ablations}
 \label{sec:standard-ablations}
-Each ablation removes one component from the final configuration, with the same three seeds (Table~\ref{tab:standard-ablations}).
-No removal raises the mean beyond the noise, so by the ablation rule of Section~\ref{sec:setup} the final keeps all four components.
-They keep the learning rate and weight decay tuned with all components, so they measure what a component adds to this configuration, not what a network without it could reach.
+Each ablation removes one component from the final, with the same three seeds (Table~\ref{tab:standard-ablations}); no removal raises the mean beyond the noise, so by the ablation rule the final keeps all four.
+The ablations keep the learning rate and weight decay tuned with all components, so they measure what a component adds here, not what a network without it could reach.
 \begin{itemize}
 \item Without augmentation the mean changes by \val{standard-ablations/no-augmentation/difference-to-first-row-points} points and the gap grows to \mbox{\val{standard-ablations/no-augmentation/gap-at-best-points}} points: the network memorizes the training images.
-\item Without dropout the mean changes by \val{standard-ablations/no-dropout/difference-to-first-row-points} points, within the noise, so the rule keeps it; the gap grows to \mbox{\val{standard-ablations/no-dropout/gap-at-best-points}} points, but with augmentation and weight decay in place these runs show no benefit of dropout on validation.
+\item Without dropout the mean changes by \val{standard-ablations/no-dropout/difference-to-first-row-points} points, within the noise; the gap grows to \mbox{\val{standard-ablations/no-dropout/gap-at-best-points}} points, but with augmentation and weight decay in place these runs show no benefit of dropout on validation.
 \item Without weight decay the mean changes by \val{standard-ablations/no-weight-decay/difference-to-first-row-points} points, but not through more overfitting: the gap shrinks to \mbox{\val{standard-ablations/no-weight-decay/gap-at-best-points}} points, so the network fits the training set less.
-As in the search, on convolutions followed by batch normalization weight decay mainly keeps the effective learning rate high~\cite{vanlaarhoven2017l2,zhang2019three}, while it still regularizes the linear layers of the head; that this explains the lower fit is not tested here.
+As in the search, weight decay on convolutions followed by batch normalization mainly keeps the effective learning rate high~\cite{vanlaarhoven2017l2,zhang2019three}, while it still regularizes the head; whether this explains the lower fit is not tested.
 \item Without batch normalization the mean changes most, by \val{standard-ablations/no-batch-normalization/difference-to-first-row-points} points, with a gap close to the final's, so the network both fits the training set less and reaches a lower validation accuracy.
 \end{itemize}
-The records and learning curves of every run named here, the learning-rate runs and each ablation included, are in the delivered code, and its README gives the \texttt{figures.py} command that draws their curves.
 

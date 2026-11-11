@@ -498,16 +498,32 @@ def results_table(name, groups, split="val", results=RESULTS, out=FIGURES):
 def baselines(name, groups, variants, results=RESULTS, out=FIGURES):
     """The pretrained baselines of the MAMe paper as published, then our groups trained from scratch: the mean
     per-class test accuracy, mean ± SD over the runs of each group in its variant (one per group, the headline
-    variant of each final), named in the row. A description, not a test: the paper gives one number per model."""
+    variant of each final), named in the row. A description, not a test: the paper gives one number per model.
+    Also writes the values <name>/<row>/minus-<baseline> and <name>/<row>/standard-error of each group."""
     if len(variants) != len(groups):
         raise ValueError(f"give one --variant per group: {len(groups)} groups, {len(variants)} variants")
     header = ["Model", "Training", "Mean class acc. (%)"]
     rows = [[model, "ImageNet-pretrained", f"{accuracy:.2f}"] for model, accuracy in PAPER_BASELINES.items()]
+    distances = {}
     for (label, runs), variant in zip(read_groups(groups, results), variants):
         values = [metric(run, f"test.{variant}.mean_class_accuracy") for run in runs]
         # to 2 decimals, the precision the paper publishes, so that the two can be read side by side
         rows.append([f"{label}, {variant}", "from scratch", mean_cell(*mean_std(values), digits=2)])
-    return write_table(name, header, rows, out, align="llr")
+        # values for the text, in points to 2 decimals: the mean minus each published value, and the sampling noise
+        # of one such number, the standard error of one run's mean per-class accuracy on this test split (binomial
+        # in each class, from its recall and size), the mean over the runs
+        row = slug(rows[-1][0])
+        for model, accuracy in PAPER_BASELINES.items():
+            distances[f"{name}/{row}/minus-{slug(model)}"] = f"{100 * statistics.mean(values) - accuracy:+.2f}"
+        errors = []
+        for run in runs:
+            counts = metric(run, f"test.{variant}.confusion")
+            recalls = [(class_row[i] / sum(class_row), sum(class_row)) for i, class_row in enumerate(counts)]
+            errors.append(math.sqrt(sum(r * (1 - r) / size for r, size in recalls)) / len(recalls))
+        distances[f"{name}/{row}/standard-error"] = f"{100 * statistics.mean(errors):.2f}"
+    markdown = write_table(name, header, rows, out, align="llr")
+    VALUES.update({key: tex(text) for key, text in distances.items()})  # after the table, which owns its name
+    return markdown
 
 
 def timing(name, groups, results=RESULTS):
