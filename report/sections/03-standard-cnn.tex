@@ -6,8 +6,25 @@
 \subsection{Architecture}
 \label{sec:standard-architecture}
 The standard CNN is our own design after the general scheme of standard architectures in the slides~\cite[pp.~71--73]{romero2026slides}: a single chain of convolutional blocks, each followed by pooling, that halves the spatial size and widens the channels from block to block, and a fully connected classifier on top.
-It has five blocks of two $3\times3$ convolutions, each convolution followed by batch normalization and a ReLU, and a $2\times2$ max-pooling after each block, so the $256\times256$ input shrinks to $8\times8$.
-The blocks have 32, 64, 128, 256 and 256 channels; the head flattens the last map and has two hidden layers of 512 units before the 29 outputs, with dropout after each hidden layer once the network is refined.
+Fig.~\ref{fig:architecture} shows it on the left: five blocks of two $3\times3$ convolutions, each block followed by $2\times2$ max-pooling, shrink the $256\times256$ input to $8\times8$, and the head flattens the last map into two hidden layers before the 29 outputs, with dropout after each hidden layer once the network is refined.
+
+\begin{figure}[t]
+\centering
+\includegraphics{architecture}
+\caption{The two networks as the code builds them; the width factor $w$ or $k$ scales every channel count and hidden layer.
+Each row of a network computes feature maps of the size on its left.
+Every convolution is followed by batch normalization (BN) and a ReLU, except the second of a basic block, whose ReLU follows the addition; the first block of each later stage has stride 2, and its shortcut is then a $1\times1$ convolution.
+SE weights each channel by a factor in $[0, 1]$ computed by two FC layers from the channel averages.
+The finals are the standard CNN at $w = 0.5$ (\val{standard-steps/final-s5-w0.5/params} parameters) and the residual CNN at $k = 2$ with SE (\val{residual-candidates/r5-k2-k-2/params}).}
+\label{fig:architecture}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics{standard-steps}
+\caption{Learning curves of the standard CNN: underfitting (S1-w0.03125-aug, $w = 1/32$, augmented), overfitting (S2, $w = 1$, no regularization), the chosen search trial (S3-t8, $w = 1$, regularized) and the final configuration (S5-w0.5, $w = 0.5$, seeds 1 to 3).}
+\label{fig:standard-steps}
+\end{figure*}
 
 Stacked $3\times3$ convolutions follow VGG~\cite{simonyan2015very}: two of them see a $5\times5$ field with fewer weights and one more non-linearity than a single $5\times5$ kernel~\cite[p.~57]{romero2026slides}.
 There is no large first stride as in AlexNet~\cite{krizhevsky2012imagenet}, whose $11\times11$ kernels at stride 4 ZFNet already reduced to $7\times7$ at stride 2~\cite{zeiler2014visualizing}, because the medium of an artwork sits in fine texture that an early stride discards, and the MAMe baselines gain accuracy from higher resolution~\cite{pares2020mame}.
@@ -16,13 +33,6 @@ The head flattens instead of averaging globally: global average pooling comes fr
 Batch normalization is part of the design from the start; it allows higher learning rates~\cite[sec.~3.3]{ioffe2015batch}, and the ablation in Section~\ref{sec:standard-ablations} measures what it adds here.
 
 A width factor $w$ scales every convolution and both hidden layers, and it sets the complexity of the model: $w = 1$ has \val{standard-steps/overfitting-s2/params} parameters, $w = 0.5$ has \mbox{\val{standard-steps/final-s5-w0.5/params}} and $w = 1/32$ has \val{standard-steps/underfitting-s1-w0.03125-aug/params}; most of them sit in the head, whose first layer connects to all $8\times8\times256w$ values of the last map.
-
-\begin{figure*}[t]
-\centering
-\includegraphics{standard-steps}
-\caption{Learning curves of the standard CNN: underfitting (S1-w0.03125-aug, $w = 1/32$, augmented), overfitting (S2, $w = 1$, no regularization), the chosen search trial (S3-t8, $w = 1$, regularized) and the final configuration (S5-w0.5, $w = 0.5$, seeds 1 to 3).}
-\label{fig:standard-steps}
-\end{figure*}
 
 \subsection{Underfitting and overfitting}
 \label{sec:standard-fitting}

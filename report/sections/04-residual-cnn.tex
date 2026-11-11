@@ -4,9 +4,15 @@
 
 \subsection{Architecture}
 \label{sec:residual-architecture}
-Our non-standard model is a residual network of our own design.
-A $3\times3$ stem convolution with batch normalization, ReLU and $2\times2$ max-pooling halves the 256 px input.
-Four stages of two basic blocks follow, each block two $3\times3$ convolutions with batch normalization, an identity shortcut or, where the stride or the width changes, a $1\times1$ projection, and the ReLU after the addition~\cite{he2016deep}.
+\begin{figure*}[t]
+\centering
+\includegraphics{residual-steps}
+\caption{Learning curves of the residual CNN: underfitting (R1-k0.03125, $k = 1/32$, no regularization), overfitting (R2, $k = 2$, no regularization), the chosen search trial (R3-t6, $k = 2$, regularized) and the final configuration (R5-k2, the same at seeds 1 to 3).}
+\label{fig:residual-steps}
+\end{figure*}
+
+Our non-standard model is a residual network of our own design (Fig.~\ref{fig:architecture}, right).
+A stem convolution and max-pooling halve the 256 px input; four stages of two basic blocks follow, each block two $3\times3$ convolutions with an identity shortcut or, where the stride or the width changes, a $1\times1$ projection, and the ReLU after the addition~\cite{he2016deep}.
 Stages two to four halve the resolution in their first block, down to 16 px, and global average pooling and one linear layer give the class scores: 18 weight layers, the depth of ResNet18.
 Squeeze-and-excitation (SE)~\cite{hu2018squeeze} reweights the channels of each branch before the addition, as in SE-ResNet, with the reduction ratio 16 of Hu et~al.; narrower stages keep at least four hidden units.
 
@@ -18,13 +24,6 @@ The same factor spans the complexities we test, from \val{residual-steps/underfi
 
 Without batch normalization, each addition grows the activations under He initialization, and a prototype started far above the loss of a uniform guess.
 In that ablation the last convolution of every branch therefore starts at zero, so each block starts as its shortcut, as in Fixup~\cite{zhang2019fixup} and SkipInit~\cite{de2020batch}, and the ablation measures batch normalization, not a broken start.
-
-\begin{figure*}[t]
-\centering
-\includegraphics{residual-steps}
-\caption{Learning curves of the residual CNN: underfitting (R1-k0.03125, $k = 1/32$, no regularization), overfitting (R2, $k = 2$, no regularization), the chosen search trial (R3-t6, $k = 2$, regularized) and the final configuration (R5-k2, the same at seeds 1 to 3).}
-\label{fig:residual-steps}
-\end{figure*}
 
 \begin{table*}[t]
 \centering

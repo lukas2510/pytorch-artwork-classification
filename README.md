@@ -12,7 +12,7 @@ data.py            dataset, official split, augmentation
 models.py          standard CNN and residual CNN
 train.py           training loop; writes the run record
 evaluate.py        validation, mirror averaging, the single test evaluation behind the lock
-figures.py         learning curves, tables, confusion matrix, Welch t-test, and every number of the report
+figures.py         architecture diagram, learning curves, tables, confusion matrix, Welch t-test, and every number of the report
 experiments.sh     every training run of the report, one line each with its ID
 train.sbatch       SLURM script for MareNostrum 5
 results/           the run records behind every table, figure and number (without the weights)
@@ -229,6 +229,7 @@ EOF
 Since the evaluation, these three files changed only in comments, docstrings and the text of one error message (checked token by token), so the guard now refuses a rerun from main; the job ran from the code of the tag.
 
 `figures.py` makes the figures and tables of the report from the run records alone (no images, no GPU) and writes them to `figures/`, which is not committed: `python figures.py report` regenerates all of it.
+The architecture diagram is the exception: it is drawn from the networks that `models.py` builds, so it cannot drift from the code.
 `--out-dir` and `--figures-dir` change the two directories and go before the command:
 
 ```sh
@@ -244,6 +245,7 @@ python figures.py welch welch-finals "S5-w0.5, mirror=S5-w0.5-s*" "R5-k2, plain=
     --metric test.mirror.mean_class_accuracy --metric test.plain.mean_class_accuracy
 python figures.py baselines baselines "S5-w0.5=S5-w0.5-s*" "R5-k2=R5-k2-s*" --variant mirror --variant plain
 python figures.py timing timing "Standard CNN=S5-w0.5-s*" "Residual CNN=R5-k2-s*"   # time per epoch and per run
+python figures.py architecture architecture                               # both networks, from models.py
 ```
 
 `report` also draws the learning curves of the steps whose figures the report shows or quotes; the other steps the report names are drawn by these commands:
@@ -268,6 +270,7 @@ python figures.py curves standard-ablations-curves "S5-w0.5, final=S5-w0.5-s*" "
 
 `baselines` lists the seven ImageNet-pretrained baselines of the MAMe paper at 256x256 as published (`PAPER_BASELINES` in `figures.py`, from Table 4 of Parés et al., arXiv:2007.13693), then the mean per-class test accuracy of each group in the variant that `--variant` gives it, once per group.
 `timing` writes, as values only, the median time per epoch over all epochs of each group's runs (`history.csv`; the median, so that the cuDNN autotuning of the first epoch does not count) and the mean training time per run (`train_seconds`).
+`architecture` draws the two networks side by side, one row per feature-map size, and the basic block of the residual CNN, from the networks that `models.py` builds at w = k = 1, where each channel count is its base width; it stops if the rows of the two networks no longer share their feature-map sizes.
 
 `report` runs every command of the list `REPORT` in `figures.py`, written there as on the command line, and writes `figures/values.tex`; it holds only what the report uses (a figure, a table or values in the text), and the chapters add or remove entries there.
 `values.tex` holds every cell of every table the run wrote as `\setval{<table>/<row>/<column>}{<text>}`, row and column as slugs of their labels (`\val{welch-finals/s5-w0.5-mirror/p}`), so that the report types no number by hand; a small number such as a weight decay is `4.2e-3` in the Markdown and `$4.2\times10^{-3}$` in TeX; the rows of a top-10 table are named by their rank, and the difference of the means of a Welch test, first group minus second, is `<name>/difference`.

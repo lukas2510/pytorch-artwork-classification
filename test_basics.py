@@ -1411,11 +1411,62 @@ def test_curves_have_the_page_widths_and_no_tick_at_epoch_0(tmp_path, monkeypatc
         figures.plt.close(fig)
 
 
+def drawn_architecture(monkeypatch, figures, tmp_path):
+    saved = []
+    monkeypatch.setattr(figures, "save", lambda fig, name, out: saved.append(fig))
+    figures.architecture("architecture", tmp_path)
+    return saved[0]
+
+
+def test_architecture_diagram_is_read_from_models_py(tmp_path, monkeypatch, figures):
+    """The labels come from the networks models.py builds, so the diagram cannot drift from the code."""
+    fig = drawn_architecture(monkeypatch, figures, tmp_path)
+    texts = {text.get_text() for text in fig.axes[0].texts}
+    assert {"2× conv 3×3, 32w", "2× conv 3×3, 256w", "flatten, 8×8×256w", "FC 512w, dropout", "FC 29", "256²", "16²",
+            "conv 3×3, 32k", "2 basic blocks, 256k", "global average pool", "max-pool", "stride 2", "SE"} <= texts
+    figures.plt.close(fig)
+    monkeypatch.setattr(models, "STANDARD_WIDTHS", [16, 24, 40, 48, 56])
+    monkeypatch.setattr(models, "RESIDUAL_WIDTHS", [16, 24, 40, 48])
+    fig = drawn_architecture(monkeypatch, figures, tmp_path)
+    texts = {text.get_text() for text in fig.axes[0].texts}
+    assert {"2× conv 3×3, 56w", "flatten, 8×8×56w", "conv 3×3, 16k", "2 basic blocks, 48k"} <= texts
+    assert "2× conv 3×3, 256w" not in texts
+    figures.plt.close(fig)
+
+
+def test_architecture_diagram_is_one_column_wide_and_its_8_pt_labels_fit(tmp_path, monkeypatch, figures):
+    """At 8 pt, the size of the captions, no label overlaps another or leaves its box or the figure."""
+    fig = drawn_architecture(monkeypatch, figures, tmp_path)
+    assert fig.get_figwidth() == pytest.approx(252 / 72.27)  # \columnwidth of IEEEtran a4paper
+    renderer = fig.canvas.get_renderer()
+    ax = fig.axes[0]
+    texts = [(text, text.get_window_extent(renderer)) for text in ax.texts if text.get_text()]  # not the arrows
+    boxes = [patch.get_window_extent(renderer) for patch in ax.patches]
+    for i, (text, extent) in enumerate(texts):
+        assert text.get_fontsize() >= 8, text.get_text()
+        assert fig.bbox.contains(extent.x0, extent.y0) and fig.bbox.contains(extent.x1, extent.y1), text.get_text()
+        for other, other_extent in texts[i + 1:]:
+            assert not extent.overlaps(other_extent), (text.get_text(), other.get_text())
+        anchor = ax.transData.transform(text.get_position())
+        for box in boxes:
+            if box.contains(*anchor):  # a label inside a box stays inside it
+                assert box.x0 < extent.x0 and extent.x1 < box.x1 and box.y0 < extent.y0 and extent.y1 < box.y1, \
+                    text.get_text()
+            else:  # and a label outside, such as that of an arrow, touches no box
+                assert not extent.overlaps(box), text.get_text()
+    figures.plt.close(fig)
+
+
+def report_patterns(args):
+    """The run patterns of a command line of figures.REPORT; the architecture diagram reads models.py, no run."""
+    return args.patterns if args.command == "confusion" else [p for _, ps in getattr(args, "groups", []) for p in ps]
+
+
 def test_report_makes_every_figure_table_and_value_from_synthetic_records(tmp_path, figures):
     run_ids = set()
     for command in figures.REPORT:
         args = figures.parse_args(command)
-        patterns = args.patterns if args.command == "confusion" else [p for _, ps in args.groups for p in ps]
+        patterns = report_patterns(args)
         # a glob such as S5-w1-s* stands for the seeds 1 to 3 only, so REPORT writes out other lists (S3-t1,...,S3-t8)
         for pattern in patterns:
             run_ids |= {pattern.replace("*", str(seed)) for seed in (1, 2, 3)} if "*" in pattern else {pattern}
@@ -1425,7 +1476,7 @@ def test_report_makes_every_figure_table_and_value_from_synthetic_records(tmp_pa
         write_eval(tmp_path, run_id, "val", 0.5 + number / 1000)
     figures.main(["--out-dir", str(tmp_path), "--figures-dir", str(tmp_path / "f"), "report"])
     written = {path.name for path in (tmp_path / "f").iterdir()}
-    assert {"standard-steps.pdf", "test-results.tex", "welch-finals.tex", "welch-h1.md", "confusion-standard.pdf",
+    assert {"architecture.pdf", "standard-steps.pdf", "test-results.tex", "welch-finals.tex", "welch-h1.md", "confusion-standard.pdf",
             "confusion-residual-top.tex", "confusion-residual-groups.tex", "standard-ablations.tex"} <= written
     values = (tmp_path / "f" / "values.tex").read_text().splitlines()
     keys = [re.fullmatch(r"\\setval\{([a-z0-9./-]+)\}\{.+\}", line)[1] for line in values]
@@ -1529,7 +1580,7 @@ def test_timing_records_the_median_epoch_time_and_the_mean_time_per_run(tmp_path
 def test_report_names_only_recorded_runs(figures):
     for command in figures.REPORT:
         args = figures.parse_args(command)
-        patterns = args.patterns if args.command == "confusion" else [p for _, ps in args.groups for p in ps]
+        patterns = report_patterns(args)
         figures.expand(patterns)  # a pattern without a run record in results/ fails
 
 
