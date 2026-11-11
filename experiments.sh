@@ -118,6 +118,23 @@ R6-noshort-s3            acc_training  01:30:00  --model residual --width 2 --au
 R6-nobn-s1               acc_training  01:30:00  --model residual --width 2 --augment --se --shortcuts --no-batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 1
 R6-nobn-s2               acc_training  01:30:00  --model residual --width 2 --augment --se --shortcuts --no-batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 2
 R6-nobn-s3               acc_training  01:30:00  --model residual --width 2 --augment --se --shortcuts --no-batch-norm --epochs 100 --lr 0.06213554096708386 --weight-decay 0.002202308165232889 --seed 3
+# Batch-size check after the test evaluation: the two finals S5-w0.5 and R5-k2 at batch size 64 and 256, seeds 1 to 3,
+# validation only. It is a robustness check, not a model selection: it never feeds a final, a test number or a decision.
+# Only --batch-size, --lr, the seed and the ID differ from the lines of the finals: --lr is the tuned rate of the final
+# (config.json of S5-w0.5 and R5-k2) times batch size / 128, the linear scaling rule; the weight decay stays as tuned.
+# Batch 64 may take up to 1.4 times the 39 minutes of R5-k2 (estimated, not measured), so 2 hours leave a margin.
+S7-b64-s1                acc_training  02:00:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --batch-size 64 --lr 0.008427055685370983 --weight-decay 0.004203006638945817 --seed 1
+S7-b64-s2                acc_training  02:00:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --batch-size 64 --lr 0.008427055685370983 --weight-decay 0.004203006638945817 --seed 2
+S7-b64-s3                acc_training  02:00:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --batch-size 64 --lr 0.008427055685370983 --weight-decay 0.004203006638945817 --seed 3
+S7-b256-s1               acc_training  02:00:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --batch-size 256 --lr 0.03370822274148393 --weight-decay 0.004203006638945817 --seed 1
+S7-b256-s2               acc_training  02:00:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --batch-size 256 --lr 0.03370822274148393 --weight-decay 0.004203006638945817 --seed 2
+S7-b256-s3               acc_training  02:00:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --batch-size 256 --lr 0.03370822274148393 --weight-decay 0.004203006638945817 --seed 3
+R7-b64-s1                acc_training  02:00:00  --model residual --width 2 --augment --se --epochs 100 --batch-size 64 --lr 0.03106777048354193 --weight-decay 0.002202308165232889 --seed 1
+R7-b64-s2                acc_training  02:00:00  --model residual --width 2 --augment --se --epochs 100 --batch-size 64 --lr 0.03106777048354193 --weight-decay 0.002202308165232889 --seed 2
+R7-b64-s3                acc_training  02:00:00  --model residual --width 2 --augment --se --epochs 100 --batch-size 64 --lr 0.03106777048354193 --weight-decay 0.002202308165232889 --seed 3
+R7-b256-s1               acc_training  02:00:00  --model residual --width 2 --augment --se --epochs 100 --batch-size 256 --lr 0.12427108193416772 --weight-decay 0.002202308165232889 --seed 1
+R7-b256-s2               acc_training  02:00:00  --model residual --width 2 --augment --se --epochs 100 --batch-size 256 --lr 0.12427108193416772 --weight-decay 0.002202308165232889 --seed 2
+R7-b256-s3               acc_training  02:00:00  --model residual --width 2 --augment --se --epochs 100 --batch-size 256 --lr 0.12427108193416772 --weight-decay 0.002202308165232889 --seed 3
 '
 
 refuse() {
