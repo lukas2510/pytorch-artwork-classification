@@ -41,7 +41,7 @@ Three seeds, reported as mean $\pm$ sample standard deviation, separate effects 
 Two rules use the threshold, each fixed before the runs it reads and reading only runs that trained, never one that diverged or stayed at the chance-level loss of $\ln 29$.
 The size rule, fixed before the single-seed capacity checks finished, makes the smaller network final if its best validation accuracy is no more than 1.3 points below that of the larger one, on the means of seeds 1 to 3 of the four candidates.
 Seed 0 is left out: on it the chosen trials, both larger networks, were the best of eight, which biases it toward them.
-The ablation rule removes each component of a final in turn (augmentation, weight decay, batch normalization, dropout, squeeze-and-excitation, shortcuts), with the same seeds and hyperparameters, and makes the network without it final if this raises the mean by over 1.3 points.
+The ablation rule removes each component of a final in turn (augmentation, weight decay, batch normalization, dropout, squeeze-and-excitation, shortcuts), with the same seeds and hyperparameters, and makes the ablated network final if this raises the mean by over 1.3 points.
 
 \emph{Test protocol.}
 The test split was evaluated once, after every choice was fixed, for the four candidates with seeds 1 to 3.
