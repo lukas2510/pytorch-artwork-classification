@@ -1053,7 +1053,7 @@ def write_run(results, run_id, val_acc=(0.1, 0.2), best_val_acc=0.2, gap=0.05, d
     run_dir = results / run_id
     run_dir.mkdir(parents=True)
     config = {"model": "standard", "width": 1.0, "augment": False, "dropout": 0.0, "se": None, "shortcuts": None,
-              "batch_norm": True, "epochs": 2, "lr": 0.05, "weight_decay": 0.0}
+              "batch_norm": True, "epochs": 2, "batch_size": 128, "lr": 0.05, "weight_decay": 0.0}
     (run_dir / "config.json").write_text(json.dumps(config))
     train_loss = [2 - acc for acc in val_acc] if train_loss is None else train_loss
     rows = [f"{epoch},0.05,{loss},{acc + 0.1},{2.5 - acc},{acc},10"
@@ -1276,6 +1276,7 @@ def test_index_has_one_row_per_run_and_shows_diverged(tmp_path, figures):
     assert [(row[0], row[column("diverged")], row[column("state")]) for row in cells] == [
         ("S3-t1", "False", "finished"), ("S3-t2", "True", "finished"), ("S3-t3", "", "unfinished")]
     assert cells[1][column("best val")] == ""
+    assert [row[column("batch")] for row in cells] == ["128"] * 3  # from config.json, finished or not
 
 
 def test_index_marks_a_run_whose_last_training_loss_is_at_chance_level_as_collapsed(tmp_path, figures):
@@ -1594,6 +1595,32 @@ def test_report_names_only_recorded_runs(figures):
         args = figures.parse_args(command)
         patterns = report_patterns(args)
         figures.expand(patterns)  # a pattern without a run record in results/ fails
+
+
+def test_batch_size_check_values_are_the_differences_of_the_3_seed_means_in_the_records(tmp_path, figures):
+    """What the report quotes of the batch-size check, recomputed from the records by the reading rule fixed before
+    the runs: on the unrounded 3-seed means of best_val_acc, each final at 64 and 256 minus itself at 128, and the
+    residual minus the standard final at each size; only runs that trained count, and all 12 did."""
+    def mean(group):
+        run_dirs = [train.ROOT / "results" / f"{group}-s{seed}" for seed in (1, 2, 3)]
+        runs = [json.loads((run_dir / "metrics.json").read_text()) for run_dir in run_dirs]
+        assert not any(run["diverged"] or figures.collapsed(figures.read_history(run_dir))
+                       for run, run_dir in zip(runs, run_dirs)), group
+        return sum(run["best_val_acc"] for run in runs) / 3
+
+    for command in figures.REPORT:
+        if "batch" in command[1]:
+            figures.run(figures.parse_args(["--figures-dir", str(tmp_path), *command]), echo=False)
+    expected = {"standard-batch-size/s7-b64-batch-64": mean("S7-b64") - mean("S5-w0.5"),
+                "standard-batch-size/s7-b256-batch-256": mean("S7-b256") - mean("S5-w0.5"),
+                "residual-batch-size/r7-b64-batch-64": mean("R7-b64") - mean("R5-k2"),
+                "residual-batch-size/r7-b256-batch-256": mean("R7-b256") - mean("R5-k2"),
+                "batch-lead-128/r5-k2": mean("R5-k2") - mean("S5-w0.5"),
+                "batch-lead-64/r7-b64": mean("R7-b64") - mean("S7-b64"),
+                "batch-lead-256/r7-b256": mean("R7-b256") - mean("S7-b256")}
+    for row, difference in expected.items():
+        assert figures.VALUES[f"{row}/difference-to-first-row-points"] == figures.tex(f"{100 * difference:+.2f}"), row
+        assert figures.VALUES[f"{row}/runs"] == "3", row  # no repeated run (-v2) counted twice
 
 
 REPORT = Path(__file__).resolve().parent / "report" / "report.tex"
