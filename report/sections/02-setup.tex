@@ -5,7 +5,7 @@
 %   learning rate divided on a validation plateau; page 133: the WideResNet recipe, Nesterov, batch 128, reflection padding).
 %   The 16 px padding is not from WideResNet (it pads by 4 px); only the method is: 16 px is a moderate shift that was not tuned.
 % Typed numbers are design inputs, not results, and equal to their source in the code: the split and image sizes, 23% (1 - (224/256)^2),
-%   the jitter factors, momentum, batch size, 5 warmup epochs, 100 epochs, the search ranges and 8 trials, the learning-rate grid of the
+%   the jitter factors, momentum, batch size, the batch sizes 64 and 256 of the check, 5 warmup epochs, 100 epochs, the search ranges and 8 trials, the learning-rate grid of the
 %   20-epoch runs, the seeds, the 1.3-point threshold (the standard error of one validation accuracy, at most sqrt(0.25 / 1450) = 0.0131, fixed before the first run), alpha. Measured times are \val (figures.py timing: the finals and the benchmark S0-bench, R0-bench).
 \section{Shared setup}
 \label{sec:setup}
@@ -17,7 +17,7 @@ Flips and padded crops are the augmentation of WideResNet, which pads $32\times3
 We change no aspect ratio, since the images are already squashed to the square, and no hue, since colour identifies media such as Gold.
 
 \emph{Training.}
-We minimize the cross-entropy, without class weights as the training split is balanced, by SGD with Nesterov momentum 0.9~\cite{sutskever2013momentum} and batch size 128 as in WideResNet~\cite[p.~133]{romero2026slides}, from He initialization~\cite{he2015delving} as in ResNet~\cite[p.~119]{romero2026slides} and zero biases; momentum and batch size were not tuned.
+We minimize the cross-entropy, without class weights as the training split is balanced, by SGD with Nesterov momentum 0.9~\cite{sutskever2013momentum} and batch size 128 as in WideResNet~\cite[p.~133]{romero2026slides}, from He initialization~\cite{he2015delving} as in ResNet~\cite[p.~119]{romero2026slides} and zero biases; momentum was not tuned, and the batch size was only checked after the test evaluation (Section~\ref{sec:conclusions}).
 The learning rate rises linearly over 5 epochs, against the instability of a high rate on random weights~\cite{goyal2017accurate}, then decays to zero along a cosine~\cite{loshchilov2017sgdr}; unlike a division on a validation plateau~\cite[p.~119]{romero2026slides}, this needs no decision during training.
 Its peak and the weight decay, applied to all parameters, come from the search below.
 Every full run trains for 100 epochs in bfloat16 mixed precision and keeps the checkpoint of its highest validation accuracy.
@@ -41,7 +41,7 @@ Three seeds, reported as mean $\pm$ sample standard deviation, separate effects 
 Two rules use the threshold, each fixed before the runs it reads and reading only runs that trained, never one that diverged or stayed at the chance-level loss of $\ln 29$.
 The size rule, fixed before the single-seed capacity checks finished, makes the smaller network final if its best validation accuracy is no more than 1.3 points below that of the larger one, on the means of seeds 1 to 3 of the four candidates.
 Seed 0 is left out: on it the chosen trials, both larger networks, were the best of eight, which biases it toward them.
-The ablation rule removes each component of a final in turn (augmentation, weight decay, batch normalization, dropout, squeeze-and-excitation, shortcuts), with the same seeds and hyperparameters, and makes the network without that component final if the removal raises the mean by over 1.3 points.
+The ablation rule removes each component of a final in turn (augmentation, weight decay, batch normalization, dropout, squeeze-and-excitation, shortcuts), with the same seeds and hyperparameters, and makes the ablated network final if this raises the mean by over 1.3 points.
 
 \emph{Test protocol.}
 The test split was evaluated once, after every choice was fixed, for the four candidates with seeds 1 to 3.
