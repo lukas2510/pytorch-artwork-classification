@@ -207,7 +207,7 @@ Delete the empty `eval_test.json` and any `test_predictions.csv` only when no jo
 
 The 12 test evaluations of the report ran as one job on `acc_debug`, submitted on the login node from `~/project1`, a clone of the group's repository synced as above from main after the commit that added `TEST_UNLOCKED`.
 sbatch reads the job script from the here-document; the log records the commit.
-The job refuses code of `data.py`, `evaluate.py` and `models.py` that differs from the tag `g5-freeze`, the commit that froze the final models before the test evaluation, and a node without a GPU, skips a run that already has its test evaluation, so it can be submitted again after a partial run, and stops at the first failure:
+The job refuses code of `data.py`, `evaluate.py` and `models.py` that differs in any line, comments included, from the tag `g5-freeze`, the commit that froze the final models before the test evaluation, and a node without a GPU, skips a run that already has its test evaluation, so it can be submitted again after a partial run, and stops at the first failure:
 
 ```sh
 sbatch -A nct_397 -q acc_debug -t 00:30:00 --gres=gpu:1 -c 20 -J test-eval -o 'results/test-eval-%j.out' <<'EOF'
@@ -226,7 +226,9 @@ done
 EOF
 ```
 
-Since the evaluation, these three files changed only in comments, docstrings and the text of one error message (checked token by token), so the guard now refuses a rerun from main; the job ran from the code of the tag.
+The job ran from commit 5f56207, which its log records, and there `data.py`, `evaluate.py`, `models.py`, `train.py` and `train.sbatch` are those of the tag: `git diff --stat g5-freeze 5f56207 -- data.py evaluate.py models.py train.py train.sbatch` prints nothing.
+Since then the five files changed in comments, docstrings, the text of one error message of `data.py` and the commit that a copy made by `git archive` records (`EXPORTED_COMMIT` and `git_info` in `train.py`), and in nothing that training or evaluation computes; `test_the_frozen_code_computes_what_it_computed_at_the_tag` compares the code with the tag's, with comments, docstrings and error messages left out.
+So the guard refuses main, and the job is the record of what ran, not a command to repeat: each of its 12 runs has its test evaluation, which `evaluate.py` never repeats.
 
 `figures.py` makes the figures and tables of the report from the run records alone (no images, no GPU) and writes them to `figures/`, which is not committed: `python figures.py report` regenerates all of it.
 The architecture diagram is the exception: it is drawn from the networks that `models.py` builds, so it cannot drift from the code.
