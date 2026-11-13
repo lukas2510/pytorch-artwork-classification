@@ -1,6 +1,7 @@
 """Tests of the invariants of the project; run with `pytest test_basics.py`."""
 
 import argparse
+import ast
 import csv
 import functools
 import json
@@ -272,6 +273,43 @@ def test_test_split_is_locked(tmp_path):
     assert split_rows("test", data_dir=tmp_path, unlock_file=unlock) == [(tmp_path / "data_256" / "b.jpg", 1)]
     with pytest.raises(ValueError):
         split_rows("validation", data_dir=tmp_path, unlock_file=unlock)
+
+
+def code_by_name(source):
+    """The syntax tree of each top-level statement of a module, by name, without docstrings and error messages.
+
+    Comments never reach the syntax tree, so what is left is what the code computes."""
+    tree = ast.parse(source)
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.ClassDef)) and ast.get_docstring(node) is not None:
+            node.body = node.body[1:]
+        if isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call):
+            node.exc.args = []  # the text of an error message
+    return {getattr(node, "name", None) or ast.unparse(getattr(node, "targets", [node])[0]): ast.dump(node)
+            for node in tree.body}
+
+
+def test_the_frozen_code_computes_what_it_computed_at_the_tag():
+    """The final models were fixed, and evaluated on the test split, with the code of the tag g5-freeze.
+
+    Since then the four modules changed only in comments, docstrings, error messages and the commit that a copy made
+    by git archive records (EXPORTED_COMMIT and git_info), and train.sbatch only in comments."""
+    if not train.EXPORTED_COMMIT.startswith("$"):
+        pytest.skip("a copy made by git archive has no .git and no tag to compare with")
+
+    def at_tag(name):
+        return subprocess.run(["git", "show", f"g5-freeze:{name}"], cwd=train.ROOT,
+                              capture_output=True, text=True, check=True).stdout
+
+    allowed = {"train.py": {"EXPORTED_COMMIT", "git_info"}}  # the only statements whose code changed
+    for name in ("data.py", "evaluate.py", "models.py", "train.py"):
+        old, new = code_by_name(at_tag(name)), code_by_name((train.ROOT / name).read_text())
+        changed = {key for key in old.keys() | new.keys() if old.get(key) != new.get(key)}
+        assert changed == allowed.get(name, set()), name
+
+    def directives(text):  # in a job script the #SBATCH lines are settings, the other lines starting with # comments
+        return [line for line in text.splitlines() if line.startswith(("#!", "#SBATCH")) or not line.startswith("#")]
+    assert directives(at_tag("train.sbatch")) == directives((train.ROOT / "train.sbatch").read_text())
 
 
 # models.py
