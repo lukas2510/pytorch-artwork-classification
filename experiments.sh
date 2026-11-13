@@ -122,7 +122,8 @@ R6-nobn-s3               acc_training  01:30:00  --model residual --width 2 --au
 # validation only. It is a robustness check, not a model selection: it never feeds a final, a test number or a decision.
 # Only --batch-size, --lr, the seed and the ID differ from the lines of the finals: --lr is the tuned rate of the final
 # (config.json of S5-w0.5 and R5-k2) times batch size / 128, the linear scaling rule; the weight decay stays as tuned.
-# Batch 64 may take up to 1.4 times the 39 minutes of R5-k2 (estimated, not measured), so 2 hours leave a margin.
+# The 2-hour limit leaves a margin: each run took about as long as its final at batch 128 (R7-b64: 39 minutes like R5-k2;
+# median epoch of S7 and R7 at 64 and 256 within 0.3 s of 128, python figures.py timing).
 S7-b64-s1                acc_training  02:00:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --batch-size 64 --lr 0.008427055685370983 --weight-decay 0.004203006638945817 --seed 1
 S7-b64-s2                acc_training  02:00:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --batch-size 64 --lr 0.008427055685370983 --weight-decay 0.004203006638945817 --seed 2
 S7-b64-s3                acc_training  02:00:00  --model standard --width 0.5 --augment --dropout 0.5 --epochs 100 --batch-size 64 --lr 0.008427055685370983 --weight-decay 0.004203006638945817 --seed 3
