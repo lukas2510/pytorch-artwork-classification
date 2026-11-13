@@ -788,8 +788,8 @@ def cell(value, digits=4):
 
 def index(results=RESULTS):
     """One Markdown row per run record, finished or not, with its main settings and results."""
-    header = ["run", "model", "width", "aug", "dropout", "se", "shortcuts", "bn", "epochs", "lr", "wd", "best epoch",
-              "best val", "gap", "last val", "val mirror", "params", "diverged", "collapsed", "state"]
+    header = ["run", "model", "width", "aug", "dropout", "se", "shortcuts", "bn", "epochs", "batch", "lr", "wd",
+              "best epoch", "best val", "gap", "last val", "val mirror", "params", "diverged", "collapsed", "state"]
     rows = []
     for run_dir in sorted(path for path in Path(results).iterdir() if (path / "config.json").is_file()):
         config = read_json(run_dir / "config.json")
@@ -800,7 +800,8 @@ def index(results=RESULTS):
         history = read_history(run_dir) if (run_dir / "history.csv").is_file() else []
         rows.append([run_dir.name, config["model"], cell(config["width"]), cell(config["augment"]),
                      cell(config["dropout"]), cell(config["se"]), cell(config["shortcuts"]), cell(config["batch_norm"]),
-                     cell(config["epochs"]), cell(config["lr"], 3), cell(config["weight_decay"], 3),
+                     cell(config["epochs"]), cell(config["batch_size"]), cell(config["lr"], 3),
+                     cell(config["weight_decay"], 3),
                      cell(m.get("best_epoch")), cell(m.get("best_val_acc")), cell(m.get("gap_at_best")),
                      cell(m.get("last_val_acc")), cell(mirror), cell(m.get("n_params")), cell(m.get("diverged")),
                      cell(collapsed(history)), "finished" if finished else "unfinished"])
@@ -842,6 +843,15 @@ REPORT = [
     ["curves", "residual-ablations-architecture", "R5-k2, final=R5-k2-s*", "No squeeze-and-excitation=R6-nose-s*",
      "No shortcuts=R6-noshort-s*", "No batch normalization=R6-nobn-s*", "--wide"],
     ["curves", "residual-h3", "R5-k2, with shortcuts=R5-k2-s*", "R6-noshort, without shortcuts=R6-noshort-s*"],
+    # Batch-size check of the finals after the test evaluation, validation only: the change of each final at 64 and
+    # 256 against 128, and the lead of the residual over the standard final at each size
+    ["ablation", "standard-batch-size", "S5-w0.5, batch 128=S5-w0.5-s*", "S7-b64, batch 64=S7-b64-s*",
+     "S7-b256, batch 256=S7-b256-s*"],
+    ["ablation", "residual-batch-size", "R5-k2, batch 128=R5-k2-s*", "R7-b64, batch 64=R7-b64-s*",
+     "R7-b256, batch 256=R7-b256-s*"],
+    ["ablation", "batch-lead-128", "S5-w0.5=S5-w0.5-s*", "R5-k2=R5-k2-s*"],
+    ["ablation", "batch-lead-64", "S7-b64=S7-b64-s*", "R7-b64=R7-b64-s*"],
+    ["ablation", "batch-lead-256", "S7-b256=S7-b256-s*", "R7-b256=R7-b256-s*"],
     # H4 on validation: the per-class recall of the final and of its ablation without squeeze-and-excitation
     ["confusion", "val-confusion-r5-k2", "R5-k2-s*", "--split", "val", "--variant", "plain"],
     ["confusion", "val-confusion-r6-nose", "R6-nose-s*", "--split", "val", "--variant", "plain"],
