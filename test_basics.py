@@ -1530,11 +1530,11 @@ def test_report_makes_every_figure_table_and_value_from_synthetic_records(tmp_pa
         write_eval(tmp_path, run_id, "val", 0.5 + number / 1000)
     figures.main(["--out-dir", str(tmp_path), "--figures-dir", str(tmp_path / "f"), "report"])
     written = {path.name for path in (tmp_path / "f").iterdir()}
-    assert {"architecture.pdf", "standard-steps.pdf", "test-results.tex", "welch-finals.tex", "welch-quarter-size.md", "confusion-standard.pdf",
+    assert {"architecture.pdf", "standard-steps.pdf", "test-results.tex", "welch-finals.tex", "confusion-standard.pdf",
             "confusion-residual-top.tex", "confusion-residual-groups.tex", "standard-ablations.tex"} <= written
     values = (tmp_path / "f" / "values.tex").read_text().splitlines()
     keys = [re.fullmatch(r"\\setval\{([a-z0-9./-]+)\}\{.+\}", line)[1] for line in values]
-    assert {"welch-finals/s5-w0.5-mirror/t", "welch-finals/s5-w0.5-mirror/p", "welch-2.8m/s5-w0.5-plain/df",
+    assert {"welch-finals/s5-w0.5-mirror/t", "welch-finals/s5-w0.5-mirror/p", "welch-finals/s5-w0.5-mirror/df",
             "test-results/r5-k2-plain/mean-class-acc", "confusion-standard-top/10/share",
             "standard-ablations/no-dropout/difference-to-first-row-points", "welch-finals/difference",
             "val-results/s5-w0.5-mirror/mean-class-acc", "confusion-residual-recall/ivory/recall"} <= set(keys)
@@ -1547,7 +1547,7 @@ def test_report_makes_every_figure_table_and_value_from_synthetic_records(tmp_pa
 
 def test_report_follows_the_test_protocol_fixed_at_gate_g5(tmp_path, figures):
     """The protocol fixed before the test evaluation: the finals in their headline variants (S5-w0.5 mirror, R5-k2
-    plain), the matched-size pairs and H1 in plain, the error analysis on the summed confusion of the three seeds in
+    plain), the matched-size pairs in plain, read without a test, the error analysis on the summed confusion of the three seeds in
     the headline variant. In the synthetic records mirror is plain + 1 point, so a Welch test on the wrong variant
     gives another mean."""
     seeds = {"S5-w1": 0.80, "S5-w0.5": 0.78, "R5-k2": 0.84, "R5-k1": 0.82}
@@ -1564,8 +1564,7 @@ def test_report_follows_the_test_protocol_fixed_at_gate_g5(tmp_path, figures):
         if command[0] in ("results", "welch", "confusion", "baselines"):  # the curves and ablations need no evaluation
             figures.run(figures.parse_args([*options, *command]), echo=False)
     values = figures.VALUES
-    headline = {"welch-finals": ("s5-w0.5-mirror", "r5-k2-plain"), "welch-11m": ("s5-w1-plain", "r5-k2-plain"),
-                "welch-2.8m": ("s5-w0.5-plain", "r5-k1-plain"), "welch-quarter-size": ("r5-k1-plain", "s5-w1-plain")}
+    headline = {"welch-finals": ("s5-w0.5-mirror", "r5-k2-plain")}
     for table, rows in headline.items():
         for row in rows:  # each mean of a Welch test is the mean per-class test accuracy of that row of test-results
             assert values[f"{table}/{row}/mean-sd"] == values[f"test-results/{row}/mean-class-acc"], (table, row)
