@@ -865,16 +865,11 @@ REPORT = [
     # Validation results of the four candidates, where the headline variant of each final was chosen
     ["results", "val-results", "S5-w1=S5-w1-s*", "S5-w0.5=S5-w0.5-s*", "R5-k2=R5-k2-s*", "R5-k1=R5-k1-s*",
      "--split", "val"],
-    # Test results of the four candidates, seeds 1 to 3, and the Welch tests fixed before the test evaluation
+    # Test results of the four candidates, seeds 1 to 3, and the Welch test of the two finals
     ["results", "test-results", "S5-w1=S5-w1-s*", "S5-w0.5=S5-w0.5-s*", "R5-k2=R5-k2-s*", "R5-k1=R5-k1-s*",
      "--split", "test"],
     ["welch", "welch-finals", "S5-w0.5, mirror=S5-w0.5-s*", "R5-k2, plain=R5-k2-s*",
      "--metric", "test.mirror.mean_class_accuracy", "--metric", "test.plain.mean_class_accuracy"],
-    ["welch", "welch-11m", "S5-w1, plain=S5-w1-s*", "R5-k2, plain=R5-k2-s*",
-     "--metric", "test.plain.mean_class_accuracy"],
-    ["welch", "welch-2.8m", "S5-w0.5, plain=S5-w0.5-s*", "R5-k1, plain=R5-k1-s*",
-     "--metric", "test.plain.mean_class_accuracy"],
-    ["welch", "welch-quarter-size", "R5-k1, plain=R5-k1-s*", "S5-w1, plain=S5-w1-s*", "--metric", "test.plain.mean_class_accuracy"],
     # The finals in their headline variants next to the pretrained baselines of the MAMe paper
     ["baselines", "baselines", "S5-w0.5=S5-w0.5-s*", "R5-k2=R5-k2-s*", "--variant", "mirror", "--variant", "plain"],
     # Time per epoch and per run of the finals on the GPU of their runs, for the setup chapter

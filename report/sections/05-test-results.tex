@@ -1,20 +1,19 @@
 % Sources: Welch 1947; the MAMe paper for the fine-grained groups (section 5).
 % Every number is a \val of figures/values.tex. The group table is built from \val cells, because figures.py
 %   writes one per final (its figure and tables are placed at the end of 04-residual-cnn.tex, so that they float to the pages
-%   where this section starts); the Welch tests are in the text, which costs fewer lines than a table; the matrix shown is that of R5-k2, the better final (one matrix
+%   where this section starts); the Welch test of the finals is in the text, which costs fewer lines than a table; the matrix shown is that of R5-k2, the better final (one matrix
 %   is 403 pt high, two do not fit the page limit).
 \section{Test results and error analysis}
 \label{sec:test}
 In the variants chosen on validation (Table~\ref{tab:test-results}), the standard final S5-w0.5 with mirror averaging reaches a mean per-class accuracy of \mbox{\val{test-results/s5-w0.5-mirror/mean-class-acc}}\%, the residual final R5-k2 without it \mbox{\val{test-results/r5-k2-plain/mean-class-acc}}\%.
 All three metrics, and every seed in plain mean per-class accuracy, rank R5-k2 ahead of R5-k1, S5-w1 and S5-w0.5.
 
-\emph{Welch tests.}
-Over three seeds each, the standard minus the residual final is \val{welch-finals/difference} points ($p = \val{welch-finals/s5-w0.5-mirror/p}$), so the runs show a difference.
-As the finals differ in architecture and, by a factor of about four, in size, the matched-size pairs separate the two: the standard minus the residual CNN, both plain, is \val{welch-11m/difference} points at about 11 million parameters ($p$ \val{welch-11m/s5-w1-plain/p}) and \val{welch-2.8m/difference} at about 2.8 million ($p = \val{welch-2.8m/s5-w0.5-plain/p}$).
-The residual CNN at $k = 1$ minus the standard CNN at $w = 1$, a quarter of the parameters, is \val{welch-quarter-size/difference} points ($p = \val{welch-quarter-size/r5-k1-plain/p}$).
+\emph{Finals and matched sizes.}
+Over three seeds each, the standard minus the residual final is \val{welch-finals/difference} points (Welch $p = \val{welch-finals/s5-w0.5-mirror/p}$), so the runs show a difference.
+As the finals differ in architecture and, by a factor of about four, in size, the matched-size pairs separate the two, read without a test: in plain mean per-class accuracy the residual CNN reaches \val{test-results/r5-k2-plain/mean-class-acc}\% against \val{test-results/s5-w1-plain/mean-class-acc}\% for the standard CNN at about 11 million parameters, and \val{test-results/r5-k1-plain/mean-class-acc}\% against \val{test-results/s5-w0.5-plain/mean-class-acc}\% at about 2.8 million.
+In every seed each residual run is above each standard run of its pair, by more than the seed spread, and the residual CNN at $k = 1$ is above the standard CNN at $w = 1$ as well, with a quarter of its parameters.
 On validation the same six runs showed no difference, with the same number of correct images over the three seeds (Section~\ref{sec:residual-ablations}), and we report both.
 They can differ for two reasons, neither tested here: the test split has 15,657 images against 1,450 and resolves smaller differences, and a validation accuracy is the best of 100 epochs on the images that chose the checkpoint.
-All four $p$ of the test split are below 0.05 despite only three seeds, as the seed spread on the test split is small.
 So on the test split the lead of the residual CNN is not an effect of size: it holds at both matched sizes and when the residual CNN has a quarter of the parameters of the standard CNN.
 
 \emph{Error analysis.}

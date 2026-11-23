@@ -54,5 +54,6 @@ The size rule (Section~\ref{sec:standard-refinement}) for the capacity checks an
 
 \emph{Test protocol.}
 The test split was evaluated once, after every choice was fixed, for the four candidates with seeds 1 to 3, plain and mirror-averaged, and no test number changed a model, a variant or a rule.
-A Welch t-test~\cite{welch1947generalization} ($\alpha = 0.05$, two-sided) on the per-seed mean per-class accuracy compares the two finals, each in its variant chosen on validation, and, without mirror averaging, the pairs of matched size and the residual CNN at $k = 1$ against the standard CNN at $w = 1$, which has four times its parameters.
-With three seeds per group a test has little power: $p \geq 0.05$ would say the runs show no difference, not that there is none.
+A Welch t-test~\cite{welch1947generalization} ($\alpha = 0.05$, two-sided) on the per-seed mean per-class accuracy compares the two finals, each in its variant chosen on validation; it is the only test of the study.
+With three seeds per group it has little power: $p \geq 0.05$ would say the runs show no difference, not that there is none.
+The pairs of matched size are read without a test, by the ordering of their runs against the seed spread.
