@@ -65,23 +65,26 @@ At $w = 1/32$ the first block has a single channel, so all later layers see one 
 
 \subsection{Refinement}
 \label{sec:standard-refinement}
-The refinement applies the methodology of Section~\ref{sec:setup} from S2 on.
+The refinement applies the steps of Section~\ref{sec:setup} from S2 on.
 \emph{Regularization:} augmentation, weight decay and dropout 0.5 in the head~\cite{srivastava2014dropout}, where the general scheme of the slides puts it~\cite{romero2026slides} and where most of the parameters sit.
 \emph{Random search} at $w = 1$ (Table~\ref{tab:standard-search}): the choice rule takes S3-t8, with the highest validation accuracy, \val{search-trials/t8/standard}\% at a learning rate of \val{search-trials/t8/lr} and a weight decay of \val{search-trials/t8/wd}; S3-t5 and S3-t6 (\val{search-trials/t5/standard}\% and \val{search-trials/t6/standard}\%) lie within the validation noise of it, so the data do not separate the best trials.
 In these single-seed trials the three lowest accuracies belong to the two smallest products of learning rate and weight decay (S3-t4, S3-t7) and the largest (S3-t2), with the best in between; the space spans one decade of learning rate but two of weight decay.
 A possible, untested mechanism: batch normalization makes a convolution independent of the scale of its weights, weight decay shrinks that scale, and the effective learning rate at equilibrium grows with the square root of the product~\cite{vanlaarhoven2017l2,wan2021spherical}.
 Against S2, S3-t8 gains on validation and its validation loss hardly rises (Fig.~\ref{fig:standard-steps}), but it still fits the augmented training set to \val{standard-steps/search-s3-t8/last-train-acc}\%, so capacity does not limit it.
 
-\emph{Capacity check:} we therefore ran the chosen trial at $w = 0.5$, a quarter of the parameters (S4), under the size rule of Section~\ref{sec:setup}, fixed before this run finished.
-A single seed could not settle so close a comparison, so both sizes were repeated with seeds 1 to 3.
-On their means $w = 1$ reaches \mbox{\val{standard-rule/s5-w1-w-1/val-accuracy}}\% and $w = 0.5$ \mbox{\val{standard-rule/s5-w0.5-w-0.5/val-accuracy}}\%, a difference of \mbox{\val{standard-rule/s5-w0.5-w-0.5/difference-to-first-row-points}} points, so the rule makes the standard CNN final at $w = 0.5$ (S5-w0.5), by a thin margin to its threshold.
+\emph{Capacity check:} we therefore ran the chosen trial at $w = 0.5$, a quarter of the parameters (S4).
+The size rule, fixed before this run finished, makes the smaller network final unless its best validation accuracy is more than 1.3 points below that of the larger one.
+A single seed could not settle so close a comparison, so both sizes were repeated with seeds 1 to 3 and the rule reads their means; seed 0 is left out, because on it the chosen trials, both larger networks, were the best of eight, which biases it toward them.
+On the means $w = 1$ reaches \mbox{\val{standard-rule/s5-w1-w-1/val-accuracy}}\% and $w = 0.5$ \mbox{\val{standard-rule/s5-w0.5-w-0.5/val-accuracy}}\%, a difference of \mbox{\val{standard-rule/s5-w0.5-w-0.5/difference-to-first-row-points}} points, so the rule makes the standard CNN final at $w = 0.5$ (S5-w0.5), by a thin margin to its threshold.
 The smaller network fits the training set less, with a gap at the best epoch of \mbox{\val{standard-rule/s5-w0.5-w-0.5/gap-at-best-points}} points against \mbox{\val{standard-rule/s5-w1-w-1/gap-at-best-points}}, and in Fig.~\ref{fig:standard-steps} its training accuracy stays at \mbox{\val{standard-steps/final-s5-w0.5/last-train-acc}}\%.
+So the smaller network overfits less, and it is kept because it loses no more than the threshold, not because it is the more accurate.
 Mirror averaging raises validation accuracy from \mbox{\val{val-results/s5-w0.5-plain/accuracy}}\% to \mbox{\val{val-results/s5-w0.5-mirror/accuracy}}\%, so the test uses it.
 
 \subsection{Ablations}
 \label{sec:standard-ablations}
-Each ablation removes one component from the final, with the same three seeds (Table~\ref{tab:standard-ablations}); no removal raises the mean beyond the noise, so by the ablation rule the final keeps all four.
-The ablations keep the learning rate and weight decay tuned with all components, so they measure what a component adds here, not what a network without it could reach.
+The ablation rule removes each component of a final in turn, with the same three seeds, and makes the ablated network final if this raises the mean validation accuracy by over 1.3 points (Table~\ref{tab:standard-ablations}).
+The learning rate and weight decay stay those tuned with all components, so an ablation measures what a component adds here, not what a network without it could reach.
+No removal raises the mean beyond the noise, so the final keeps all four components.
 \begin{itemize}
 \item Without augmentation the mean changes by \val{standard-ablations/no-augmentation/difference-to-first-row-points} points and the gap grows to \mbox{\val{standard-ablations/no-augmentation/gap-at-best-points}} points: the network memorizes the training images.
 \item Without dropout the mean changes by \val{standard-ablations/no-dropout/difference-to-first-row-points} points, within the noise; the gap grows to \mbox{\val{standard-ablations/no-dropout/gap-at-best-points}} points, but with augmentation and weight decay in place these runs show no benefit of dropout on validation.

@@ -20,30 +20,39 @@ We change no aspect ratio, since the images are already squashed to the square, 
 We minimize the cross-entropy, without class weights as the training split is balanced, by SGD with Nesterov momentum 0.9~\cite{sutskever2013momentum} and batch size 128 as in WideResNet~\cite{romero2026slides}, from He initialization~\cite{he2015delving} as in ResNet~\cite{romero2026slides} and zero biases; momentum was not tuned, and the batch size was only checked after the test evaluation (Section~\ref{sec:conclusions}).
 The learning rate rises linearly over 5 epochs, against the instability of a high rate on random weights~\cite{goyal2017accurate}, then decays to zero along a cosine~\cite{loshchilov2017sgdr}; unlike a division on a validation plateau~\cite{romero2026slides}, this needs no decision during training.
 Its peak and the weight decay, applied to all parameters, come from the search below.
-Every full run trains for 100 epochs in bfloat16 mixed precision and keeps the checkpoint of its highest validation accuracy.
+Every full run trains for 100 epochs in bfloat16 mixed precision and keeps the checkpoint of its highest validation accuracy; the gap at that best epoch is the training minus the validation accuracy there, in points.
 A benchmark of the widest networks before the study took \val{bench/standard-cnn/seconds-per-epoch} and \val{bench/residual-cnn/seconds-per-epoch}\,s per epoch on an NVIDIA H100 of MareNostrum~5 with PyTorch~\cite{paszke2019pytorch}, so compute did not limit this budget, and the widest unregularized runs levelled off by about a third of it; the finals took \val{timing/standard-cnn/minutes-per-run} and \val{timing/residual-cnn/minutes-per-run} minutes a run.
 
 \emph{Test-time averaging.}
-Evaluation uses the full image without augmentation, and mirror averaging averages the softmax outputs of an image and its horizontal mirror, a form of the averaging over views in the slides~\cite{romero2026slides} and in VGG~\cite{simonyan2015very}.
+Evaluation uses the full image without augmentation, and mirror averaging, our name for it, averages the softmax outputs of an image and of its horizontal mirror, a form of the averaging over views in the slides~\cite{romero2026slides} and in VGG~\cite{simonyan2015very}; plain is without it.
 A final uses it only if it raises its mean validation accuracy over three seeds; no crops or seeds are averaged.
 
-\emph{Methodology.}
-A run is named by its model (S standard, R residual), its step (1 underfitting, 2 overfitting, 3 search, 4 capacity check, 5 candidates over three seeds, 6 ablations) and, where needed, its width factor (w0.5, k0.03125 for 1/32), trial (tN), variant (aug, noshort) and seed (sN): R5-k2-s1 is the residual CNN at $k = 2$ with seed 1.
-Refinement adds augmentation and weight decay, with dropout in the standard and squeeze-and-excitation in the residual CNN, then searches learning rate and weight decay at random: eight trials of 100 epochs, drawn log-uniformly from $[0.01, 0.1]$ and $[5\times10^{-5}, 5\times10^{-3}]$, where trial $N$ (row tN of Table~\ref{tab:standard-search}) draws the same pair for both models.
-The learning-rate range holds the three best of four 20-epoch runs per model at rates from 0.003 to 0.1, and the weight-decay range is centred on the $5\times10^{-4}$ of WideResNet~\cite{zagoruyko2016wide}, as none of our runs had used weight decay yet; eight trials could not cover more hyperparameters.
-The trial with the highest validation accuracy wins, and a capacity check repeats it at a quarter of the parameters ($w = 0.5$, $k = 1$).
-The records of every run in this report, the 20-epoch learning-rate runs included, are in the delivered code, whose README gives the command that draws their curves.
+\emph{Run names.}
+R5-k2-s1 is the residual CNN (R) at step 5, width factor $k = 2$ and seed 1.
+A name starts with the model (S standard, R residual) and the step: 1 underfitting, 2 overfitting, 3 search, 4 capacity check, 5 candidates over three seeds, 6 ablations.
+Where needed it adds the width factor (w0.5, k0.03125 for 1/32), the trial (tN), the variant (aug, noshort) and the seed (sN).
+A name without sN is seed 0, the seed of the underfitting, overfitting, search and capacity-check runs.
+The records of every run, the 20-epoch learning-rate runs included, are in the delivered code, whose README gives the command that draws their curves.
+
+\emph{Refinement.}
+Refinement starts from the overfitting run and adds augmentation and weight decay, with dropout in the standard CNN and squeeze-and-excitation in the residual CNN.
+It then tunes learning rate and weight decay by a random search and checks the capacity of the chosen trial.
+
+\emph{Random search and capacity check.}
+The search draws eight trials of 100 epochs, log-uniformly from $[0.01, 0.1]$ for the learning rate and from $[5\times10^{-5}, 5\times10^{-3}]$ for the weight decay.
+Trial $N$ (row tN of Table~\ref{tab:standard-search}) draws the same pair for both models.
+The learning-rate range holds the three best of four 20-epoch runs per model at rates from 0.003 to 0.1.
+The weight-decay range is centred on the $5\times10^{-4}$ of WideResNet~\cite{zagoruyko2016wide}, as none of our runs had used weight decay yet, and eight trials could not cover more hyperparameters.
+The choice rule takes the trial with the highest best validation accuracy among those that trained, never one that diverged or stayed at the chance-level loss of $\ln 29$.
+The capacity check repeats the chosen trial at a quarter of the parameters ($w = 0.5$, $k = 1$).
 
 \emph{Noise and rules.}
-The standard error of one accuracy on the 1,450 validation images is at most $(0.25/1450)^{1/2}$, about 1.3 points.
+The worst-case binomial standard error of an accuracy on the 1,450 validation images is $(0.25/1450)^{1/2}$, about 1.3 points.
 We take this as the threshold for a difference: a smaller one is an observation, not an effect.
 Three seeds, reported as mean $\pm$ sample standard deviation, separate effects from this noise.
-Two rules use the threshold and read only runs that trained, never one that diverged or stayed at the chance-level loss of $\ln 29$.
-The size rule makes the smaller network final if its best validation accuracy is no more than 1.3 points below that of the larger one, on the means of seeds 1 to 3 of the four candidates.
-Seed 0 is left out: on it the chosen trials, both larger networks, were the best of eight, which biases it toward them.
-The ablation rule removes each component of a final in turn (augmentation, weight decay, batch normalization, dropout, squeeze-and-excitation, shortcuts), with the same seeds and hyperparameters, and makes the ablated network final if this raises the mean by over 1.3 points.
+The size rule (Section~\ref{sec:standard-refinement}) for the capacity checks and the ablation rule (Section~\ref{sec:standard-ablations}) for the ablations apply the threshold of 1.3 points, and read only runs that trained.
 
 \emph{Test protocol.}
-The test split was evaluated once, after every choice was fixed, for the four candidates with seeds 1 to 3.
+The test split was evaluated once, after every choice was fixed, for the four candidates with seeds 1 to 3, plain and mirror-averaged, and no test number changed a model, a variant or a rule.
 A Welch t-test~\cite{welch1947generalization} ($\alpha = 0.05$, two-sided) on the per-seed mean per-class accuracy compares the two finals, each in its variant chosen on validation, and, without mirror averaging, the pairs of matched size and the residual CNN at $k = 1$ against the standard CNN at $w = 1$, which has four times its parameters.
 With three seeds per group a test has little power: $p \geq 0.05$ would say the runs show no difference, not that there is none.
