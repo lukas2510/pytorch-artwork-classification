@@ -45,5 +45,5 @@ The ablation rule removes each component of a final in turn (augmentation, weigh
 
 \emph{Test protocol.}
 The test split was evaluated once, after every choice was fixed, for the four candidates with seeds 1 to 3.
-A Welch t-test~\cite{welch1947generalization} ($\alpha = 0.05$, two-sided) on the per-seed mean per-class accuracy compares the two finals, each in its variant chosen on validation, and, without mirror averaging, the pairs of matched size and the pair of H1, which holds on test only if the residual CNN at $k = 1$ leads with $p < 0.05$.
+A Welch t-test~\cite{welch1947generalization} ($\alpha = 0.05$, two-sided) on the per-seed mean per-class accuracy compares the two finals, each in its variant chosen on validation, and, without mirror averaging, the pairs of matched size and the residual CNN at $k = 1$ against the standard CNN at $w = 1$, which has four times its parameters.
 With three seeds per group a test has little power: $p \geq 0.05$ would say the runs show no difference, not that there is none.

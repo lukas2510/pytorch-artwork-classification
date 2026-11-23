@@ -842,7 +842,7 @@ REPORT = [
      "No weight decay=R6-nowd-s*"],
     ["curves", "residual-ablations-architecture", "R5-k2, final=R5-k2-s*", "No squeeze-and-excitation=R6-nose-s*",
      "No shortcuts=R6-noshort-s*", "No batch normalization=R6-nobn-s*", "--wide"],
-    ["curves", "residual-h3", "R5-k2, with shortcuts=R5-k2-s*", "R6-noshort, without shortcuts=R6-noshort-s*"],
+    ["curves", "residual-shortcuts", "R5-k2, with shortcuts=R5-k2-s*", "R6-noshort, without shortcuts=R6-noshort-s*"],
     # Batch-size check of the finals after the test evaluation, validation only: the change of each final at 64 and
     # 256 against 128, and the lead of the residual over the standard final at each size
     ["ablation", "standard-batch-size", "S5-w0.5, batch 128=S5-w0.5-s*", "S7-b64, batch 64=S7-b64-s*",
@@ -852,7 +852,7 @@ REPORT = [
     ["ablation", "batch-lead-128", "S5-w0.5=S5-w0.5-s*", "R5-k2=R5-k2-s*"],
     ["ablation", "batch-lead-64", "S7-b64=S7-b64-s*", "R7-b64=R7-b64-s*"],
     ["ablation", "batch-lead-256", "S7-b256=S7-b256-s*", "R7-b256=R7-b256-s*"],
-    # H4 on validation: the per-class recall of the final and of its ablation without squeeze-and-excitation
+    # On validation: the per-class recall of the final and of its ablation without squeeze-and-excitation
     ["confusion", "val-confusion-r5-k2", "R5-k2-s*", "--split", "val", "--variant", "plain"],
     ["confusion", "val-confusion-r6-nose", "R6-nose-s*", "--split", "val", "--variant", "plain"],
     # Validation results of the four candidates, where the headline variant of each final was chosen
@@ -867,7 +867,7 @@ REPORT = [
      "--metric", "test.plain.mean_class_accuracy"],
     ["welch", "welch-2.8m", "S5-w0.5, plain=S5-w0.5-s*", "R5-k1, plain=R5-k1-s*",
      "--metric", "test.plain.mean_class_accuracy"],
-    ["welch", "welch-h1", "R5-k1, plain=R5-k1-s*", "S5-w1, plain=S5-w1-s*", "--metric", "test.plain.mean_class_accuracy"],
+    ["welch", "welch-quarter-size", "R5-k1, plain=R5-k1-s*", "S5-w1, plain=S5-w1-s*", "--metric", "test.plain.mean_class_accuracy"],
     # The finals in their headline variants next to the pretrained baselines of the MAMe paper
     ["baselines", "baselines", "S5-w0.5=S5-w0.5-s*", "R5-k2=R5-k2-s*", "--variant", "mirror", "--variant", "plain"],
     # Time per epoch and per run of the finals on the GPU of their runs, for the setup chapter

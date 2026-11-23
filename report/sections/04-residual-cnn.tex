@@ -46,8 +46,8 @@ At this width the stem and the first stage have a single channel, as the first b
 A rule fixed beforehand chose between this run and R1-aug, the $k = 1/8$ network with augmentation: the one that underfits, or this run if both do.
 R1-aug also stays close, but its levels are not clearly low, so the rule takes R1-k0.03125.
 
-For H2, the validation loss of the standard CNN of the same size turns after epoch \val{standard-memorizes/s2-w-1/lowest-val-loss-epoch}, that of R2 after epoch \val{residual-memorizes/r2-k-2/lowest-val-loss-epoch}, while both fit the training set at about the same epoch (Figs.~\ref{fig:standard-steps} and~\ref{fig:residual-steps}).
-So the runs agree with H2 on when the validation loss turns, not on when the training set is memorized; with one seed each this is an observation, and whether the head causes it is not tested here.
+At the same size, the validation loss of the standard CNN turns after epoch \val{standard-memorizes/s2-w-1/lowest-val-loss-epoch}, that of R2 after epoch \val{residual-memorizes/r2-k-2/lowest-val-loss-epoch}, while both fit the training set at about the same epoch (Figs.~\ref{fig:standard-steps} and~\ref{fig:residual-steps}).
+So the standard CNN's validation loss turns earlier, but the training set is memorized at about the same epoch; with one seed each this is an observation, and whether its large head causes it is not tested here.
 
 \subsection{Refinement}
 \label{sec:residual-refinement}
@@ -65,13 +65,13 @@ R3-t6, the best of eight trials, lies within the seed spread of its repeats, so 
 In Fig.~\ref{fig:residual-steps} the three seeds of the final repeat the curves of \mbox{R3-t6}: their validation loss is lowest at epochs \val{residual-steps/final-r5-k2/lowest-val-loss-epoch}, and they fit \mbox{\val{residual-steps/final-r5-k2/last-train-acc}}\% of the augmented training set.
 Mirror averaging does not help the residual final on validation (\mbox{\val{val-results/r5-k2-mirror/accuracy}}\% against \mbox{\val{val-results/r5-k2-plain/accuracy}}\% plain), so it is evaluated plain.
 
-\subsection{Ablations and hypotheses}
+\subsection{Ablations and further comparisons}
 \label{sec:residual-ablations}
 \begin{figure}[t]
 \centering
-\includegraphics{residual-h3}
-\caption{H3 and the refined model: the final residual CNN R5-k2 with and without shortcuts, mean $\pm$ one standard deviation over seeds 1 to 3.}
-\label{fig:residual-h3}
+\includegraphics{residual-shortcuts}
+\caption{Training loss of the final residual CNN R5-k2 with and without shortcuts, mean $\pm$ one standard deviation over seeds 1 to 3.}
+\label{fig:residual-shortcuts}
 \end{figure}
 The ablations of Section~\ref{sec:setup} switch one component of R5-k2 off each (Table~\ref{tab:residual-ablations}); none is harmful by its rule, so the residual CNN stays R5-k2.
 Removing augmentation or weight decay costs more than the noise; without weight decay the validation loss is lowest at epochs \val{residual-ablations-regularization/no-weight-decay/lowest-val-loss-epoch} and then rises, so the network overfits early.
@@ -118,19 +118,17 @@ other & \val{confusion-residual-groups/other/classes} & \val{confusion-standard-
 \end{tabular}
 \end{table}
 
-H3 expected the network without shortcuts to train more slowly and to end at a higher training loss~\cite{romero2026slides}.
-The first part holds: its training loss lies above that with shortcuts, outside the seed bands, for about the first three quarters of training (Fig.~\ref{fig:residual-h3}).
-The second part does not: the two meet in the last quarter and end at \val{residual-h3/r6-noshort-without-shortcuts/last-train-loss} without shortcuts and \val{residual-h3/r5-k2-with-shortcuts/last-train-loss} with them.
-He et~al.\ report the same at this depth with batch normalization~\cite{he2016deep}; the higher training error of deeper plain networks on the slides lies at depths not tested here.
+Without shortcuts the network trains more slowly: its training loss lies above that with shortcuts, outside the seed bands, for about the first three quarters of training (Fig.~\ref{fig:residual-shortcuts}).
+But the two meet in the last quarter and end at \val{residual-shortcuts/r6-noshort-without-shortcuts/last-train-loss} without shortcuts and \val{residual-shortcuts/r5-k2-with-shortcuts/last-train-loss} with them.
+He et~al.\ report the same at this depth with batch normalization~\cite{he2016deep}; the higher training error of deeper plain networks on the slides~\cite{romero2026slides} lies at depths not tested here.
 
-H4 expected SE to help most where colour or texture decides, as on Gold, Bronze and Iron.
+SE reweights channels, so it could help most on classes that colour or texture decide, such as Gold, Bronze and Iron.
 These runs show no benefit of SE overall and none beyond one image per run on these classes: without SE the recall over the three seeds goes from \val{val-confusion-r5-k2-recall/gold/recall}\% to \val{val-confusion-r6-nose-recall/gold/recall}\% on Gold, \val{val-confusion-r5-k2-recall/iron/recall}\% to \val{val-confusion-r6-nose-recall/iron/recall}\% on Iron and \val{val-confusion-r5-k2-recall/bronze/recall}\% to \val{val-confusion-r6-nose-recall/bronze/recall}\% on Bronze, with 50 validation images per class and run.
-The largest changes are in other classes and go both ways, so H4 is not supported.
+The largest changes are in other classes and go both ways, so we see no such effect.
 
-H1 expected the residual CNN at $k = 1$ to beat the standard CNN at $w = 1$ with a quarter of the parameters (\val{residual-candidates/r5-k1-k-1/params} against \val{standard-candidates/s5-w1-w-1/params}).
-On validation it does not: they reach \val{val-results/r5-k1-plain/accuracy}\% and \val{val-results/s5-w1-plain/accuracy}\%, with the same number of correct images over the three seeds, so H1 is not supported on validation (the test split follows in Section~\ref{sec:test}).
+The residual CNN at $k = 1$ has a quarter of the parameters of the standard CNN at $w = 1$ (\val{residual-candidates/r5-k1-k-1/params} against \val{standard-candidates/s5-w1-w-1/params}).
+On validation it does not: they reach \val{val-results/r5-k1-plain/accuracy}\% and \val{val-results/s5-w1-plain/accuracy}\%, with the same number of correct images over the three seeds, so on validation the smaller residual network is as accurate (the test split follows in Section~\ref{sec:test}).
 
-H5 expected batch normalization to matter more for the standard CNN.
-On these runs the residual CNN loses more: removing it changes the standard CNN (Section~\ref{sec:standard-ablations}) by \val{standard-ablations/no-batch-normalization/difference-to-first-row-points} points and the residual CNN by \val{residual-ablations/no-batch-normalization-seeds-1-and-2/difference-to-first-row-points} on the two seeds that trained, so H5 is not supported, though with two and three seeds the runs do not order the two models firmly.
+Batch normalization matters in both models, and on these runs the residual CNN loses more: removing it changes the standard CNN (Section~\ref{sec:standard-ablations}) by \val{standard-ablations/no-batch-normalization/difference-to-first-row-points} points and the residual CNN by \val{residual-ablations/no-batch-normalization-seeds-1-and-2/difference-to-first-row-points} on the two seeds that trained, though with two and three seeds the runs do not order the two models firmly.
 The two finals also differ in size (\val{standard-candidates/s5-w0.5-w-0.5/params} against \val{residual-candidates/r5-k2-k-2/params} parameters), depth and learning rate (\val{standard-candidates/s5-w0.5-w-0.5/lr} against \val{residual-candidates/r5-k2-k-2/lr}).
 The divergence at the peak learning rate fits batch normalization allowing higher rates~\cite{ioffe2015batch}, but the standard CNN never ran without it at that rate, so what drives the two drops is not tested here.
