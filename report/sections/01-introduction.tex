@@ -1,12 +1,12 @@
 % Sources: the MAMe paper (dataset, its 256x256 data type R65k-FS, the metric: section 4.3, page 10, arXiv v3);
-%   the slides, page 120, for H3. The dataset facts (image and class counts, 17 classes with 700 test images, 76%) are
+%   The dataset facts (image and class counts, 17 classes with 700 test images, 76%) are
 %   computed from MAMe_dataset.csv; the sizes of about 2.8 and 11 million parameters are those of the matched-size pairs.
 \section{Introduction}
 \label{sec:intro}
 This work studies deep convolutional networks trained from scratch to classify photographs of museum artworks by their medium, the material or technique of the object, on the MAMe dataset~\cite{pares2020mame}.
 We designed two models: a standard CNN of our own, a single chain of convolutional blocks with a fully connected head, and a non-standard residual CNN with squeeze-and-excitation.
 A width factor scales the channels of every layer, $w$ in the standard and $k$ in the residual CNN, and at $w = k$ the two have the same widths.
-For each model we show underfitting and overfitting, then refine it at two widths, as the statement asks for models of different complexity; these four candidates for the finals, both models at about 11 and 2.8 million parameters, also compare the two at matched size.
+For each model we show underfitting and overfitting, then refine it at two widths, to cover models of different complexity; these four candidates for the finals, both models at about 11 and 2.8 million parameters, also compare the two at matched size.
 
 \emph{Data.}
 MAMe has 37,407 images from the Metropolitan Museum of Art, the Los Angeles County Museum of Art and the Cleveland Museum of Art, each labelled with one of 29 media, the classes into which art experts grouped the media the museums record~\cite{pares2020mame}.
@@ -15,15 +15,7 @@ The official split, unchanged for every model, has 20,300 training images (700 p
 
 \emph{Metric.}
 The headline metric is the mean per-class accuracy, the mean of the 29 per-class recalls.
-The test split is unbalanced, from 95 to 700 images per class, with 17 classes of 700 that make up 76\% of it, so its overall accuracy is dominated by the large classes; the MAMe paper reports mean per-class accuracy~\cite[sec.~4.3]{pares2020mame}, so our numbers use the metric of its baselines.
+The test split is unbalanced, from 95 to 700 images per class, with 17 classes of 700 that make up 76\% of it, so its overall accuracy is dominated by the large classes; the MAMe paper reports mean per-class accuracy~\cite{pares2020mame}, so our numbers use the metric of its baselines.
 On the balanced validation split accuracy and mean per-class accuracy coincide, so selecting by validation accuracy reads the same metric.
 
-\emph{Hypotheses}, fixed before the experiments.
-\textbf{H1:} at equal widths, the residual CNN ($k = 1$) reaches a higher validation accuracy than the standard CNN ($w = 1$) with a quarter of the parameters.
-\textbf{H2:} at almost equal size, the standard CNN ($w = 1$) overfits earlier than the residual CNN at $k = 2$, because most of its parameters sit in the head.
-\textbf{H3:} without shortcuts the residual network trains more slowly and ends at a higher training loss, as the slides report for plain networks~\cite[p.~120]{romero2026slides}.
-\textbf{H4:} squeeze-and-excitation helps most on classes that colour or texture decide, such as Gold, Bronze and Iron.
-\textbf{H5:} batch normalization matters more for the standard CNN than for the residual CNN.
-H1 is read on validation and test, H2 to H5 on validation and the curves only, since only the four candidates saw the test split.
-In short, the runs support H1 on the test split but not on validation, H2 and H3 in part, and neither H4 nor H5 (Section~\ref{sec:conclusions}).
 Section~\ref{sec:setup} gives the setup both models share; the two models, the test results and the comparison with the paper follow.

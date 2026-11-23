@@ -5,12 +5,12 @@ Which part of that design gives the lead, the shortcuts, the depth or the pooled
 In both models the components whose removal cost more than the noise were the general ones, augmentation, weight decay and batch normalization, while dropout and squeeze-and-excitation added nothing measurable on top of them (Sections~\ref{sec:standard-ablations} and~\ref{sec:residual-ablations}).
 Both finals make largely the same errors, chiefly between Oil on canvas and Polychromed wood, between the two textiles, among the prints and between Limestone and Marble, so the errors follow these pairs of media more than the model; why these pairs are hard is not tested here.
 
-\emph{Hypotheses.}
-H1 holds on the test split ($p < 0.05$) but not on validation, where the two have the same number of correct images: at a quarter of the parameters the residual design is at least as accurate here (Section~\ref{sec:test}).
-H2 holds in part: the validation loss of the standard CNN turned earlier, but both memorized the training set at about the same epoch; with one seed each, and the head as cause untested, this is an observation (Section~\ref{sec:residual-fit}).
-H3 holds in part: without shortcuts the training loss fell more slowly for about three quarters of the epochs but ended at about the same value, as He et~al.\ report at this depth with batch normalization~\cite[sec.~4.1]{he2016deep} (Section~\ref{sec:residual-ablations}).
-H4 is not supported: squeeze-and-excitation added nothing measurable, and its removal moved Gold, Bronze and Iron by at most one image per run; a small gain there is not ruled out (Section~\ref{sec:residual-ablations}).
-H5 is not supported: the residual CNN lost more without batch normalization, but with two and three seeds, and finals that also differ in size, depth and learning rate, the runs do not order the two firmly (Section~\ref{sec:residual-ablations}).
+\emph{Further observations.}
+At a quarter of the parameters the residual CNN at $k = 1$ has the same number of correct validation images as the standard CNN at $w = 1$ and leads it on the test split ($p < 0.05$, Section~\ref{sec:test}).
+At about 11 million parameters the validation loss of the standard CNN turned earlier, but both memorized the training set at about the same epoch; with one seed each, and its large head as cause untested, this is an observation (Section~\ref{sec:residual-fit}).
+Without shortcuts the training loss fell more slowly for about three quarters of the epochs but ended at about the same value, as He et~al.\ report at this depth with batch normalization~\cite{he2016deep} (Section~\ref{sec:residual-ablations}).
+Squeeze-and-excitation moved Gold, Bronze and Iron by at most one image per run; a small gain there is not ruled out (Section~\ref{sec:residual-ablations}).
+The residual CNN lost more without batch normalization than the standard CNN, but with two and three seeds, and finals that also differ in size, depth and learning rate, the runs do not order the two firmly (Section~\ref{sec:residual-ablations}).
 
 \emph{Limitations.}
 With 1,450 validation images a difference below about 1.3 points is not resolved, and several choices fell close to it, the best search trials and both size rules among them; a larger validation split, or cross-validation on the training split, would have made them firmer.

@@ -1530,7 +1530,7 @@ def test_report_makes_every_figure_table_and_value_from_synthetic_records(tmp_pa
         write_eval(tmp_path, run_id, "val", 0.5 + number / 1000)
     figures.main(["--out-dir", str(tmp_path), "--figures-dir", str(tmp_path / "f"), "report"])
     written = {path.name for path in (tmp_path / "f").iterdir()}
-    assert {"architecture.pdf", "standard-steps.pdf", "test-results.tex", "welch-finals.tex", "welch-h1.md", "confusion-standard.pdf",
+    assert {"architecture.pdf", "standard-steps.pdf", "test-results.tex", "welch-finals.tex", "welch-quarter-size.md", "confusion-standard.pdf",
             "confusion-residual-top.tex", "confusion-residual-groups.tex", "standard-ablations.tex"} <= written
     values = (tmp_path / "f" / "values.tex").read_text().splitlines()
     keys = [re.fullmatch(r"\\setval\{([a-z0-9./-]+)\}\{.+\}", line)[1] for line in values]
@@ -1565,7 +1565,7 @@ def test_report_follows_the_test_protocol_fixed_at_gate_g5(tmp_path, figures):
             figures.run(figures.parse_args([*options, *command]), echo=False)
     values = figures.VALUES
     headline = {"welch-finals": ("s5-w0.5-mirror", "r5-k2-plain"), "welch-11m": ("s5-w1-plain", "r5-k2-plain"),
-                "welch-2.8m": ("s5-w0.5-plain", "r5-k1-plain"), "welch-h1": ("r5-k1-plain", "s5-w1-plain")}
+                "welch-2.8m": ("s5-w0.5-plain", "r5-k1-plain"), "welch-quarter-size": ("r5-k1-plain", "s5-w1-plain")}
     for table, rows in headline.items():
         for row in rows:  # each mean of a Welch test is the mean per-class test accuracy of that row of test-results
             assert values[f"{table}/{row}/mean-sd"] == values[f"test-results/{row}/mean-class-acc"], (table, row)

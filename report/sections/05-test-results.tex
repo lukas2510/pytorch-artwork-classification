@@ -9,18 +9,18 @@ The test split was evaluated once, in both variants, by the protocol of Section~
 In the variants chosen on validation (Table~\ref{tab:test-results}), the standard final S5-w0.5 with mirror averaging reaches a mean per-class accuracy of \mbox{\val{test-results/s5-w0.5-mirror/mean-class-acc}}\%, the residual final R5-k2 without it \mbox{\val{test-results/r5-k2-plain/mean-class-acc}}\%.
 All three metrics, and every seed in plain mean per-class accuracy, rank R5-k2 ahead of R5-k1, S5-w1 and S5-w0.5.
 
-\emph{Welch tests and H1.}
+\emph{Welch tests.}
 Over three seeds each, the standard minus the residual final is \val{welch-finals/difference} points ($p = \val{welch-finals/s5-w0.5-mirror/p}$), so the runs show a difference.
 As the finals differ in architecture and, by a factor of about four, in size, the matched-size pairs separate the two: the standard minus the residual CNN, both plain, is \val{welch-11m/difference} points at about 11 million parameters ($p$ \val{welch-11m/s5-w1-plain/p}) and \val{welch-2.8m/difference} at about 2.8 million ($p = \val{welch-2.8m/s5-w0.5-plain/p}$).
-H1 holds on the test split by its rule: the residual CNN at $k = 1$ minus the standard CNN at $w = 1$ is \val{welch-h1/difference} points ($p = \val{welch-h1/r5-k1-plain/p}$).
-On validation the same six runs did not support it, with the same number of correct images (Section~\ref{sec:residual-ablations}), and we report both.
+The residual CNN at $k = 1$ minus the standard CNN at $w = 1$, a quarter of the parameters, is \val{welch-quarter-size/difference} points ($p = \val{welch-quarter-size/r5-k1-plain/p}$).
+On validation the same six runs showed no difference, with the same number of correct images (Section~\ref{sec:residual-ablations}), and we report both.
 They can differ for two reasons, neither tested here: the test split has 15,657 images against 1,450 and resolves smaller differences, and a validation accuracy is the best of 100 epochs on the images that chose the checkpoint.
-All four $p$ are below 0.05 despite only three seeds, as the seed spread on the test split is small.
+All four $p$ of the test split are below 0.05 despite only three seeds, as the seed spread on the test split is small.
 
 \emph{Error analysis.}
 Each final is read in its headline variant on the confusion counts summed over its three seeds, by rules fixed beforehand: the ten largest off-diagonal cells, and eight class groups formed from the class names alone (Table~\ref{tab:test-groups}).
 Fig.~\ref{fig:test-confusion} shows R5-k2; the ten largest cells of S5-w0.5 are the same but one, Glass predicted as Faience in place of Marble predicted as Limestone.
-The largest cell of both is Oil on canvas predicted as Polychromed wood (\val{confusion-residual-top/1/share}\% of its images in R5-k2), and the reverse is among the largest too; the MAMe paper puts the two into one group, Paintings~\cite[sec.~5.2]{pares2020mame}, while our name-based groups separate them.
+The largest cell of both is Oil on canvas predicted as Polychromed wood (\val{confusion-residual-top/1/share}\% of its images in R5-k2), and the reverse is among the largest too; the MAMe paper puts the two into one group, Paintings~\cite{pares2020mame}, while our name-based groups separate them.
 Next come Woven fabric predicted as Silk and metal thread (\val{confusion-residual-top/2/share}\%), Engraving and Etching both ways (\val{confusion-residual-top/3/share}\% each) and Limestone predicted as Marble (\val{confusion-residual-top/6/share}\%).
 Most errors of prints and textiles stay inside their group (Table~\ref{tab:test-groups}), about half of those of stone and metals, and few of those of wood and of drawing and painting; the shares are not adjusted for group size (a print has 7 of its 28 other classes in its group, a textile 1), and that of the remainder ``other'' is not read.
 
