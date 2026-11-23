@@ -244,9 +244,10 @@ def write_values(out=FIGURES):
     (Path(out) / "values.tex").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def curves(name, groups, results=RESULTS, out=FIGURES, wide=False):
+def curves(name, groups, results=RESULTS, out=FIGURES, wide=False, train_loss_only=False):
     """Learning curves, loss and accuracy per epoch, training dashed and validation solid, one colour per group,
     one column wide, or the full text width if wide (for many groups or long labels).
+    With train_loss_only, one panel with the training loss alone, solid, for a figure about the training loss.
 
     A group of several runs (seeds) is drawn as the mean per epoch with a band of ± one standard deviation;
     its runs must have the same epochs. A run that did not train is not part of the mean: it is drawn on its own,
@@ -258,7 +259,9 @@ def curves(name, groups, results=RESULTS, out=FIGURES, wide=False):
     """
     if len(groups) > len(COLOURS):
         raise ValueError(f"at most {len(COLOURS)} groups per figure; split it into several")
-    fig, axes = plt.subplots(1, 2, figsize=(FULL_WIDTH if wide else COLUMN_WIDTH, 2.6), layout="constrained")
+    fig, axes = plt.subplots(1, 1 if train_loss_only else 2, figsize=(FULL_WIDTH if wide else COLUMN_WIDTH, 2.6),
+                             layout="constrained")
+    axes = [axes] if train_loss_only else list(axes)
     drawn = {}
     handles = []
     groups = read_groups(groups, results)
@@ -266,7 +269,8 @@ def curves(name, groups, results=RESULTS, out=FIGURES, wide=False):
         for run in runs:
             if not run["history"]:
                 raise ValueError(f"{run['run_id']} has no finished epoch (history.csv is empty), so there is no curve")
-    columns = (("loss", 1, axes[0]), ("acc", 100, axes[1]))
+    columns = (("loss", 1, axes[0]),) if train_loss_only else (("loss", 1, axes[0]), ("acc", 100, axes[1]))
+    phases = (("train", "-"),) if train_loss_only else (("train", "--"), ("val", "-"))
     sizes = set()  # the numbers of runs behind a mean ± SD band
     for (label, runs), colour in zip(groups, COLOURS):
         alone = [run for run in runs if run["metrics"]["diverged"] or collapsed(run["history"])]
@@ -279,7 +283,7 @@ def curves(name, groups, results=RESULTS, out=FIGURES, wide=False):
                                      "differ in their epochs")
             marker = "o" if len(epochs) == 1 else None  # a single epoch would be a line of length 0, invisible
             for quantity, scale, ax in columns:
-                for phase, style in (("train", "--"), ("val", "-")):
+                for phase, style in phases:
                     column = f"{phase}_{quantity}"
                     pairs = [mean_std([run["history"][i][column] for run in runs]) for i in range(len(epochs))]
                     mean = [scale * m for m, _ in pairs]
@@ -297,7 +301,7 @@ def curves(name, groups, results=RESULTS, out=FIGURES, wide=False):
             last = len(run["history"])
             diverged = run["metrics"]["diverged"]
             for quantity, scale, ax in columns:
-                for phase, style in (("train", "--"), ("val", "-")):
+                for phase, style in phases:
                     values = [scale * row[f"{phase}_{quantity}"] for row in run["history"]]
                     ax.plot(range(1, last + 1), values, style, color=colour)
                     if diverged:
@@ -307,13 +311,15 @@ def curves(name, groups, results=RESULTS, out=FIGURES, wide=False):
                                       label=f"{label}: {run['run_id']} diverged after epoch {last}"))
             else:
                 handles.append(Line2D([], [], color=colour, label=f"{label}: {run['run_id']} collapsed"))
-    handles += [Line2D([], [], color=SECONDARY, linestyle="--", label="training"),
-                Line2D([], [], color=SECONDARY, label="validation")]
+    if not train_loss_only:
+        handles += [Line2D([], [], color=SECONDARY, linestyle="--", label="training"),
+                    Line2D([], [], color=SECONDARY, label="validation")]
     if sizes:  # said once here, not in every label
         handles.append(Patch(color=SECONDARY, alpha=0.2, linewidth=0,
                              label=f"mean ± 1 SD of {' or '.join(map(str, sorted(sizes)))} runs"))
-    axes[0].set(xlabel="Epoch", ylabel="Cross-entropy loss")
-    axes[1].set(xlabel="Epoch", ylabel="Accuracy (%)")
+    axes[0].set(xlabel="Epoch", ylabel="Training cross-entropy loss" if train_loss_only else "Cross-entropy loss")
+    if not train_loss_only:
+        axes[1].set(xlabel="Epoch", ylabel="Accuracy (%)")
     last = max(len(run["history"]) for _, runs in groups for run in runs)
     for ax in axes:
         # at most 5 whole-epoch ticks: no epoch 1.5 on a short run, no labels running into each other in a column
@@ -842,7 +848,8 @@ REPORT = [
      "No weight decay=R6-nowd-s*"],
     ["curves", "residual-ablations-architecture", "R5-k2, final=R5-k2-s*", "No squeeze-and-excitation=R6-nose-s*",
      "No shortcuts=R6-noshort-s*", "No batch normalization=R6-nobn-s*", "--wide"],
-    ["curves", "residual-shortcuts", "R5-k2, with shortcuts=R5-k2-s*", "R6-noshort, without shortcuts=R6-noshort-s*"],
+    ["curves", "residual-shortcuts", "R5-k2, with shortcuts=R5-k2-s*", "R6-noshort, without shortcuts=R6-noshort-s*",
+     "--train-loss-only"],
     # Batch-size check of the finals after the test evaluation, validation only: the change of each final at 64 and
     # 256 against 128, and the lead of the residual over the standard final at each size
     ["ablation", "standard-batch-size", "S5-w0.5, batch 128=S5-w0.5-s*", "S7-b64, batch 64=S7-b64-s*",
@@ -893,6 +900,7 @@ def parse_args(argv=None):
         sub.add_argument("groups", type=parse_group, nargs="+", metavar="LABEL=PATTERN[,PATTERN...]")
         if command == "curves":
             sub.add_argument("--wide", action="store_true", help="the full text width instead of one column")
+            sub.add_argument("--train-loss-only", action="store_true", help="one panel with the training loss alone")
         if command == "results":
             sub.add_argument("--split", choices=["val", "test"], default="val")
         if command == "welch":
@@ -929,7 +937,7 @@ def run(args, echo=True):
     elif args.command == "architecture":
         architecture(args.name, args.figures_dir)
     elif args.command == "curves":
-        curves(args.name, args.groups, args.out_dir, args.figures_dir, args.wide)
+        curves(args.name, args.groups, args.out_dir, args.figures_dir, args.wide, args.train_loss_only)
     elif args.command in ("ablation", "results", "baselines"):
         if args.command == "ablation":
             markdown = ablation(args.name, args.groups, args.out_dir, args.figures_dir)
