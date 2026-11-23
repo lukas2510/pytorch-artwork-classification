@@ -20,7 +20,7 @@ All four $p$ are below 0.05 despite only three seeds, as the seed spread on the 
 \emph{Error analysis.}
 Each final is read in its headline variant on the confusion counts summed over its three seeds, by rules fixed beforehand: the ten largest off-diagonal cells, and eight class groups formed from the class names alone (Table~\ref{tab:test-groups}).
 Fig.~\ref{fig:test-confusion} shows R5-k2; the ten largest cells of S5-w0.5 are the same but one, Glass predicted as Faience in place of Marble predicted as Limestone.
-The largest cell of both is Oil on canvas predicted as Polychromed wood (\val{confusion-residual-top/1/share}\% of its images in R5-k2), and the reverse is among the largest too; the MAMe paper puts the two into one group, Paintings~\cite[sec.~5.2]{pares2020mame}, while our name-based groups separate them.
+The largest cell of both is Oil on canvas predicted as Polychromed wood (\val{confusion-residual-top/1/share}\% of its images in R5-k2), and the reverse is among the largest too; the MAMe paper puts the two into one group, Paintings~\cite{pares2020mame}, while our name-based groups separate them.
 Next come Woven fabric predicted as Silk and metal thread (\val{confusion-residual-top/2/share}\%), Engraving and Etching both ways (\val{confusion-residual-top/3/share}\% each) and Limestone predicted as Marble (\val{confusion-residual-top/6/share}\%).
 Most errors of prints and textiles stay inside their group (Table~\ref{tab:test-groups}), about half of those of stone and metals, and few of those of wood and of drawing and painting; the shares are not adjusted for group size (a print has 7 of its 28 other classes in its group, a textile 1), and that of the remainder ``other'' is not read.
 

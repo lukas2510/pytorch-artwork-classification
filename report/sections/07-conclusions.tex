@@ -8,7 +8,7 @@ Both finals make largely the same errors, chiefly between Oil on canvas and Poly
 \emph{Hypotheses.}
 H1 holds on the test split ($p < 0.05$) but not on validation, where the two have the same number of correct images: at a quarter of the parameters the residual design is at least as accurate here (Section~\ref{sec:test}).
 H2 holds in part: the validation loss of the standard CNN turned earlier, but both memorized the training set at about the same epoch; with one seed each, and the head as cause untested, this is an observation (Section~\ref{sec:residual-fit}).
-H3 holds in part: without shortcuts the training loss fell more slowly for about three quarters of the epochs but ended at about the same value, as He et~al.\ report at this depth with batch normalization~\cite[sec.~4.1]{he2016deep} (Section~\ref{sec:residual-ablations}).
+H3 holds in part: without shortcuts the training loss fell more slowly for about three quarters of the epochs but ended at about the same value, as He et~al.\ report at this depth with batch normalization~\cite{he2016deep} (Section~\ref{sec:residual-ablations}).
 H4 is not supported: squeeze-and-excitation added nothing measurable, and its removal moved Gold, Bronze and Iron by at most one image per run; a small gain there is not ruled out (Section~\ref{sec:residual-ablations}).
 H5 is not supported: the residual CNN lost more without batch normalization, but with two and three seeds, and finals that also differ in size, depth and learning rate, the runs do not order the two firmly (Section~\ref{sec:residual-ablations}).
 

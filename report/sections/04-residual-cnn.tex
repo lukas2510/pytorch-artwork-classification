@@ -25,8 +25,8 @@ A stem convolution and max-pooling halve the 256 px input; four stages of two ba
 Stages two to four halve the resolution in their first block, down to 16 px, and global average pooling and one linear layer give the class scores: 18 weight layers, the depth of ResNet18.
 Squeeze-and-excitation (SE)~\cite{hu2018squeeze} reweights the channels of each branch before the addition, as in SE-ResNet, with the reduction ratio 16 of Hu et~al.; narrower stages keep at least four hidden units.
 
-The residual block, global average pooling and SE are beyond the standard architectures of the slides, and the residual block recurs across the models they present beyond them~\cite[pp.~112--120, 141--147]{romero2026slides}.
-Two $3\times3$ convolutions per block are the block WideResNet found best~\cite{zagoruyko2016wide}~\cite[p.~132]{romero2026slides}.
+The residual block, global average pooling and SE are beyond the standard architectures of the slides, and the residual block recurs across the models they present beyond them~\cite{romero2026slides}.
+Two $3\times3$ convolutions per block are the block WideResNet found best~\cite{zagoruyko2016wide}~\cite{romero2026slides}.
 We built it rather than take ResNet18 from torchvision to couple its widths to the standard CNN: the stages have the widths of its first four blocks, 32 to 256 channels, times a factor $k$, as the standard CNN scales by $w$.
 At $k = 2$ without SE the network has \val{residual-memorizes/r2-k-2/params} parameters, almost exactly the \val{standard-memorizes/s2-w-1/params} of the standard CNN at $w = 1$, so differences at this size come from the architecture (shortcuts, depth, head), not from the size.
 The same factor spans the complexities we test, from \val{residual-steps/underfitting-r1-k0.03125/params} parameters at $k = 1/32$ to \val{residual-candidates/r5-k2-k-2/params} at $k = 2$ with SE.
@@ -118,10 +118,10 @@ other & \val{confusion-residual-groups/other/classes} & \val{confusion-standard-
 \end{tabular}
 \end{table}
 
-H3 expected the network without shortcuts to train more slowly and to end at a higher training loss~\cite[p.~120]{romero2026slides}.
+H3 expected the network without shortcuts to train more slowly and to end at a higher training loss~\cite{romero2026slides}.
 The first part holds: its training loss lies above that with shortcuts, outside the seed bands, for about the first three quarters of training (Fig.~\ref{fig:residual-h3}).
 The second part does not: the two meet in the last quarter and end at \val{residual-h3/r6-noshort-without-shortcuts/last-train-loss} without shortcuts and \val{residual-h3/r5-k2-with-shortcuts/last-train-loss} with them.
-He et~al.\ report the same at this depth with batch normalization~\cite[sec.~4.1]{he2016deep}; the higher training error of deeper plain networks on the slides lies at depths not tested here.
+He et~al.\ report the same at this depth with batch normalization~\cite{he2016deep}; the higher training error of deeper plain networks on the slides lies at depths not tested here.
 
 H4 expected SE to help most where colour or texture decides, as on Gold, Bronze and Iron.
 These runs show no benefit of SE overall and none beyond one image per run on these classes: without SE the recall over the three seeds goes from \val{val-confusion-r5-k2-recall/gold/recall}\% to \val{val-confusion-r6-nose-recall/gold/recall}\% on Gold, \val{val-confusion-r5-k2-recall/iron/recall}\% to \val{val-confusion-r6-nose-recall/iron/recall}\% on Iron and \val{val-confusion-r5-k2-recall/bronze/recall}\% to \val{val-confusion-r6-nose-recall/bronze/recall}\% on Bronze, with 50 validation images per class and run.
